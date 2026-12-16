@@ -1,0 +1,47 @@
+#!/bin/bash
+cd "$(dirname "$0")" || exit 1
+NEEDS_WS_RESTART=0
+# Auto-bind AuctionHouseBot Account & GUID if unset (0)
+AH_CONF="$(pwd)/etc/modules/mod_ahbot.conf"
+if [ -f "$AH_CONF" ] && grep -qE "^AuctionHouseBot\.(Account|GUID) = 0$" "$AH_CONF"; then
+  ROW=$(docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters -N -e "SELECT account, guid FROM characters LIMIT 1;"' 2>/dev/null)
+  AH_ACC=$(echo "$ROW" | awk '{print $1}')
+  AH_GUID=$(echo "$ROW" | awk '{print $2}')
+  if [ -n "$AH_ACC" ] && [ -n "$AH_GUID" ]; then
+    sed -i "s/^AuctionHouseBot\.Account = .*/AuctionHouseBot.Account = $AH_ACC/; s/^AuctionHouseBot\.GUID = .*/AuctionHouseBot.GUID = $AH_GUID/" "$AH_CONF"
+    NEEDS_WS_RESTART=1
+  fi
+fi
+# Auto-configure 3-faction AuctionHouseBot target pool (5k-10k per house = 15k-30k total)
+AH_LOW=$(docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world -N -e "SELECT COUNT(*) FROM mod_auctionhousebot WHERE auctionhouse IN (2,6,7) AND (minitems < 5000 OR maxitems < 10000);"' 2>/dev/null)
+if [ "${AH_LOW:-0}" -gt 0 ]; then
+  docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world -e "UPDATE mod_auctionhousebot SET minitems=5000, maxitems=10000 WHERE auctionhouse IN (2,6,7);"' >/dev/null 2>&1
+  NEEDS_WS_RESTART=1
+fi
+if [ "$NEEDS_WS_RESTART" -eq 1 ]; then
+  docker restart ac-worldserver >/dev/null 2>&1
+fi
+docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --databases acore_auth acore_characters acore_playerbots' | gzip > $(pwd)/backups/ac_backup_$(date +%F_%H%M).sql.gz && chmod 644 $(pwd)/backups/ac_backup_*.sql.gz
+ls -1t $(pwd)/backups/ac_backup_*.sql.gz 2>/dev/null | tail -n +751 | xargs -r rm -f
+if [ "$1" = "update" ]; then
+  docker run --rm -v $(pwd):/repo alpine/git -C /repo fetch --depth 1
+  docker run --rm -v $(pwd):/repo/modules/mod-playerbots alpine/git -C /repo/modules/mod-playerbots fetch --depth 1
+  CORE_DIFF=$(docker run --rm -v $(pwd):/repo alpine/git -C /repo rev-list HEAD..FETCH_HEAD --count)
+  BOT_DIFF=$(docker run --rm -v $(pwd):/repo/modules/mod-playerbots alpine/git -C /repo/modules/mod-playerbots rev-list HEAD..FETCH_HEAD --count)
+  if [ "$CORE_DIFF" -gt 0 ] || [ "$BOT_DIFF" -gt 0 ]; then
+    docker run --rm -v $(pwd):/repo alpine/git -C /repo reset --hard FETCH_HEAD
+    docker run --rm -v $(pwd):/repo/modules/mod-playerbots alpine/git -C /repo/modules/mod-playerbots reset --hard FETCH_HEAD
+    docker compose up -d --build
+  fi
+fi
+BKP_CNT=$(ls -1 $(pwd)/backups/ac_backup_*.sql.gz 2>/dev/null | wc -l); LAST_BKP=$(ls -1t $(pwd)/backups/ac_backup_*.sql.gz 2>/dev/null | head -n1 | xargs -r basename); echo "{\"interval_hours\":3,\"max_keep\":750,\"count\":$BKP_CNT,\"last_file\":\"$LAST_BKP\"}" > $(pwd)/web/.backup_meta.json && chmod 644 $(pwd)/web/.backup_meta.json
+WS_STATE=$(docker inspect -f '{{.State.Status}}' ac-worldserver 2>/dev/null)
+if [ "$WS_STATE" != "running" ]; then
+  docker compose -f docker-compose.yml -f docker-compose.override.yml up -d ac-worldserver
+else
+  UP_SEC=$(docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_auth -N -e "SELECT UNIX_TIMESTAMP() - COALESCE(MAX(starttime), UNIX_TIMESTAMP()) FROM uptime WHERE realmid=1;"' 2>/dev/null)
+  BOT_ON=$(docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters -N -e "SELECT COUNT(*) FROM characters c JOIN acore_auth.account a ON c.account=a.id WHERE c.online=1 AND (a.username LIKE '\''RNDBOT%'\'' OR a.username LIKE '\''ADDCLASS%'\'');"' 2>/dev/null)
+  if [ "${UP_SEC:-0}" -gt 2400 ] && [ "${BOT_ON:-1}" -eq 0 ]; then
+    docker restart ac-worldserver
+  fi
+fi

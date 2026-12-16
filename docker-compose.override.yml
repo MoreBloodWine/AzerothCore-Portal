@@ -1,0 +1,75 @@
+services:
+  ac-database:
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+    mem_limit: 8g
+    restart: unless-stopped
+    command: --innodb-buffer-pool-size=6G --innodb-io-capacity=500 --innodb-io-capacity-max=2500 --transaction-isolation=READ-COMMITTED
+
+  ac-authserver:
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+    mem_limit: 512m
+    restart: unless-stopped
+    extra_hosts:
+      - "ac-database:172.28.0.2"
+
+  ac-worldserver:
+    mem_limit: 24g
+    restart: unless-stopped
+    extra_hosts:
+      - "ac-database:172.28.0.2"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./modules:/azerothcore/modules:ro
+      - ./etc/modules/playerbots.conf:/azerothcore/env/dist/etc/modules/playerbots.conf:ro
+      - ./etc/modules/mod_ahbot.conf:/azerothcore/env/dist/etc/modules/mod_ahbot.conf:ro
+    environment:
+      AC_PLAYER_LIMIT: "30"
+      AC_SOAP_ENABLED: "1"
+      AC_SOAP_IP: "0.0.0.0"
+      AC_GM_LOGIN_STATE: "0"
+      AC_GM_VISIBLE: "1"
+      AC_PRELOAD_ALL_NON_INSTANCED_MAP_GRIDS: "1"
+      AC_MAP_UPDATE_THREADS: "6"
+      AC_QUESTS_IGNORE_AUTO_ACCEPT: "1"
+      AC_LEAVE_GROUP_ON_LOGOUT_ENABLED: "1"
+      AC_AI_PLAYERBOT_RANDOM_BOT_AUTOLOGIN: "1"
+      AC_AI_PLAYERBOT_MIN_RANDOM_BOTS: "1500"
+      AC_AI_PLAYERBOT_MAX_RANDOM_BOTS: "2000"
+      AC_AI_PLAYERBOT_BOT_ACTIVE_ALONE: "50"
+      AC_AI_PLAYERBOT_ENABLE_GUILD: "1"
+      AC_AUCTION_HOUSE_BOT_ENABLE: "1"
+      AC_APPENDER_SERVER: "2,3,1,Server.log,w"
+      AC_APPENDER_ERRORS: "2,1,1,Errors.log"
+      AC_APPENDER_PLAYERBOTS: "2,3,1,Playerbots.log,w"
+      AC_LOGGER_PLAYERBOTS: "3,Playerbots"
+
+  ac-web:
+    build:
+      context: ./web
+    container_name: ac-web
+    restart: unless-stopped
+    mem_limit: 256m
+    networks:
+      - ac-network
+    extra_hosts:
+      - "ac-database:172.28.0.2"
+    ports:
+      - "8088:80"
+    environment:
+      AC_PLAYER_LIMIT: "30"
+    depends_on:
+      - ac-database
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./web:/var/www/html
+      - ./etc/modules/playerbots.conf:/etc/playerbots.conf:ro
+      - ./env/dist/logs:/ac_logs:ro
+      - ./backups:/ac_backups:ro
+      - /var/spool/cron/crontabs/root:/etc/host_crontab:ro
+    command: apache2-foreground

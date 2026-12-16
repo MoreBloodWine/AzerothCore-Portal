@@ -1,0 +1,52 @@
+<?php
+$sysTz = trim(@file_get_contents('/etc/timezone') ?: (getenv('TZ') ?: 'UTC'));
+if (@date_default_timezone_set($sysTz) === false) date_default_timezone_set('UTC');
+session_start();
+header('Content-Type: application/json; charset=UTF-8');
+if (empty($_SESSION['ac_admin'])) {
+    http_response_code(403);
+    echo json_encode(['ok' => false]);
+    exit;
+}
+$idxRaw = @file_get_contents(__DIR__ . '/index.php') ?: '';
+$dbPass = getenv('MYSQL_ROOT_PASSWORD') ?: '';
+if ($dbPass === '' && preg_match('/\$DB_PASS\s*=\s*[\'"]([^\'"]+)[\'"]/', $idxRaw, $m)) {
+    $dbPass = $m[1];
+}
+$curVer = preg_match('/define\(\'APP_VERSION\',\s*\'(v[0-9.]+)\'\)/', $idxRaw, $vm) ? $vm[1] : 'v1.0.0';
+$uSt = is_file(__DIR__ . '/.update_state.json') ? json_decode(@file_get_contents(__DIR__ . '/.update_state.json'), true) : null;
+$updAvail = is_array($uSt) && !empty($uSt['available']) && version_compare(ltrim($uSt['latest'] ?? '', 'v'), ltrim($curVer, 'v'), '>');
+$authDb = new mysqli('ac-database', 'root', $dbPass, 'acore_auth');
+$charDb = new mysqli('ac-database', 'root', $dbPass, 'acore_characters');
+if ($authDb->connect_error || $charDb->connect_error) {
+    http_response_code(500);
+    echo json_encode(['ok' => false]);
+    exit;
+}
+$upRow = $authDb->query("SELECT starttime FROM uptime WHERE realmid = 1 ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
+$uptimeSec = $upRow ? max(0, time() - intval($upRow['starttime'])) : 0;
+$uptimeStr = sprintf('%sd %dh %dm', number_format(floor($uptimeSec/86400)), floor(($uptimeSec%86400)/3600), floor(($uptimeSec%3600)/60));
+
+$onlineHumans = intval($charDb->query("SELECT COUNT(*) c FROM characters c JOIN acore_auth.account a ON c.account = a.id WHERE c.online = 1 AND UPPER(a.username) NOT LIKE 'RNDBOT%' AND UPPER(a.username) NOT LIKE 'ADDCLASS%'")->fetch_assoc()['c'] ?? 0);
+$onlineBots = intval($charDb->query("SELECT COUNT(*) c FROM characters c JOIN acore_auth.account a ON c.account = a.id WHERE c.online = 1 AND (UPPER(a.username) LIKE 'RNDBOT%' OR UPPER(a.username) LIKE 'ADDCLASS%')")->fetch_assoc()['c'] ?? 0);
+$humanAccs = intval($authDb->query("SELECT COUNT(*) c FROM account WHERE UPPER(username) NOT LIKE 'RNDBOT%' AND UPPER(username) NOT LIKE 'ADDCLASS%'")->fetch_assoc()['c'] ?? 0);
+$humanChars = intval($charDb->query("SELECT COUNT(*) c FROM characters c JOIN acore_auth.account a ON c.account = a.id WHERE UPPER(a.username) NOT LIKE 'RNDBOT%' AND UPPER(a.username) NOT LIKE 'ADDCLASS%'")->fetch_assoc()['c'] ?? 0);
+$lvl80Bots = intval($charDb->query("SELECT COUNT(*) c FROM characters c JOIN acore_auth.account a ON c.account = a.id WHERE c.level = 80 AND (UPPER(a.username) LIKE 'RNDBOT%' OR UPPER(a.username) LIKE 'ADDCLASS%')")->fetch_assoc()['c'] ?? 0);
+$ahItems = intval($charDb->query("SELECT COUNT(*) c FROM auctionhouse")->fetch_assoc()['c'] ?? 0);
+$guilds = intval($charDb->query("SELECT COUNT(*) c FROM guild")->fetch_assoc()['c'] ?? 0);
+
+echo json_encode([
+    'ok' => true,
+    'uptime' => 'Uptime: ' . $uptimeStr,
+    'app_version' => $curVer,
+    'update_available' => $updAvail,
+    'cards' => [
+        number_format($onlineHumans),
+        number_format($onlineBots),
+        number_format($humanAccs),
+        number_format($humanChars),
+        number_format($lvl80Bots),
+        number_format($ahItems),
+        number_format($guilds),
+    ]
+]);

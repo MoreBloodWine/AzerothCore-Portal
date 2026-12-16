@@ -1,0 +1,5 @@
+web/state/
+web/.backup_meta.json
+web/.update_state.json
+.DS_Store
+Thumbs.db

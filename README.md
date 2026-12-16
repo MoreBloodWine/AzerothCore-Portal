@@ -1,0 +1,162 @@
+# AzerothCore Portal
+
+A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots` and `mod-ah-bot`.
+
+Unlike public-server CMS storefronts (cash shops, forums, armory portals, donation ledgers), **AzerothCore Portal** is an administrative operations dashboard designed specifically for private/self-hosted realm owners—packaged as a zero-dependency PHP 8.2 container (`ac-web`) that layers cleanly onto your `mod-playerbots/azerothcore-wotlk` Docker stack via `docker-compose.override.yml`.
+
+---
+
+## Architecture & Design Overview
+
+* **Single-Container PHP Runtime (`ac-web`):** Built on `php:8.2-apache` with `mysqli`, `pdo_mysql`, and `gmp` (required for native WoW 3.3.5a SRP6 cryptographic authentication). No Node.js, Composer, Redis, or external build pipelines.
+* **Upstream-Safe Overlay Design:** Keeps your portal (`web/`), service overrides (`docker-compose.override.yml`), and maintenance automation (`auto_maintain.sh`) completely decoupled from the upstream `mod-playerbots/azerothcore-wotlk` Git tree—allowing unattended upstream core and playerbot rebuilds without overwriting your portal.
+* **Direct Container Telemetry & Log Streaming:** Reads `worldserver` logs directly via read-only volume mount (`/ac_logs`), queries live realm/bot counts from MariaDB (`acore_auth`, `acore_characters`), and parses `playerbots.conf` and `.backup_meta.json` in real time.
+* **SOAP Command Bridge:** Communicates directly with `ac-worldserver` over HTTP XML-SOAP (`port 7878`) using the authenticated staff member's SRP6 credentials—meaning every in-portal SOAP command is audited and permission-checked natively by the worldserver itself.
+* **5-Tier Role-Based Access Control (RBAC):** Enforces strict privilege separation across **Owner**, **Admin (`GM 3`)**, **Game Master (`GM 2`)**, **Moderator (`GM 1`)**, and **Player (`0`)** accounts.
+* **Automatic Update Detection & Self-Updater:** Automatically checks `MoreBloodWine/AzerothCore-Portal` for new releases, displaying a header notification pill when an update is available and allowing the Realm Owner to apply syntax-verified (`php -l`) atomic updates in one click.
+
+---
+
+## Screenshots
+
+### Realm Telemetry & Overview
+![Realm Telemetry](screenshots/telemetry.png)
+
+### Human Accounts & 5-Tier RBAC Moderation
+![Human Accounts & Moderation](screenshots/accounts.png)
+
+### Human Characters & Progression
+![Human Characters & Progression](screenshots/characters.png)
+
+### Live Worldserver Console & SOAP Runner
+![Live Worldserver Console](screenshots/console.png)
+
+### Database Backups & Atomic Restore
+![Database Backups](screenshots/backups.png)
+
+---
+
+## Full Deployment & Setup Guide
+
+### 1. Prerequisites
+* A working Docker deployment of **`mod-playerbots/azerothcore-wotlk`** with `mod-playerbots` and `mod-ah-bot` enabled.
+* Docker Compose v2 (`docker compose`).
+* Host directories mapped in your AzerothCore root (`/path/to/azerothcore/`):
+  * `./web` — Portal PHP source & `Dockerfile`
+  * `./backups` — Automated `.sql.gz` snapshot directory
+  * `./env/dist/logs` — Worldserver log output directory
+  * `./etc/modules/` — `playerbots.conf` and `mod_ahbot.conf`
+
+### 2. Required `worldserver` & Docker Environment Settings
+Ensure SOAP and your desired realm caps are enabled in `docker-compose.override.yml` (under `ac-worldserver` and `ac-web`):
+
+```yaml
+  ac-worldserver:
+    environment:
+      AC_PLAYER_LIMIT: "30"
+      AC_SOAP_ENABLED: "1"
+      AC_SOAP_IP: "0.0.0.0"
+      AC_AI_PLAYERBOT_RANDOM_BOT_AUTOLOGIN: "1"
+      AC_AI_PLAYERBOT_MIN_RANDOM_BOTS: "1500"
+      AC_AI_PLAYERBOT_MAX_RANDOM_BOTS: "2000"
+      AC_AUCTION_HOUSE_BOT_ENABLE: "1"
+      AC_APPENDER_SERVER: "2,3,1,Server.log,w"
+      AC_APPENDER_ERRORS: "2,1,1,Errors.log"
+      AC_APPENDER_PLAYERBOTS: "2,3,1,Playerbots.log,w"
+      AC_LOGGER_PLAYERBOTS: "3,Playerbots"
+
+  ac-authserver:
+    environment:
+      AC_APPENDER_AUTH: "2,3,1,Auth.log,w"
+
+  ac-web:
+    build:
+      context: ./web
+    container_name: ac-web
+    restart: unless-stopped
+    mem_limit: 256m
+    networks:
+      - ac-network
+    ports:
+      - "8088:80"
+    environment:
+      AC_PLAYER_LIMIT: "30"
+    depends_on:
+      - ac-database
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./web:/var/www/html
+      - ./etc/modules/playerbots.conf:/etc/playerbots.conf:ro
+      - ./env/dist/logs:/ac_logs:ro
+      - ./backups:/ac_backups:ro
+      - /var/spool/cron/crontabs/root:/etc/host_crontab:ro
+    command: apache2-foreground
+```
+
+> **Host Port Note:** Default exposed ports are **`8088`** (Web Portal), **`3724`** (Authserver), and **`8085`** (Worldserver). Remap the host side in `docker-compose.override.yml` (e.g., `"8089:80"`) if another service on your host already occupies those ports.
+
+### 3. Database Connection Configuration
+Verify the MariaDB host, user, and password inside `web/index.php` (top configuration block) match your `ac-database` container settings (`ac-database`, `root`, and your `MYSQL_ROOT_PASSWORD`).
+
+### 4. Build & Start the Stack
+From your AzerothCore root directory:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build
+```
+
+> **First-Boot Timing Note:** On a brand-new database, initial SQL schema import (`ac-db-import`) and the one-time 80-level `mod-playerbots` destination cache build take roughly **30–40 minutes** before the worldserver finishes initializing and logs in the AI bots. Subsequent restarts take ~2 minutes.
+
+### 5. First-Time Owner Initialization
+1. Open `http://<YOUR_HOST_IP>:8088` in your browser.
+2. When no non-bot `gmlevel >= 3` account exists in `acore_auth`, `auth_gate.php` automatically presents **First-Time Owner Setup**.
+3. Register your **Owner** username and password:
+   * Generates a 32-byte SRP6 salt & verifier directly in `acore_auth.account`.
+   * Assigns `gmlevel = 3` across all realms (`RealmID = -1`) in `acore_auth.account_access`.
+   * Locks that account ID as the permanent **Realm Owner** (immune to ban, demotion, or deletion from the portal).
+4. Point your WoW 3.3.5a client's `realmlist.wtf` to `set realmlist <YOUR_HOST_IP>` and log in.
+
+---
+
+## Autonomous Maintenance (`auto_maintain.sh`)
+
+`auto_maintain.sh` handles unattended realm upkeep, database snapshots, Auction House Bot binding, and upstream updates without touching your custom `web/` portal files.
+
+### Schedule via Cron / Task Scheduler
+Run every 3 hours for backups and watchdog recovery, plus an optional weekly/scheduled `update` run:
+```cron
+0 */3 * * * /path/to/azerothcore/auto_maintain.sh
+```
+
+### What `auto_maintain.sh` Automates
+* **AuctionHouseBot Auto-Binding & 15k–30k Pool:** Binds `AuctionHouseBot.Account` and `GUID` in `etc/modules/mod_ahbot.conf` if unset (`0`), and enforces `minitems = 5000` / `maxitems = 10000` across Alliance, Horde, and Neutral (`15,000`–`30,000` total listings) in `acore_world.mod_auctionhousebot`.
+* **Rolling Compressed Backups:** Dumps and gzips `acore_auth`, `acore_characters`, and `acore_playerbots` into `./backups/`, retains the newest **750** snapshots (~94 days at 3-hour intervals), and writes `.backup_meta.json` for live portal telemetry.
+* **Container & Bot Watchdog:** Restarts `ac-worldserver` automatically if the container stops or if active Playerbots drop to `0` after 40 minutes of uptime.
+* **Upstream Core & Bot Updates (`./auto_maintain.sh update`):** Fetches upstream commits for both `azerothcore-wotlk` and `modules/mod-playerbots`, rebuilding containers via `docker compose up -d --build` **only** when new commits exist while leaving untracked `web/` files intact.
+
+---
+
+## 5-Tier Role Permissions Matrix
+
+All staff tiers (`GM 1+`) automatically bypass the configured realm player queue cap (`AC_PLAYER_LIMIT`).
+
+| Capability / Action | Player (0) | Mod (1) | GM (2) | Admin (3) | Owner |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| In-Game Queue Bypass | No | Yes | Yes | Yes | Yes |
+| Web Portal Login & Live Telemetry | No | Yes | Yes | Yes | Yes |
+| Create Player Accounts & Reset Passwords | No | Yes | Yes | Yes | Yes |
+| Ban / Unban / IP Lock Player Accounts | No | Yes | Yes | Yes | Yes |
+| Live Worldserver SOAP Console | No | No | Yes | Yes | Yes |
+| Promote / Demote & Moderate Staff (Non-Owner) | No | No | No | Yes | Yes |
+| Immune to Ban / Demote / Deletion | No | No | No | No | Yes |
+| Create Admin (`GM 3`) Bypass Accounts | No | No | No | No | Yes |
+| Delete Accounts & Restore Backups | No | No | No | No | Yes |
+| In-App GitHub Self-Updater | No | No | No | No | Yes |
+
+---
+
+## Credits & License
+
+* **Author:** MoreBloodWine
+* **Built For:** AzerothCore & `mod-playerbots`
+* **License:** GNU AGPL-3.0 (matching AzerothCore)

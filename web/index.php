@@ -1,0 +1,1218 @@
+<?php
+define('APP_VERSION', 'v1.0.0');
+define('GITHUB_REPO', 'MoreBloodWine/AzerothCore-Portal');
+
+function acFetchGithubFile($relPath){ $rel=ltrim($relPath,"/"); $ctx=stream_context_create(["http"=>["timeout"=>10,"header"=>"User-Agent: AzerothCore-Portal\r\nAccept: application/vnd.github.raw\r\n"]]); $rawUrl=sprintf("https://%s.%s/%s/main/%s?t=%d","raw","githubusercontent.com",GITHUB_REPO,$rel,time()); $body=@file_get_contents($rawUrl,false,$ctx); if(is_string($body)&&strlen($body)>50&&strpos($body,"<?php")!==false)return $body; $apiUrl=sprintf("https://%s.%s/repos/%s/contents/%s?ref=main","api","github.com",GITHUB_REPO,$rel); $apiBody=@file_get_contents($apiUrl,false,$ctx); if(is_string($apiBody)&&strlen($apiBody)>50){ if(strpos($apiBody,"<?php")!==false)return $apiBody; $j=json_decode($apiBody,true); if(is_array($j)&&!empty($j["content"])){ $dec=base64_decode($j["content"]); if(is_string($dec)&&strlen($dec)>50)return $dec; } } return false; }
+
+function acLoadUpdateState() {
+    $f = __DIR__ . '/.update_state.json';
+    $st = is_file($f) ? json_decode(@file_get_contents($f), true) : null;
+    if (!is_array($st)) $st = ['checked_at' => 0, 'latest' => APP_VERSION, 'available' => false];
+    return $st;
+}
+
+function acCheckGithubUpdate($force = false) {
+    $f = __DIR__ . '/.update_state.json';
+    $st = acLoadUpdateState();
+    $st['available'] = version_compare(ltrim($st['latest'] ?? APP_VERSION, 'v'), ltrim(APP_VERSION, 'v'), '>');
+    if (!$force && (time() - intval($st['checked_at'] ?? 0)) < 86400) return [true, $st];
+    $code = acFetchGithubFile('web/index.php');
+    if ($code === false || !preg_match("/define\('APP_VERSION',\s*'(v[0-9.]+)'\)/", $code, $m)) {
+        $st['checked_at'] = time();
+        @file_put_contents($f, json_encode($st));
+        return [false, $st];
+    }
+    $latest = $m[1];
+    $avail = version_compare(ltrim($latest, 'v'), ltrim(APP_VERSION, 'v'), '>');
+    $st = ['checked_at' => time(), 'latest' => $latest, 'available' => $avail];
+    @file_put_contents($f, json_encode($st));
+    return [true, $st];
+}
+$sysTz = trim(@file_get_contents('/etc/timezone') ?: (getenv('TZ') ?: 'UTC')); if (@date_default_timezone_set($sysTz) === false) date_default_timezone_set('UTC');
+$DB_HOST = 'ac-database';
+$DB_USER = 'root';
+$DB_PASS = 'password';
+
+$authDb = new mysqli($DB_HOST, $DB_USER, $DB_PASS, 'acore_auth'); require_once __DIR__ . '/auth_gate.php';
+$charDb = new mysqli($DB_HOST, $DB_USER, $DB_PASS, 'acore_characters');
+
+if ($authDb->connect_error || $charDb->connect_error) {
+    die("Database connection failed: " . ($authDb->connect_error ?: $charDb->connect_error));
+}
+
+function makeVerifier($user, $pass) {
+    $salt = random_bytes(32);
+    $h1 = sha1(strtoupper($user) . ':' . strtoupper($pass), true);
+    $h2 = sha1($salt . $h1, true);
+    $g = gmp_init(7);
+    $N = gmp_init('894B645E89E1535BBDAD5B8B290650530801B18EBFBF5E8FAB3C82872A3E9BB7', 16);
+    $x = gmp_import(strrev($h2));
+    $verifier = str_pad(strrev(gmp_export(gmp_powm($g, $x, $N))), 32, "\0", STR_PAD_RIGHT);
+    return [$salt, $verifier];
+}
+
+$ownerRow = $authDb->query("SELECT MIN(a.id) AS oid FROM account a JOIN account_access aa ON a.id = aa.id WHERE aa.gmlevel >= 3 AND a.username NOT LIKE 'RNDBOT%' AND a.username NOT LIKE 'ADDCLASS%'")->fetch_assoc();
+$ownerId = intval($ownerRow['oid'] ?? 0);
+$curUser = strtoupper($_SESSION['ac_admin'] ?? '');
+$curRow = $curUser !== '' ? $authDb->query("SELECT a.id, COALESCE(aa.gmlevel,0) AS gm FROM account a LEFT JOIN account_access aa ON a.id=aa.id WHERE a.username = '" . $authDb->real_escape_string($curUser) . "'")->fetch_assoc() : null;
+$curId = intval($curRow['id'] ?? 0);
+$curGm = intval($curRow['gm'] ?? 0);
+$isOwner = ($ownerId > 0 && $curId === $ownerId);
+function targetIsProtectedAdmin($db, $tid, $ownerId) {
+    if ($tid === $ownerId) return true;
+    $r = $db->query("SELECT COALESCE(gmlevel, 0) AS gm FROM account_access WHERE id = " . intval($tid))->fetch_assoc();
+    return ($r && intval($r['gm']) > 0);
+}
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+$flash = $_SESSION['ac_flash'] ?? '';
+unset($_SESSION['ac_flash']);
+$flashType = 'ok';
+[, $_updState] = acCheckGithubUpdate(false);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+    $uid = intval($_POST['uid'] ?? 0);
+    if ($action === 'apply_update' && $isOwner) {
+        $code = acFetchGithubFile('web/index.php');
+        if ($code === false || strpos($code, 'APP_VERSION') === false || strpos($code, 'auth_gate.php') === false) {
+            $flash = 'Update aborted: failed to download a valid release file from GitHub.';
+            $flashType = 'err';
+        } else {
+            $tmp = __DIR__ . '/.index.php.upd.' . getmypid();
+            @file_put_contents($tmp, $code);
+            @chmod($tmp, 0644);
+            $lintOk = false; try { $toks = @token_get_all($code, TOKEN_PARSE); $lintOk = is_array($toks) && count($toks) > 100 && substr(trim($code), -2) === "?>" || strpos($code, "</html>") !== false; } catch (Throwable $e) { $lintOk = false; }
+            if (!$lintOk) {
+                @unlink($tmp);
+                $flash = 'Update aborted: PHP syntax check failed on downloaded release.';
+                $flashType = 'err';
+            } elseif (!@rename($tmp, __DIR__ . '/index.php') && @file_put_contents(__DIR__ . '/index.php', $code) === false) {
+                @unlink($tmp);
+                $flash = 'Update aborted: atomic file swap failed.';
+                $flashType = 'err';
+            } else {
+                $doneVer = $st['latest'] ?? APP_VERSION;
+                @file_put_contents(__DIR__ . '/.update_state.json', json_encode(['checked_at' => time(), 'latest' => $doneVer, 'available' => false]));
+                clearstatcache(true);
+                if (function_exists('opcache_invalidate')) @opcache_invalidate(__DIR__ . '/index.php', true);
+                $_SESSION['ac_flash'] = 'Portal updated cleanly to ' . $doneVer . '.';
+                header('Location: /');
+                exit;
+            }
+        }
+    } else
+    if ($action === 'create') {
+        $user = strtoupper(trim($_POST['username'] ?? ''));
+        $pass = trim($_POST['password'] ?? '');
+        $gm = ($isOwner && isset($_POST['is_admin'])) ? 3 : 0;
+        if (strlen($user) < 3 || strlen($pass) < 3 || !ctype_alnum($user)) {
+            $flash = 'Username must be 3+ alphanumeric characters and password 3+ characters.';
+            $flashType = 'err';
+        } else {
+            [$salt, $verifier] = makeVerifier($user, $pass);
+            $stmt = $authDb->prepare("INSERT INTO account (username, salt, verifier) VALUES (?, ?, ?)");
+            $stmt->bind_param('sss', $user, $salt, $verifier);
+            if ($stmt->execute()) {
+                $newId = $stmt->insert_id;
+                if ($gm > 0) {
+                    $authDb->query("INSERT INTO account_access (id, gmlevel, RealmID) VALUES ($newId, $gm, -1)");
+                }
+                $flash = "Account '$user' created" . ($gm > 0 ? " with Admin Bypass." : ".");
+            } else {
+                $flash = "Error creating account: " . $stmt->error;
+                $flashType = 'err';
+            }
+        }
+    } elseif ($action === 'ban' && $uid > 0 && $uid !== $ownerId && ($isOwner || !targetIsProtectedAdmin($authDb, $uid, $ownerId))) {
+        $days = floatval($_POST['days'] ?? 0);
+        $reason = trim($_POST['reason'] ?? 'Banned by Admin');
+        if ($reason === '') $reason = 'Banned by Admin';
+        $now = time();
+        $unban = ($days <= 0) ? $now : intval($now + ($days * 86400));
+        $authDb->query("UPDATE account_banned SET active = 0 WHERE id = $uid");
+        $stmt = $authDb->prepare("INSERT INTO account_banned (id, bandate, unbandate, bannedby, banreason, active) VALUES (?, ?, ?, 'WebAdmin', ?, 1)");
+        $stmt->bind_param('iiis', $uid, $now, $unban, $reason);
+        $stmt->execute();
+        $flash = ($days <= 0) ? "Account #$uid permanently banned." : "Account #$uid banned for $days day(s).";
+    } elseif ($action === 'unban' && $uid > 0 && ($isOwner || !targetIsProtectedAdmin($authDb, $uid, $ownerId))) {
+        $authDb->query("UPDATE account_banned SET active = 0 WHERE id = $uid");
+        $flash = "Account #$uid unbanned.";
+    } elseif ($action === 'reset_pass' && $uid > 0) {
+        $newPass = trim($_POST['new_pass'] ?? '');
+        $res = $authDb->query("SELECT username FROM account WHERE id = $uid")->fetch_assoc();
+        if (!$isOwner && $uid !== $curId && targetIsProtectedAdmin($authDb, $uid, $ownerId)) {
+            $flash = "Only the Owner can reset another admin's password.";
+            $flashType = 'err';
+        } elseif ($res && strlen($newPass) >= 3) {
+            [$salt, $verifier] = makeVerifier($res['username'], $newPass);
+            $stmt = $authDb->prepare("UPDATE account SET salt = ?, verifier = ? WHERE id = ?");
+            $stmt->bind_param('ssi', $salt, $verifier, $uid);
+            $stmt->execute();
+            $flash = "Password updated for '{$res['username']}'.";
+        } else {
+            $flash = "Password must be at least 3 characters.";
+            $flashType = 'err';
+        }
+    } elseif ($action === 'set_role' && $uid > 0 && $uid !== $ownerId && $isOwner) {
+        $newLvl = max(0, min(3, intval($_POST['gmlevel'] ?? 0)));
+        if ($newLvl === 0) {
+            $authDb->query("DELETE FROM account_access WHERE id = $uid");
+            $flash = "Account #$uid set to Player (GM 0).";
+        } else {
+            $authDb->query("REPLACE INTO account_access (id, gmlevel, RealmID) VALUES ($uid, $newLvl, -1)");
+            $rNames = [1 => 'Moderator', 2 => 'Game Master', 3 => 'Admin (GM)'];
+            $flash = "Account #$uid role updated to " . $rNames[$newLvl] . ".";
+        }
+    } elseif ($action === 'toggle_lock' && $uid > 0 && ($isOwner || $uid === $curId || !targetIsProtectedAdmin($authDb, $uid, $ownerId))) {
+        $authDb->query("UPDATE account SET locked = IF(locked=1, 0, 1) WHERE id = $uid");
+        $flash = "Toggled IP lock on account #$uid.";
+    } elseif ($action === 'delete' && $isOwner && $uid > 0 && $uid !== $ownerId) {
+        $authDb->query("DELETE FROM account WHERE id = $uid");
+        $authDb->query("DELETE FROM account_access WHERE id = $uid");
+        $authDb->query("DELETE FROM account_banned WHERE id = $uid");
+        $delChars = 0;
+        if (isset($charDb) && $charDb) {
+            $gRes = $charDb->query("SELECT guid FROM characters WHERE account = $uid");
+            $guids = [];
+            while ($gRes && ($gr = $gRes->fetch_assoc())) $guids[] = intval($gr['guid']);
+            if (count($guids)) {
+                $gList = implode(',', $guids);
+                $charDb->query("DELETE FROM guild_member WHERE guid IN ($gList)");
+                $charDb->query("DELETE FROM characters WHERE guid IN ($gList)");
+                $delChars = max(0, intval($charDb->affected_rows));
+            }
+        }
+        $flash = "Account #$uid deleted" . ($delChars > 0 ? " (along with $delChars character" . ($delChars === 1 ? "" : "s") . ")." : ".");
+    } elseif ($action === 'bulk_action') {
+        $bType = $_POST['bulk_type'] ?? '';
+        $rawIds = array_unique(array_filter(array_map('intval', explode(',', $_POST['uids'] ?? '')), fn($x) => $x > 0 && $x !== $ownerId && $x !== $curId));
+        $validIds = [];
+        foreach ($rawIds as $tid) {
+            if ($isOwner || !targetIsProtectedAdmin($authDb, $tid, $ownerId)) $validIds[] = $tid;
+        }
+        if (!count($validIds)) {
+            $flash = "No eligible accounts selected."; $flashType = 'err';
+        } else {
+            $idList = implode(',', $validIds); $cnt = count($validIds);
+            if ($bType === 'ban') {
+                $days = max(0, intval($_POST['days'] ?? 0)); $hours = max(0, intval($_POST['hours'] ?? 0)); $mins = max(0, intval($_POST['minutes'] ?? 0));
+                $reason = $authDb->real_escape_string(trim($_POST['reason'] ?? '') ?: 'Banned by admin');
+                $by = $authDb->real_escape_string($curUser);
+                $durSec = ($days * 86400) + ($hours * 3600) + ($mins * 60);
+                $unbanTs = $durSec > 0 ? (time() + $durSec) : 0;
+                $authDb->query("UPDATE account_banned SET active = 0 WHERE id IN ($idList)");
+                foreach ($validIds as $tid) {
+                    $authDb->query("INSERT INTO account_banned (id, bandate, unbandate, bannedby, banreason, active) VALUES ($tid, UNIX_TIMESTAMP(), $unbanTs, '$by', '$reason', 1)");
+                }
+                $flash = "Banned " . number_format($cnt) . " account" . ($cnt === 1 ? "" : "s") . ".";
+            } elseif ($bType === 'unban') {
+                $authDb->query("UPDATE account_banned SET active = 0 WHERE id IN ($idList)");
+                $flash = "Unbanned " . number_format($cnt) . " account" . ($cnt === 1 ? "" : "s") . ".";
+            } elseif ($bType === 'lock') {
+                $authDb->query("UPDATE account SET locked = 1 WHERE id IN ($idList)");
+                $flash = "Locked IP on " . number_format($cnt) . " account" . ($cnt === 1 ? "" : "s") . ".";
+            } elseif ($bType === 'unlock') {
+                $authDb->query("UPDATE account SET locked = 0 WHERE id IN ($idList)");
+                $flash = "Unlocked IP on " . number_format($cnt) . " account" . ($cnt === 1 ? "" : "s") . ".";
+            } elseif ($bType === 'delete' && $isOwner) {
+                $authDb->query("DELETE FROM account WHERE id IN ($idList)");
+                $authDb->query("DELETE FROM account_access WHERE id IN ($idList)");
+                $authDb->query("DELETE FROM account_banned WHERE id IN ($idList)");
+                $delChars = 0;
+                if (isset($charDb) && $charDb) {
+                    $gRes = $charDb->query("SELECT guid FROM characters WHERE account IN ($idList)");
+                    $guids = [];
+                    while ($gRes && ($gr = $gRes->fetch_assoc())) $guids[] = intval($gr['guid']);
+                    if (count($guids)) {
+                        $gList = implode(',', $guids);
+                        $charDb->query("DELETE FROM guild_member WHERE guid IN ($gList)");
+                        $charDb->query("DELETE FROM characters WHERE guid IN ($gList)");
+                        $delChars = max(0, intval($charDb->affected_rows));
+                    }
+                }
+                $flash = "Deleted " . number_format($cnt) . " account" . ($cnt === 1 ? "" : "s") . ($delChars > 0 ? " and " . number_format($delChars) . " character" . ($delChars === 1 ? "" : "s") : "") . ".";
+            }
+        }
+    } elseif ($action === 'soap_cmd' && $curGm >= 3) {
+        $soapCmd = ltrim(trim($_POST['soap_command'] ?? ''), '.');
+        $soapPassInput = trim($_POST['soap_pass'] ?? '');
+        $secretFile = __DIR__ . '/.soap_secret';
+        $savedSecrets = is_file($secretFile) ? (json_decode(@file_get_contents($secretFile), true) ?: []) : [];
+        if ($soapPassInput !== '') {
+            $savedSecrets[$curUser] = $soapPassInput;
+            @file_put_contents($secretFile, json_encode($savedSecrets));
+            @chmod($secretFile, 0600);
+        }
+        $usePass = $savedSecrets[$curUser] ?? '';
+        if ($soapCmd === '') {
+            $flash = "Enter a console command to send."; $flashType = 'err';
+        } elseif ($usePass === '') {
+            $flash = "Enter your GM 3 account password once to authenticate SOAP commands."; $flashType = 'err';
+        } else {
+            $xmlBody = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://xmlsoap.org\" xmlns:ns1=\"urn:AC\"><SOAP-ENV:Body><ns1:executeCommand><command>" . htmlspecialchars($soapCmd, ENT_XML1, 'UTF-8') . "</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>";
+            $ctx = stream_context_create([
+                'http' => [
+                    'method' => 'POST',
+                    'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($curUser . ":" . $usePass) . "\r\nContent-Length: " . strlen($xmlBody) . "\r\n",
+                    'content' => $xmlBody,
+                    'timeout' => 8,
+                    'ignore_errors' => true,
+                ]
+            ]);
+            $rawResp = @file_get_contents('http://ac-worldserver:7878/', false, $ctx);
+            if ($rawResp === false) {
+                $flash = "SOAP connection failed — ensure ac-worldserver is running with SOAP.Enabled = 1."; $flashType = 'err';
+            } elseif (preg_match('/<result>(.*?)<\/result>/s', $rawResp, $m)) {
+                $_SESSION['soap_last_cmd'] = "." . $soapCmd;
+                $_SESSION['soap_last_out'] = html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8');
+                $flash = "Command executed: ." . $soapCmd;
+            } elseif (preg_match('/<faultstring>(.*?)<\/faultstring>/s', $rawResp, $m)) {
+                $flash = "SOAP Error: " . html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8'); $flashType = 'err';
+            } else {
+                $flash = "SOAP authentication failed or unexpected response (check GM 3 password)."; $flashType = 'err';
+            }
+        }
+    } elseif ($action === 'restore_backup' && $isOwner) {
+        $bFile = basename(trim($_POST['backup_file'] ?? ''));
+        $bPath = "/ac_backups/" . $bFile;
+        if (!preg_match('/^ac_backup_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}\.sql\.gz$/', $bFile) || !is_file($bPath) || !is_readable($bPath)) {
+            $flash = "Backup file missing or unreadable.";
+            $flashType = 'err';
+        } else {
+            @set_time_limit(0);
+            @ini_set('memory_limit', '220M');
+            $rDb = new mysqli($DB_HOST, $DB_USER, $DB_PASS);
+            if ($rDb->connect_error) {
+                $flash = "Restore DB connect failed: " . $rDb->connect_error;
+                $flashType = 'err';
+            } else {
+                $gz = @gzopen($bPath, 'rb');
+                $sqlBuf = '';
+                $inStr = false;
+                $strChar = '';
+                $errMsg = '';
+                $stmtCount = 0;
+                while ($gz && !gzeof($gz)) {
+                    $line = gzgets($gz, 1048576);
+                    if ($line === false) break;
+                    $trim = ltrim($line);
+                    if (!$inStr && ($trim === '' || strpos($trim, '--') === 0 || $trim[0] === '#')) continue;
+                    $len = strlen($line);
+                    for ($i = 0; $i < $len; $i++) {
+                        $ch = $line[$i];
+                        if ($inStr) {
+                            if ($ch === '\\') { $i++; continue; }
+                            if ($ch === $strChar) $inStr = false;
+                        } else {
+                            if ($ch === '"' || $ch === "'") { $inStr = true; $strChar = $ch; }
+                        }
+                    }
+                    $sqlBuf .= $line;
+                    if (!$inStr && substr(rtrim($sqlBuf), -1) === ';') {
+                        if (!$rDb->query($sqlBuf)) {
+                            $errMsg = $rDb->error;
+                            break;
+                        }
+                        $stmtCount++;
+                        $sqlBuf = '';
+                    }
+                }
+                if ($gz) gzclose($gz);
+                $rDb->close();
+                if ($errMsg !== '') {
+                    $flash = "Restore failed on statement #" . number_format($stmtCount + 1) . ": " . $errMsg;
+                    $flashType = 'err';
+                } else {
+                    $flash = "Restored backup " . $bFile . " (" . number_format($stmtCount) . " SQL statements). Restart ac-worldserver if characters were online.";
+                    $flashType = 'ok';
+                }
+            }
+        }
+    }
+}
+
+$nowTs = time();
+$authDb->query("UPDATE account_banned SET active = 0 WHERE active = 1 AND unbandate > bandate AND unbandate <= $nowTs");
+
+$botAccIds = [];
+$botRes = $authDb->query("SELECT id FROM account WHERE username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%'");
+while ($r = $botRes->fetch_assoc()) $botAccIds[] = intval($r['id']);
+$botIdList = count($botAccIds) ? implode(',', $botAccIds) : '0';
+
+$onlineHumans = $authDb->query("SELECT COUNT(*) c FROM account WHERE online = 1 AND id NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
+$onlineBots = $charDb->query("SELECT COUNT(*) c FROM characters WHERE online = 1 AND account IN ($botIdList)")->fetch_assoc()["c"] ?? 0;
+$totalHumanAccs = $authDb->query("SELECT COUNT(*) c FROM account WHERE id NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
+$totalHumanChars = $charDb->query("SELECT COUNT(*) c FROM characters WHERE account NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
+$lvl80Bots = $charDb->query("SELECT COUNT(*) c FROM characters WHERE account IN ($botIdList) AND level = 80")->fetch_assoc()['c'] ?? 0;
+$activeAuctions = $charDb->query("SELECT COUNT(*) c FROM auctionhouse")->fetch_assoc()['c'] ?? 0;
+$totalGuilds = $charDb->query("SELECT COUNT(*) c FROM guild")->fetch_assoc()['c'] ?? 0;
+
+$uptimeRow = $authDb->query("SELECT starttime FROM uptime WHERE realmid = 1 ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
+$uptimeSec = $uptimeRow ? max(0, time() - intval($uptimeRow['starttime'])) : 0;
+$realmRow = $authDb->query("SELECT name, gamebuild FROM realmlist WHERE id = 1")->fetch_assoc();
+$realmName = $realmRow['name'] ?? 'AzerothCore';
+$gameBuild = intval($realmRow['gamebuild'] ?? 12340);
+$buildMap = [12340 => '3.3.5a', 15595 => '4.3.4', 18414 => '5.4.8'];
+$wowVer = $buildMap[$gameBuild] ?? ("Build " . number_format($gameBuild));
+$playerLimit = intval(getenv('AC_PLAYER_LIMIT') ?: 30);
+$botMin = 0; $botMax = 0;
+if (file_exists('/etc/playerbots.conf')) {
+    $conf = file_get_contents('/etc/playerbots.conf');
+    if (preg_match('/^Playerbots\.MinRandomBots\s*=\s*(\d+)/m', $conf, $m)) $botMin = intval($m[1]);
+    if (preg_match('/^Playerbots\.MaxRandomBots\s*=\s*(\d+)/m', $conf, $m)) $botMax = intval($m[1]);
+}
+$botTargetStr = ($botMax > 0) ? (number_format($botMin) . "-" . number_format($botMax) . " AI Bots") : (number_format($onlineBots) . " AI Bots Active");
+$backupStr = "";
+if (file_exists('/var/www/html/.backup_meta.json')) {
+    $bm = @json_decode(@file_get_contents('/var/www/html/.backup_meta.json'), true);
+    if (is_array($bm) && !empty($bm['interval_hours'])) {
+        $ih = intval($bm['interval_hours']); $mk = intval($bm['max_keep'] ?? 0); $cnt = is_dir('/ac_backups') ? count(array_filter(@scandir('/ac_backups') ?: [], fn($f) => preg_match('/^ac_backup_.*\.sql\.gz$/', $f))) : intval($bm['count'] ?? 0); $days = ($ih > 0 && $mk > 0) ? round(($ih * $mk) / 24) : 0; $backupStr = "Auto-Backups Every " . number_format($ih) . "h" . ($mk > 0 ? " (" . number_format($cnt) . "/" . number_format($mk) . " Kept &bull; ~" . number_format($days) . "d Retention)" : "");
+    }
+}
+$subParts = [htmlspecialchars($realmName), $botTargetStr, number_format($playerLimit) . " Human Slot Cap + Admin Bypass"];
+if ($backupStr !== "") $subParts[] = $backupStr;
+$dynamicSub = implode(" &bull; ", $subParts);
+$uptimeStr = sprintf('%sd %dh %dm', number_format(floor($uptimeSec/86400)), floor(($uptimeSec%86400)/3600), floor(($uptimeSec%3600)/60));
+
+$accounts = [];
+$accRes = $authDb->query("SELECT a.id, a.username, a.online, a.last_ip, a.last_login, a.locked, COALESCE(aa.gmlevel, 0) AS gmlevel, b.bandate, b.unbandate, b.banreason, b.active AS banned FROM account a LEFT JOIN account_access aa ON a.id = aa.id LEFT JOIN account_banned b ON a.id = b.id AND b.active = 1 WHERE a.id NOT IN ($botIdList) ORDER BY a.id ASC");
+while ($row = $accRes->fetch_assoc()) $accounts[] = $row;
+
+$races = [1=>'Human',2=>'Orc',3=>'Dwarf',4=>'Night Elf',5=>'Undead',6=>'Tauren',7=>'Gnome',8=>'Troll',10=>'Blood Elf',11=>'Draenei'];
+$classes = [1=>'Warrior',2=>'Paladin',3=>'Hunter',4=>'Rogue',5=>'Priest',6=>'Death Knight',7=>'Shaman',8=>'Mage',9=>'Warlock',11=>'Druid'];
+$accNames = [];
+foreach ($accounts as $a) $accNames[$a['id']] = $a['username'];
+
+$chars = [];
+$charRes = $charDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, g.name AS guild_name FROM characters c LEFT JOIN guild_member gm ON c.guid = gm.guid LEFT JOIN guild g ON gm.guildid = g.guildid WHERE c.account NOT IN ($botIdList) ORDER BY c.online DESC, c.level DESC, c.name ASC");
+while ($row = $charRes->fetch_assoc()) $chars[] = $row;
+?>
+<?php
+function renderPager($curPage, $totalPages, $paramName, $otherParam, $otherVal, $totalRows, $perPage) {
+    if ($totalPages <= 1) return '';
+    $start = ($curPage - 1) * $perPage + 1;
+    $end = min($totalRows, $curPage * $perPage);
+    $mkUrl = function($pg) use ($paramName, $otherParam, $otherVal) {
+        $q = [$paramName => $pg];
+        if ($otherVal > 1) $q[$otherParam] = $otherVal;
+        return '?' . http_build_query($q);
+    };
+    $h = '<div class="pg-bar"><span class="sub">Showing ' . number_format($start) . '–' . number_format($end) . ' of ' . number_format($totalRows) . '</span><div class="pg-btns">';
+    $h .= '<a class="pg-btn' . ($curPage <= 1 ? ' disabled' : '') . '" href="' . $mkUrl(max(1, $curPage - 1)) . '">&laquo; Prev</a>';
+    $h .= '<span class="pg-btn active" style="cursor:default;">' . number_format($curPage) . ' / ' . number_format($totalPages) . '</span>';
+    $h .= '<a class="pg-btn' . ($curPage >= $totalPages ? ' disabled' : '') . '" href="' . $mkUrl(min($totalPages, $curPage + 1)) . '">Next &raquo;</a>';
+    $h .= '</div></div>';
+    return $h;
+}
+$toonCounts = [];
+foreach ($chars as $_c) {
+    $_aid = intval($_c['account'] ?? 0);
+    $toonCounts[$_aid] = ($toonCounts[$_aid] ?? 0) + 1;
+}
+$activeTab = (($_GET['tab'] ?? '') === 'backups' || isset($_GET['bkp_p'])) ? 'backups' : 'overview';
+$backupFiles = [];
+if (is_dir('/ac_backups')) {
+    foreach (@scandir('/ac_backups') ?: [] as $_fn) {
+        if (!preg_match('/^ac_backup_.*\.sql\.gz$/', $_fn)) continue;
+        $fp = '/ac_backups/' . $_fn;
+        $bn = basename($fp);
+        $sz = @filesize($fp) ?: 0;
+        $mt = @filemtime($fp) ?: 0;
+        $backupFiles[] = ['name' => $bn, 'size' => $sz, 'mtime' => $mt];
+    }
+    usort($backupFiles, function($x, $y) { return $y['mtime'] <=> $x['mtime']; });
+}
+$bkpPerPage = 10;
+$totalBkpRows = count($backupFiles);
+$bkpTotalPages = max(1, intval(ceil($totalBkpRows / $bkpPerPage)));
+$bkpPage = max(1, min($bkpTotalPages, intval($_GET['bkp_p'] ?? 1)));
+$pagedBackups = array_slice($backupFiles, ($bkpPage - 1) * $bkpPerPage, $bkpPerPage);
+function fmtBytes($b) {
+    if ($b >= 1073741824) return number_format($b / 1073741824, 2) . ' GB';
+    if ($b >= 1048576) return number_format($b / 1048576, 2) . ' MB';
+    if ($b >= 1024) return number_format($b / 1024, 1) . ' KB';
+    return number_format($b) . ' B';
+}
+$perPage = 10;
+$totalAccRows = count($accounts);
+$accTotalPages = max(1, intval(ceil($totalAccRows / $perPage)));
+$accPage = max(1, min($accTotalPages, intval($_GET['acc_p'] ?? 1)));
+$pagedAccounts = array_slice($accounts, ($accPage - 1) * $perPage, $perPage);
+$totalCharRows = count($chars);
+$charTotalPages = max(1, intval(ceil($totalCharRows / $perPage)));
+$charPage = max(1, min($charTotalPages, intval($_GET['char_p'] ?? 1)));
+$pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AzerothCore Control & Telemetry Portal</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --border:#2a2f3d; --text:#e2e8f0; --muted:#94a3b8; --blue:#1f2430; --green:#10b981; --red:#ef4444; --amber:#f59e0b; }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; margin:0; padding:24px 24px 20px; }
+  .wrap { max-width:1380px; margin:0 auto; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  h1 { margin:0; font-size:1.4rem; }
+  .sub { color:var(--muted); font-size:.85rem; }
+  .btn { background:var(--blue); color:#f8fafc; border:1px solid #333a4b; white-space:nowrap; padding:7px 12px; border-radius:5px; font-weight:600; cursor:pointer; font-size:.82rem; text-decoration:none; }
+  .btn:hover { opacity:.9; }
+  .btn-sm { padding:6px 11px; font-size:.78rem; }
+  .actions .btn-sm { padding:4px 8px; font-size:.63rem; }
+  .btn-red { background:var(--red); }
+  .btn-green { background:var(--green); }
+  .btn-amber { background:var(--amber); color:#111; }
+  .btn-dark { background:#181b22; border:1px solid #2d3343; }
+  .grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:12px; margin-bottom:22px; }
+  .stat { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px 16px; }
+  .stat-label { color:var(--muted); font-size:.74rem; text-transform:uppercase; letter-spacing:.5px; }
+  .stat-val { font-size:1.45rem; font-weight:700; margin-top:4px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:18px; margin-bottom:22px; overflow-x:hidden; }
+  .tab-pane > .card:last-child { margin-bottom:4px; }
+  .card h2 { margin:0 0 14px; font-size:1.05rem; border-bottom:1px solid var(--border); padding-bottom:10px; }
+  .flash { padding:10px 14px; border-radius:6px; margin-bottom:18px; font-size:.9rem; font-weight:500; }
+  .flash.ok { background:rgba(16,185,129,.15); border:1px solid var(--green); color:#6ee7b7; }
+  .flash.err { background:rgba(239,68,68,.15); border:1px solid var(--red); color:#fca5a5; }
+  .create-form { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  input[type=text], input[type=password], input[type=number] { background:#101319; border:1px solid var(--border); color:#fff; padding:7px 10px; border-radius:5px; font-size:.84rem; }
+  table { width:100%; border-collapse:collapse; font-size:.84rem; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--border); vertical-align:middle; } tbody tr:last-child td { border-bottom:none; }
+  th { white-space:nowrap; color:var(--muted); font-weight:600; font-size:.74rem; text-transform:uppercase; }
+  .badge { display:inline-block; white-space:nowrap; padding:2px 7px; border-radius:4px; font-size:.72rem; font-weight:700; }
+  .b-on { background:rgba(16,185,129,.2); color:#34d399; }
+  .b-off { background:rgba(148,163,184,.15); color:#94a3b8; }
+  .b-ban { background:rgba(239,68,68,.2); color:#f87171; }
+  .b-gm { background:rgba(245,158,11,.2); color:#fbbf24; }
+  .b-mod { background:rgba(59,130,246,.2); color:#60a5fa; }
+  .b-gm2 { background:rgba(168,85,247,.2); color:#c084fc; }
+  .cell-clip { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .ip-clip { max-width:125px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .coin { display:inline-block; width:9px; height:9px; border-radius:50%; margin-left:2px; vertical-align:middle; box-shadow:inset 0 0 0 1px rgba(0,0,0,.45); } .coin-g { background:radial-gradient(circle at 35% 35%, #fff3a1, #ffd100 60%, #a67c00); } .coin-s { background:radial-gradient(circle at 35% 35%, #ffffff, #cfd4dc 60%, #6f7782); } .coin-c { background:radial-gradient(circle at 35% 35%, #ffd2a6, #d9823b 60%, #7a3e12); } @media (max-width:1200px) { .actions { flex-wrap:wrap; white-space:normal; } } .actions { display:flex; flex-wrap:nowrap; gap:6px; align-items:center; white-space:nowrap; } .inline-form { display:inline-flex; align-items:center; margin:0; } .ac-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:999; align-items:center; justify-content:center; } .ac-modal.open { display:flex; } .ac-mbox { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:18px; width:320px; max-width:92vw; } .ac-mbox h3 { margin:0 0 12px; font-size:1rem; } .ac-mbox label { display:block; font-size:.76rem; color:var(--muted); margin:8px 0 4px; } .ac-mbox input { width:100%; } .ac-macts { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+  .inline-form { display:inline-flex; gap:4px; align-items:center; }
+.pg-bar { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid var(--border); font-size:.82rem; } .pg-btns { display:flex; gap:6px; align-items:center; } .pg-btn { padding:4px 10px; border-radius:5px; border:1px solid var(--border); background:#161b22; color:var(--text); text-decoration:none; font-size:.8rem; } .pg-btn.active { background:#238636; border-color:#238636; color:#fff; font-weight:600; } .pg-btn.disabled { opacity:.45; pointer-events:none; }
+.nav-tabs { display:flex; gap:8px; margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom:10px; } .nav-tab { padding:6px 14px; border-radius:6px; border:1px solid var(--border); background:#161b22; color:var(--muted); text-decoration:none; font-size:.84rem; font-weight:600; cursor:pointer; } .nav-tab.active { background:#238636; border-color:#238636; color:#fff; } .tab-pane { display:none; } .tab-pane.active { display:block; }
+#accCard th, #accCard td { padding-left:7px; padding-right:7px; }
+.chk-col { width:24px; line-height:1; padding-top:6px !important; padding-bottom:6px !important; text-align:center; padding-left:4px !important; padding-right:4px !important; } .acc-chk { width:14px; height:14px; accent-color:#238636; cursor:pointer; vertical-align:middle; } .bulk-bar { display:none; align-items:center; justify-content:space-between; gap:10px; background:#161b22; border:1px solid var(--border); border-radius:6px; padding:7px 12px; margin:0 0 10px; font-size:.8rem; } .bulk-bar.open { display:flex; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar" style="flex-direction:column;align-items:stretch;gap:8px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <h1 style="white-space:nowrap;">AzerothCore <?= htmlspecialchars($wowVer) ?> — Realm Control &amp; Telemetry Portal</h1>
+        <span id="appVerBadge" class="badge b-off" style="font-size:.8rem;padding:3px 9px;"><?= APP_VERSION ?></span>
+        <?php if (!empty($_updState['available']) && version_compare(ltrim($_updState['latest'] ?? '', 'v'), ltrim(APP_VERSION, 'v'), '>')): ?><span id="updPillBadge" class="badge" title="Click to review and install update" style="cursor:pointer;font-size:.78rem;padding:3px 10px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.48);transition:all .15s;" onmouseover="this.style.background='rgba(239,68,68,.3)';this.style.borderColor='#f87171'" onmouseout="this.style.background='rgba(239,68,68,.18)';this.style.borderColor='rgba(239,68,68,.48)'" onclick="document.getElementById('updModal').classList.add('open')">&rarr; Update Available &bull; <?= htmlspecialchars($_updState['latest']) ?> &larr;</span><?php endif; ?>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-dark" onclick="openClModal()">Changelog</button>
+        <button type="button" class="btn btn-dark" onclick="openAboutModal(1)">About</button>
+        <a href="https://github.com/MoreBloodWine/AzerothCore-Portal" target="_blank" rel="noopener noreferrer" class="btn btn-dark">GitHub</a>
+        <a href="/?logout=1" class="btn btn-dark">Logout</a>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="badge b-on" style="font-size:.8rem;padding:3px 9px;"><span id="uptimeBadge">Uptime: <?= $uptimeStr ?></span></span>
+        <span class="sub" style="white-space:nowrap;"><?= $dynamicSub ?></span>
+      </div>
+      <span class="sub" style="white-space:nowrap;font-variant-numeric:tabular-nums;">Last refreshed: <span id="refTime"></span> &bull; Live sync in <span id="refSec" style="display:inline-block;min-width:3ch;text-align:left;">15s</span></span>
+    </div>
+  </div>
+  <?php if ($flash): ?><div class="flash <?= $flashType ?>"><?= htmlspecialchars($flash) ?></div><?php endif; ?>
+  <div class="nav-tabs">
+    <button type="button" class="nav-tab<?= $activeTab === 'overview' ? ' active' : '' ?>" data-tab="overview" onclick="switchTab('overview')">Dashboard &amp; Moderation</button>
+    <button type="button" class="nav-tab<?= $activeTab === 'backups' ? ' active' : '' ?>" data-tab="backups" onclick="switchTab('backups')">Backups (<?= number_format($totalBkpRows) ?>)</button>
+  </div>
+  <div id="pane-overview" class="tab-pane<?= $activeTab === 'overview' ? ' active' : '' ?>">
+  <div class="grid">
+    <div class="stat"><div class="stat-label">Online Humans / <?= number_format($playerLimit) ?></div><div class="stat-val"><?= number_format($onlineHumans) ?></div></div>
+    <div class="stat"><div class="stat-label">Online AI Bots</div><div class="stat-val"><?= number_format($onlineBots) ?></div></div>
+    <div class="stat"><div class="stat-label">Human Accounts</div><div class="stat-val"><?= number_format($totalHumanAccs) ?></div></div>
+    <div class="stat"><div class="stat-label">Human Characters</div><div class="stat-val"><?= number_format($totalHumanChars) ?></div></div>
+    <div class="stat"><div class="stat-label">Level 80 AI Bots</div><div class="stat-val"><?= number_format($lvl80Bots) ?></div></div>
+    <div class="stat"><div class="stat-label">AH Listings</div><div class="stat-val"><?= number_format($activeAuctions) ?></div></div>
+    <div class="stat"><div class="stat-label">Active Guilds</div><div class="stat-val"><?= number_format($totalGuilds) ?></div></div>
+    
+  </div>
+  <div class="card" id="accCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <h2 style="margin:0;">Human Accounts &amp; Moderation (<?= number_format(count($accounts)) ?>)</h2>
+      <form id="createAccForm" method="post" class="create-form" style="margin:0;align-items:center;">
+        <input type="hidden" name="action" value="create">
+        <input type="text" name="username" placeholder="Username (A-Z, 0-9)" style="width:165px;padding:6px 9px;font-size:.82rem;" required>
+        <input type="password" name="password" placeholder="Password" style="width:140px;padding:6px 9px;font-size:.82rem;" required>
+        <?php if ($isOwner): ?><label style="font-size:.78rem;white-space:nowrap;"><input type="checkbox" name="is_admin"> Admin Bypass (GM 3)</label><?php endif; ?>
+        <button type="submit" class="btn btn-sm">Create Account</button>
+      </form>
+      <div id="bulkBar" class="bulk-bar" style="margin:0;">
+        <span><strong id="bulkCount">0</strong> selected</span>
+        <div class="actions">
+          <button type="button" class="btn btn-sm btn-red" onclick="openBulkBanModal()">Ban Selected</button>
+          <form method="post" class="inline-form" onsubmit="return submitBulkSimple(this)"><input type="hidden" name="action" value="bulk_action"><input type="hidden" name="bulk_type" value="unban"><input type="hidden" name="uids" value=""><button type="submit" class="btn btn-sm btn-green">Unban Selected</button></form>
+          <form method="post" class="inline-form" onsubmit="return submitBulkSimple(this)"><input type="hidden" name="action" value="bulk_action"><input type="hidden" name="bulk_type" value="lock"><input type="hidden" name="uids" value=""><button type="submit" class="btn btn-sm btn-dark">Lock IP</button></form>
+          <form method="post" class="inline-form" onsubmit="return submitBulkSimple(this)"><input type="hidden" name="action" value="bulk_action"><input type="hidden" name="bulk_type" value="unlock"><input type="hidden" name="uids" value=""><button type="submit" class="btn btn-sm btn-dark">Unlock IP</button></form>
+          <?php if ($isOwner): ?><button type="button" class="btn btn-sm btn-red" onclick="openBulkDeleteModal()">Delete Selected</button><?php endif; ?>
+        </div>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th class="chk-col"><input type="checkbox" id="accChkAll" class="acc-chk" title="Select all on page" onchange="toggleAllAcc(this)"></th><th>ID</th><th>Username</th><th>Role</th><th>Toons</th><th>Status</th><th>Last IP</th><th>Last Login</th><th>Controls &amp; Ban Suite</th></tr></thead>
+      <tbody>
+      <?php foreach ($pagedAccounts as $a):
+        $isBanned = intval($a['banned']) === 1;
+        $banText = ''; $banRem = '';
+        if ($isBanned) {
+          if ($a['unbandate'] <= $a['bandate']) {
+            $banText = 'PERMANENT';
+            $banRem = 'Permanent';
+          } else {
+            $banText = 'Until ' . date('Y-m-d H:i', $a['unbandate']);
+            $rem = max(0, intval($a['unbandate']) - time());
+            $banRem = number_format(floor($rem / 86400)) . 'd ' . floor(($rem % 86400) / 3600) . 'h ' . floor(($rem % 3600) / 60) . 'm';
+          }
+        }
+      ?>
+        <?php $_tid = intval($a['id']); $_isSelf = ($_tid === $curId); $_isTargetOwner = ($_tid === $ownerId); $_isTargetGm = (intval($a['gmlevel']) > 0); $_canBulk = !$_isSelf && !$_isTargetOwner && ($isOwner || !$_isTargetGm); ?>
+        <tr>
+          <td class="chk-col"><?php if ($_canBulk): ?><input type="checkbox" class="acc-chk acc-row-chk" value="<?= $_tid ?>" onchange="syncBulkBar()"><?php endif; ?></td>
+          <td><?= $_tid ?></td>
+          <td class="cell-clip" title="<?= htmlspecialchars($a['username'], ENT_QUOTES) ?>"><strong><?= htmlspecialchars($a['username']) ?></strong></td>
+          <td><?php $_gml = intval($a['gmlevel']); echo $_gml >= 3 ? '<span class="badge b-gm">Admin (GM)</span>' : ($_gml === 2 ? '<span class="badge b-gm2">Game Master</span>' : ($_gml === 1 ? '<span class="badge b-mod">Moderator</span>' : '<span class="badge b-off">Player</span>')); ?></td>
+          <td><?= number_format($toonCounts[intval($a['id'])] ?? 0) ?></td>
+          <td>
+            <?php if ($isBanned): ?>
+              <span class="badge b-ban" style="cursor:help;" title="<?= htmlspecialchars($banText . ($a['banreason'] ? ' — ' . $a['banreason'] : '')) ?>">BANNED</span><div class="sub" style="font-size:.73rem;white-space:nowrap;margin-top:2px;">Remaining: <?= $banRem ?></div>
+            <?php elseif (intval($a['online']) === 1): ?>
+              <span class="badge b-on">ONLINE</span>
+            <?php else: ?>
+              <span class="badge b-off">Offline</span>
+            <?php endif; ?>
+          </td>
+          <td><?= htmlspecialchars($a['last_ip'] ?: '—') ?> <?= intval($a['locked']) === 1 ? '<span class="badge b-gm">IP Locked</span>' : '' ?></td>
+          <td style="white-space:nowrap;"><?= !empty($a['last_login']) ? date('n/j/Y g:i:s A', strtotime($a['last_login'])) : 'Never' ?></td>
+
+          <td>
+            <div class="actions">
+              <?php
+                $tid = intval($a['id']);
+                $uEsc = htmlspecialchars($a['username'], ENT_QUOTES);
+                $isSelf = ($ownerId > 0 && $tid === $ownerId);
+                $tAdmin = ($isSelf || intval($a['gmlevel']) >= 3);
+                $canMod = (!$isSelf && ($isOwner || !$tAdmin));
+                $canSelfOrMod = ($isOwner || $tid === $curId || !$tAdmin);
+              ?>
+              <?php if ($canMod): ?>
+                <?php if ($isBanned): ?>
+                  <form method="post" class="inline-form">
+                    <input type="hidden" name="action" value="unban"><input type="hidden" name="uid" value="<?= $tid ?>">
+                    <button type="submit" class="btn btn-sm btn-green">Unban</button>
+                  </form>
+                <?php else: ?>
+                  <button type="button" class="btn btn-sm btn-red" onclick="openBanModal(<?= $tid ?>, '<?= $uEsc ?>')">Ban</button>
+                <?php endif; ?>
+              <?php endif; ?>
+              <?php if ($canSelfOrMod): ?>
+                <button type="button" class="btn btn-sm btn-dark" onclick="openPassModal(<?= $tid ?>, '<?= $uEsc ?>')">Set Pass</button>
+              <?php endif; ?>
+              <?php if ($isOwner && !$isSelf): ?>
+                <button type="button" class="btn btn-sm btn-amber" onclick="openRoleModal(<?= $tid ?>, '<?= $uEsc ?>', <?= intval($a['gmlevel']) ?>)">Promote / Demote</button>
+              <?php endif; ?>
+              <?php if ($canSelfOrMod): ?>
+                <form method="post" class="inline-form">
+                  <input type="hidden" name="action" value="toggle_lock"><input type="hidden" name="uid" value="<?= $tid ?>">
+                  <button type="submit" class="btn btn-sm btn-dark"><?= intval($a['locked']) === 1 ? 'Unlock IP' : 'Lock IP' ?></button>
+                </form>
+              <?php endif; ?>
+              <?php if ($isOwner && !$isSelf): ?>
+                <button type="button" class="btn btn-sm btn-red" onclick="openDeleteModal(<?= $tid ?>, '<?= $uEsc ?>')">Delete</button>
+              <?php elseif ($isSelf): ?>
+                <span class="badge b-on">Protected (Owner)</span>
+              <?php endif; ?>
+            </div>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+    <?= renderPager($accPage, $accTotalPages, 'acc_p', 'char_p', $charPage, $totalAccRows, $perPage) ?>
+  </div>
+  <div class="card" id="charCard">
+    <h2>Human Characters &amp; Progression (<?= number_format(count($chars)) ?>)</h2>
+    <table>
+      <thead><tr><th>Character</th><th>Account</th><th>Level</th><th>Race / Class</th><th>Guild</th><th>Gold</th><th>Playtime (/played)</th><th>Kills</th><th>Status</th></tr></thead>
+      <tbody>
+      <?php if (!count($chars)): ?>
+        <tr><td colspan="9" class="sub">No human characters created yet — log in with your WoW <?= htmlspecialchars($wowVer) ?> client to create your first character.</td></tr>
+      <?php endif; ?>
+      <?php foreach ($pagedChars as $c):
+        $m = max(0, intval($c['money']));
+        $gold = intval(floor($m / 10000));
+        $silver = intval(floor(($m % 10000) / 100));
+        $copper = $m % 100;
+        $moneyParts = [];
+        if ($gold > 0) $moneyParts[] = number_format($gold) . '<span class="coin coin-g" title="Gold" aria-label="gold"></span>';
+        if ($silver > 0) $moneyParts[] = $silver . '<span class="coin coin-s" title="Silver" aria-label="silver"></span>';
+        if ($copper > 0 || !$moneyParts) $moneyParts[] = $copper . '<span class="coin coin-c" title="Copper" aria-label="copper"></span>';
+        $moneyStr = implode(' ', $moneyParts);
+        $hrs = floor($c['totaltime'] / 3600);
+        $mins = floor(($c['totaltime'] % 3600) / 60);
+      ?>
+        <tr>
+          <td><strong><?= htmlspecialchars($c['name']) ?></strong></td>
+          <td><?= htmlspecialchars($accNames[$c['account']] ?? ('#'.$c['account'])) ?></td>
+          <td><strong><?= $c['level'] ?></strong></td>
+          <td><?= ($races[$c['race']] ?? 'Unknown') . ' ' . ($classes[$c['class']] ?? 'Unknown') ?></td>
+          <td><?= htmlspecialchars($c['guild_name'] ?: '—') ?></td>
+          <td><?= $moneyStr ?></td>
+          <td><?= (function($t){ $t=max(0,intval($t)); return number_format(floor($t/86400)).'d '.floor(($t%86400)/3600).'h '.floor(($t%3600)/60).'m'; })($c['totaltime']) ?></td>
+          <td><?= number_format($c['totalKills']) ?></td>
+          <td><?= intval($c['online']) === 1 ? '<span class="badge b-on">ONLINE</span>' : '<span class="badge b-off">Offline</span>' ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+    <?= renderPager($charPage, $charTotalPages, 'char_p', 'acc_p', $accPage, $totalCharRows, $perPage) ?>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <h2 style="margin:0;border:none;padding:0;">Live Worldserver Console</h2>
+        <span id="logLiveDot" class="badge b-on">LIVE (3s)</span><span id="logClock" class="sub" style="font-size:.78rem;font-variant-numeric:tabular-nums;"></span>
+      </div>
+      <div class="actions">
+        <select id="logFileSel" style="background:#101319;border:1px solid var(--border);color:#fff;padding:4px 8px;border-radius:5px;font-size:.78rem;">
+          <option value="Server.log" selected>Server.log (Players &amp; World Events)</option>
+          <option value="Playerbots.log">Playerbots.log (Bot Activity)</option>
+          <option value="Errors.log">Errors.log</option>
+          <option value="Auth.log">Auth.log</option>
+        </select>
+        <button type="button" id="logPauseBtn" class="btn btn-sm btn-dark">Pause</button>
+        <button type="button" id="logScrollBtn" class="btn btn-sm btn-dark">Auto-Scroll: ON</button>
+        <button type="button" id="logClearBtn" class="btn btn-sm btn-dark">Clear View</button>
+      </div>
+    </div>
+    <pre id="liveConsole" style="background:#0a0c10;border:1px solid var(--border);border-radius:6px;padding:12px;height:480px;overflow-y:auto;margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;line-height:1.45;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Loading live worldserver stream...</pre>
+      <?php if ($curGm >= 3):
+      $_soapSecrets = is_file(__DIR__ . '/.soap_secret') ? (json_decode(@file_get_contents(__DIR__ . '/.soap_secret'), true) ?: []) : [];
+      $_hasSoapPass = !empty($_soapSecrets[$curUser]);
+      $_soapOut = $_SESSION['soap_last_out'] ?? '';
+      $_soapCmdPrev = $_SESSION['soap_last_cmd'] ?? '';
+    ?>
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center;">
+        <span class="sub" style="font-size:.75rem;margin-right:4px;">Send Command:</span>
+        <button type="button" class="btn btn-sm btn-dark" onclick="fillSoap('.server info')">.server info</button>
+        <button type="button" class="btn btn-sm btn-dark" onclick="fillSoap('.account onlinelist')">.account onlinelist</button>
+        <button type="button" class="btn btn-sm btn-dark" onclick="fillSoap('.announce ')">.announce</button>
+        <button type="button" class="btn btn-sm btn-dark" onclick="fillSoap('.saveall')">.saveall</button>
+        <button type="button" class="btn btn-sm btn-dark" onclick="fillSoap('.reload config')">.reload config</button>
+        <button type="button" class="btn btn-sm btn-dark" onclick="fillSoap('.send mail PlayerName &quot;Subject&quot; &quot;Body&quot;')">.send mail</button>
+      </div>
+      <form method="post" class="create-form" style="align-items:stretch;">
+        <input type="hidden" name="action" value="soap_cmd">
+        <input type="text" id="soapCmdInput" name="soap_command" placeholder=".announce Server restart in 15 minutes!" style="flex:1;min-width:260px;font-family:monospace;" required>
+        <input type="password" name="soap_pass" placeholder="<?= $_hasSoapPass ? 'SOAP Password (Saved)' : 'Your GM 3 Password (Saved Once)' ?>" style="width:245px;" <?= $_hasSoapPass ? '' : 'required' ?>>
+        <button type="submit" class="btn btn-green">Send Command</button>
+      </form>
+      <?php if ($_soapOut !== ''): ?>
+        <div style="margin-top:10px;background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-family:monospace;font-size:.78rem;white-space:pre-wrap;color:#a5d6ff;max-height:110px;overflow-y:auto;"><span style="color:var(--muted);">&gt; <?= htmlspecialchars($_soapCmdPrev) ?></span>
+<?= htmlspecialchars(trim($_soapOut)) ?></div>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
+  </div>
+</div>
+<script>(function(){
+  const box=document.getElementById("liveConsole"),sel=document.getElementById("logFileSel"),pBtn=document.getElementById("logPauseBtn"),sBtn=document.getElementById("logScrollBtn"),cBtn=document.getElementById("logClearBtn"),dot=document.getElementById("logLiveDot");
+  let paused=false,autoScroll=true,clearedId="",lastId="";
+  function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function fmt(l,ts){
+    let e=esc(l);
+    let prefix=ts?"<span style=\"color:#64748b;\">["+ts+"]</span> ":"";
+    if(/Random Bots Stats:|Update time diff:/i.test(l)) return prefix+"<span style=\"color:#34d399;font-weight:600;\">"+e+"</span>";
+    if(/ERROR|Fatal|not allowed|failed|hacking/i.test(l)) return prefix+"<span style=\"color:#f87171;\">"+e+"</span>";
+    if(/logged in/i.test(l)) return prefix+"<span style=\"color:#60a5fa;\">"+e+"</span>";
+    return prefix+e;
+  }
+  async function poll(){
+    if(paused) return;
+    try{
+      const r=await fetch("/logs_api.php?file="+encodeURIComponent(sel.value),{cache:"no-store"});
+      const d=await r.json();
+      const nowStr=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});
+      document.getElementById("logClock").textContent="Server/Local Time: "+nowStr;
+      if(d&&Array.isArray(d.items)){
+        let items=d.items;
+        if(items.length) lastId=items[items.length-1].id;
+        if(clearedId){const idx=items.findIndex(x=>x.id===clearedId);if(idx!==-1)items=items.slice(idx+1);}
+        box.innerHTML=items.length?items.map(it=>fmt(it.text,it.ts)).join("\n"):"<span style=\"color:#64748b;\">[Waiting for new log lines...]</span>";
+        if(autoScroll) box.scrollTop=box.scrollHeight;
+      }
+    }catch(e){}
+  }
+  pBtn.onclick=()=>{paused=!paused;pBtn.textContent=paused?"Resume":"Pause";dot.textContent=paused?"PAUSED":"LIVE (3s)";dot.className="badge "+(paused?"b-gm":"b-on");if(!paused)poll();};
+  sBtn.onclick=()=>{autoScroll=!autoScroll;sBtn.textContent="Auto-Scroll: "+(autoScroll?"ON":"OFF");if(autoScroll)box.scrollTop=box.scrollHeight;};
+  cBtn.onclick=()=>{if(lastId)clearedId=lastId;box.innerHTML="<span style=\"color:#64748b;\">[View cleared — waiting for new lines...]</span>";};
+  sel.onchange=()=>{clearedId="";lastId="";box.textContent="Switching to "+sel.value+"...";poll();};
+  window._acPollLogs=poll;
+})();</script><script>(function(){
+  const rt=document.getElementById("refTime"),rs=document.getElementById("refSec");
+  let sec=15;
+  function setTime(){if(rt) rt.textContent=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});}
+  async function syncStats(){
+    try{
+      const r=await fetch("/stats_api.php",{cache:"no-store"});
+      const d=await r.json();
+      if(d&&d.ok){
+        const ub=document.getElementById("uptimeBadge");
+        if(ub) ub.textContent=d.uptime;
+        const vb=document.getElementById("appVerBadge");
+        if(vb&&d.app_version) vb.textContent=d.app_version;
+        const pb=document.getElementById("updPillBadge");
+        if(pb&&d.update_available===false) pb.remove();
+        const vals=document.querySelectorAll(".grid .stat .stat-val");
+        d.cards.forEach((v,i)=>{if(vals[i]) vals[i].textContent=v;});
+      }
+    }catch(e){}
+    setTime();sec=15;if(rs) rs.textContent=sec+"s";
+  }
+  let tick=0,logBusy=false,statBusy=false;
+  const stamp=()=>new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});
+  if(window._acPollLogs) window._acPollLogs();
+  setTime();
+  setInterval(async()=>{
+    tick++;
+    const now=stamp();
+    const lc=document.getElementById("logClock");
+    if(lc) lc.textContent="Server/Local Time: "+now;
+    if(tick%3===0&&!logBusy&&window._acPollLogs){logBusy=true;try{await window._acPollLogs();}finally{logBusy=false;}}
+    sec--;
+    if(sec<=0){if(!statBusy){statBusy=true;try{await syncStats();}finally{statBusy=false;}}}
+    else if(rs){rs.textContent=sec+"s";}
+  },1000);
+})();</script>
+  </div>
+  <div id="pane-backups" class="tab-pane<?= $activeTab === 'backups' ? ' active' : '' ?>">
+    <div class="card" id="bkpCard">
+      <h2>Database Backups (<?= number_format($totalBkpRows) ?>)</h2>
+      <p class="sub" style="margin:-6px 0 12px;">Archives cover <code>acore_auth</code>, <code>acore_characters</code>, and <code>acore_playerbots</code> (10 per page).</p>
+      <table>
+        <thead><tr><th>#</th><th>Archive File</th><th>Created</th><th>Size</th><th>Age</th><th>Restore</th></tr></thead>
+        <tbody>
+        <?php if (!count($pagedBackups)): ?>
+          <tr><td colspan="6" class="sub">No backup archives found in <code>/ac_backups</code>.</td></tr>
+        <?php else: ?>
+          <?php foreach ($pagedBackups as $idx => $bf):
+            $rowNum = ($bkpPage - 1) * $bkpPerPage + $idx + 1;
+            $ageSec = max(0, time() - $bf['mtime']);
+            $ageStr = number_format(floor($ageSec / 86400)) . 'd ' . floor(($ageSec % 86400) / 3600) . 'h ' . floor(($ageSec % 3600) / 60) . 'm ago';
+            $fEsc = htmlspecialchars($bf['name'], ENT_QUOTES);
+          ?>
+          <tr>
+            <td><?= number_format($rowNum) ?></td>
+            <td><code><?= htmlspecialchars($bf['name']) ?></code></td>
+            <td style="white-space:nowrap;"><?= $bf['mtime'] ? date('n/j/Y g:i:s A', $bf['mtime']) : 'Unknown' ?></td>
+            <td><?= fmtBytes($bf['size']) ?></td>
+            <td class="sub" style="white-space:nowrap;"><?= $ageStr ?></td>
+            <td>
+              <?php if ($isOwner): ?>
+                <button type="button" class="btn btn-sm btn-amber" onclick="openRestoreModal('<?= $fEsc ?>')">Restore</button>
+              <?php else: ?>
+                <span class="sub">Owner Only</span>
+              <?php endif; ?>
+            </td>
+          </tr>
+          <?php endforeach; ?>
+        <?php endif; ?>
+        </tbody>
+      </table>
+      <?= renderPager($bkpPage, $bkpTotalPages, 'bkp_p', 'tab', 'backups', $totalBkpRows, $bkpPerPage) ?>
+    </div>
+  </div>
+<div id="updModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="ac-mbox" style="width:440px;max-width:95vw;position:relative;">
+    <button type="button" onclick="document.getElementById('updModal').classList.remove('open')" title="Close" style="position:absolute;top:14px;right:16px;background:none;border:none;color:#888;font-size:1.35rem;line-height:1;cursor:pointer;">&times;</button>
+    <h3 style="margin:0 0 10px;color:#38bdf8;">Portal Updates</h3>
+    <div style="background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:.84rem;margin-bottom:12px;">
+      <div>Installed: <strong><?= APP_VERSION ?></strong> &bull; Latest: <strong><?= htmlspecialchars($_updState['latest'] ?? APP_VERSION) ?></strong></div>
+      <div class="sub" style="margin-top:4px;font-size:.76rem;">Last checked: <?= !empty($_updState['checked_at']) ? date('n/j/Y g:i A', intval($_updState['checked_at'])) : 'Never' ?></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;">
+      <div style="display:flex;gap:8px;">
+        <?php if ($isOwner && !empty($_updState['available'])): ?>
+        <form method="post" style="margin:0;">
+          <input type="hidden" name="action" value="apply_update">
+          <button type="submit" class="btn btn-sm btn-green">Update Now</button>
+        </form>
+        <?php endif; ?>
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('updModal').classList.remove('open')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="clModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="ac-mbox" style="width:580px;max-width:95vw;position:relative;">
+    <button type="button" onclick="document.getElementById('clModal').classList.remove('open')" title="Close" style="position:absolute;top:14px;right:16px;background:none;border:none;color:#888;font-size:1.35rem;line-height:1;cursor:pointer;">&times;</button>
+    <h3 style="margin:0 0 12px;color:#38bdf8;">Changelog</h3>
+    <div id="cl-list" style="font-size:.84rem;line-height:1.55;color:#cbd5e1;">
+      <div class="cl-entry">
+        <div style="font-weight:700;color:#fff;margin-bottom:4px;">v1.0.0 <span class="sub" style="font-weight:400;">(2026-12-14)</span></div>
+        <ul style="margin:0;padding-left:18px;">
+          <li><strong>Initial Release:</strong> Self-hosted WotLK (3.3.5a) realm control, moderation, and 15-second live telemetry portal built for zero-dependency Docker deployments.</li>
+          <li><strong>First-Boot Setup &amp; Native SRP6 / 5-Tier RBAC:</strong> Zero-config Owner registration gate on initial boot with full SRP6 login verification and Owner, Admin (GM 3), Game Master (GM 2), Moderator (GM 1), and Player (0) isolation (including automatic 30-player queue bypass for staff).</li>
+          <li><strong>24/7 Autonomous World:</strong> Coordinates 1,500–2,000 AI Playerbots (<code>mod-playerbots</code>) alongside an auto-bound, self-stocking 3-faction Auction House Bot (<code>mod-ah-bot</code>, 15k–30k listings).</li>
+          <li><strong>Live SOAP Console &amp; Telemetry:</strong> Real-time worldserver command execution, 3-second live log streaming, and bulk account moderation controls.</li>
+          <li><strong>Hands-Off Maintenance &amp; Self-Updater:</strong> 3-hour automated database snapshots (750 kept / ~94d retention), one-click atomic restore, container watchdog recovery, and built-in GitHub update checks/self-updater.</li>
+        </ul>
+      </div>
+    </div>
+    <div id="cl-pager" style="display:none;justify-content:space-between;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
+      <button type="button" id="cl-prev" class="btn btn-sm btn-dark" onclick="renderClPage(window._clPg-1)">&larr; Prev</button>
+      <span id="cl-info" class="sub" style="font-size:.8rem;">Page 1 of 1</span>
+      <button type="button" id="cl-next" class="btn btn-sm btn-dark" onclick="renderClPage(window._clPg+1)">Next &rarr;</button>
+    </div>
+    <div class="ac-macts" style="margin-top:14px;">
+      <button type="button" class="btn btn-sm" onclick="document.getElementById('clModal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+<div id="aboutModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="ac-mbox" style="width:640px;max-width:95vw;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;"><h3 id="aboutModalTitle" style="margin:0;">About AzerothCore Portal</h3><span class="badge b-off" style="font-size:.75rem;padding:2px 8px;"><?= APP_VERSION ?></span></div>
+      <span class="badge b-off" id="aboutPageBadge">Page 1 / 3</span>
+    </div>
+    <div id="aboutPage1" style="min-height:285px;">
+      <p class="sub" style="margin:0 0 10px;line-height:1.45;">Self-hosted Wrath of the Lich King (<?= htmlspecialchars($wowVer) ?>) realm control, moderation, and live telemetry portal built for autonomous Docker deployments.</p>
+      <div style="background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:.82rem;line-height:1.55;">
+        <div style="font-weight:600;color:#fff;margin-bottom:6px;">Core Capabilities &amp; Automation</div>
+        <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+          <li><strong>Native SRP6 Auth &amp; 5-Tier RBAC:</strong> Enforces WoW <?= htmlspecialchars($wowVer) ?> SRP6 login verification with Owner, Admin (GM 3), Game Master (GM 2), Moderator (GM 1), and Player (0) isolation.</li>
+          <li><strong>24/7 Autonomous World:</strong> Coordinates 1,500–2,000 AI Playerbots (<code>mod-playerbots</code>) alongside a self-stocking, self-clearing 3-faction Auction House Bot (<code>mod-ah-bot</code>, 15k–30k listings).</li>
+          <li><strong>Live Telemetry &amp; SOAP Console:</strong> 15-second live realm metrics, 3-second log streaming, quick-action SOAP commands, and bulk account moderation.</li>
+          <li><strong>Hands-Off Maintenance:</strong> 3-hour automated database snapshots (750 kept / ~94d retention), atomic restore, container watchdog recovery, and automated upstream core/module builds (<code>auto_maintain.sh update</code>).</li>
+        </ul>
+      </div>
+    </div>
+    <div id="aboutPage2" style="display:none;min-height:285px;">
+      <p class="sub" style="margin:0 0 10px;line-height:1.45;">Zero-manual-config deployment from first boot to live realm play:</p>
+      <div style="background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:.82rem;line-height:1.6;">
+        <ol style="margin:0;padding-left:18px;color:#cbd5e1;">
+          <li style="margin-bottom:6px;"><strong>Create the Realm Owner Account:</strong> On first boot, open port <code>8088</code> to register the initial <strong>Owner</strong> account—automatically granted <code>gmlevel 3</code>, full portal access, and permanent protection against ban, demotion, or deletion.</li>
+          <li style="margin-bottom:6px;"><strong>Self-Configuring Economy &amp; Bots:</strong> <code>auto_maintain.sh</code> automatically binds <code>AuctionHouseBot.Account</code>/<code>GUID</code> and enforces a 15k–30k 3-faction auction pool while 1,500–2,000 AI Playerbots populate dungeons, arenas, and zones 24/7.</li>
+          <li style="margin-bottom:6px;"><strong>Connect Your <?= htmlspecialchars($wowVer) ?> Client:</strong> Set <code>realmlist.wtf</code> to your host IP (Auth: <code>3724</code>, World: <code>8085</code>). All staff accounts (<code>GM 1+</code>) automatically bypass the <?= number_format($playerLimit) ?>-player realm queue cap.</li>
+          <li><strong>Manage &amp; Update Hands-Free:</strong> Use <strong>Dashboard &amp; Moderation</strong> for bulk account controls and SOAP commands, <strong>Backups</strong> for one-click atomic database restores, and click the header update pill whenever a new GitHub release appears.</li>
+        </ol>
+      </div>
+      <div style="margin-top:8px;padding:7px 10px;background:#161b22;border:1px solid var(--border);border-radius:6px;font-size:.78rem;color:#94a3b8;"><strong style="color:#e2e8f0;">First-Boot &amp; Port Note:</strong> Initial SQL import and 80-level bot cache generation takes ~30–40 minutes once on a fresh database (subsequent boots take ~2 minutes). Default host ports (<code>8088</code> Web, <code>3724</code> Auth, <code>8085</code> World) can be remapped in <code>docker-compose.override.yml</code> if they conflict with existing services on your host.</div>
+    </div>
+    <div id="aboutPage3" style="display:none;min-height:285px;">
+      <p class="sub" style="margin:0 0 8px;">Web Portal &amp; In-Game 5-Tier Role Permissions Matrix (All staff tiers GM 1+ bypass the <?= number_format($playerLimit) ?>-player queue cap):</p>
+      <div style="overflow-x:auto;border:1px solid var(--border);border-radius:6px;margin-bottom:10px;">
+        <table style="margin:0;font-size:.75rem;">
+          <thead>
+            <tr>
+              <th>Capability / Action</th>
+              <th>Player (0)</th>
+              <th>Mod (1)</th>
+              <th>GM (2)</th>
+              <th>Admin (3)</th>
+              <th>Owner</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>In-Game Queue Bypass (<?= number_format($playerLimit) ?> Cap)</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Web Portal Login &amp; Live Telemetry</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Create Player Accounts &amp; Reset Passwords</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Ban / Unban / IP Lock Player Accounts</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Live Worldserver SOAP Console</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Promote / Demote &amp; Moderate Staff (Non-Owner)</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Immune to Ban / Demote / Deletion</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+            <tr><td>Create Admin (GM 3) Bypass Accounts</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+            <tr><td>Delete Accounts &amp; Restore Backups</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+            <tr><td>In-App GitHub Self-Updater</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:.8rem;color:#94a3b8;">
+        <span>Author: <strong style="color:#fff;">MoreBloodWine</strong></span>
+        <span>Co-Engineered with <strong style="color:#38bdf8;">Gemini</strong></span>
+      </div>
+    </div>
+    <div class="ac-macts" style="justify-content:space-between;margin-top:12px;">
+      <div style="display:flex;gap:6px;">
+        <button type="button" id="aboutPrevBtn" class="btn btn-sm btn-dark" onclick="openAboutModal(window._abPg-1)">&larr; Prev</button>
+        <button type="button" id="aboutNextBtn" class="btn btn-sm btn-dark" onclick="openAboutModal(window._abPg+1)">Next &rarr;</button>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="document.getElementById('aboutModal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+<div id="restoreModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <form method="post" class="ac-mbox" style="width:380px;">
+    <input type="hidden" name="action" value="restore_backup">
+    <input type="hidden" name="backup_file" id="restoreFileInput">
+    <h3>Restore Database Backup</h3>
+    <p class="sub" style="margin:0 0 10px;">This will overwrite <strong>acore_auth</strong>, <strong>acore_characters</strong>, and <strong>acore_playerbots</strong> with:</p>
+    <div style="background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-family:monospace;font-size:.82rem;" id="restoreFileLabel"></div>
+    <label for="restoreConfirmInput">Type <strong>RESTORE</strong> to confirm</label>
+    <input type="text" id="restoreConfirmInput" placeholder="RESTORE" autocomplete="off" oninput="document.getElementById('restoreSubmitBtn').disabled=(this.value.trim()!=='RESTORE')">
+    <div class="ac-macts">
+      <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('restoreModal').classList.remove('open')">Cancel</button>
+      <button type="submit" id="restoreSubmitBtn" class="btn btn-sm btn-red" disabled>Confirm Restore</button>
+    </div>
+  </form>
+</div>
+<div id="bulkBanModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <form method="post" class="ac-mbox">
+    <input type="hidden" name="action" value="bulk_action">
+    <input type="hidden" name="bulk_type" value="ban">
+    <input type="hidden" name="uids" id="bulkBanUids">
+    <h3 id="bulkBanTitle">Ban Selected Accounts</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div><label>Days</label><input type="number" name="days" min="0" value="7"></div>
+      <div><label>Hours</label><input type="number" name="hours" min="0" max="23" value="0"></div>
+      <div><label>Minutes</label><input type="number" name="minutes" min="0" max="59" value="0"></div>
+    </div>
+    <p class="sub" style="margin:6px 0 0;font-size:.73rem;">Set all three to 0 for a permanent ban.</p>
+    <label>Reason</label>
+    <input type="text" name="reason" placeholder="Banned by admin">
+    <div class="ac-macts">
+      <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('bulkBanModal').classList.remove('open')">Cancel</button>
+      <button type="submit" class="btn btn-sm btn-red">Confirm Bulk Ban</button>
+    </div>
+  </form>
+</div>
+<div id="bulkDeleteModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <form method="post" class="ac-mbox" style="width:360px;">
+    <input type="hidden" name="action" value="bulk_action">
+    <input type="hidden" name="bulk_type" value="delete">
+    <input type="hidden" name="uids" id="bulkDelUids">
+    <h3 id="bulkDelTitle">Delete Selected Accounts</h3>
+    <p class="sub" style="margin:0 0 8px;">This permanently deletes all selected accounts and their characters.</p>
+    <label for="bulkDelConfirm">Type <strong>DELETE</strong> to confirm</label>
+    <input type="text" id="bulkDelConfirm" placeholder="DELETE" autocomplete="off" oninput="document.getElementById('bulkDelSubmit').disabled=(this.value.trim()!=='DELETE')">
+    <div class="ac-macts">
+      <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('bulkDeleteModal').classList.remove('open')">Cancel</button>
+      <button type="submit" id="bulkDelSubmit" class="btn btn-sm btn-red" disabled>Confirm Bulk Delete</button>
+    </div>
+  </form>
+</div>
+<div id="roleModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <form method="post" class="ac-mbox" style="width:340px;">
+    <input type="hidden" name="action" value="set_role">
+    <input type="hidden" name="uid" id="roleUid">
+    <h3 id="roleTitle">Promote / Demote Account</h3>
+    <label for="roleSelect">Select Role</label>
+    <select name="gmlevel" id="roleSelect" style="width:100%;background:#101319;border:1px solid var(--border);color:#fff;padding:7px 10px;border-radius:5px;font-size:.84rem;">
+      <option value="0">Player (No Staff Access)</option>
+      <option value="1">Moderator (Basic In-Game &amp; Portal Mod)</option>
+      <option value="2">Game Master (Full Player Support)</option>
+      <option value="3">Admin (GM — Full Server Access)</option>
+    </select>
+    <div class="ac-macts">
+      <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('roleModal').classList.remove('open')">Cancel</button>
+      <button type="submit" class="btn btn-sm btn-amber">Save Role</button>
+    </div>
+  </form>
+</div>
+<div id="deleteModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <form method="post" class="ac-mbox" style="width:360px;">
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="uid" id="deleteUid">
+    <h3 id="deleteTitle">Delete Account</h3>
+    <p class="sub" style="margin:0 0 8px;">This permanently deletes the account and all of its characters from the server.</p>
+    <label for="deleteConfirmInput">Type <strong>DELETE</strong> to confirm</label>
+    <input type="text" id="deleteConfirmInput" placeholder="DELETE" autocomplete="off" oninput="document.getElementById('deleteSubmitBtn').disabled=(this.value.trim()!=='DELETE')">
+    <div class="ac-macts">
+      <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('deleteModal').classList.remove('open')">Cancel</button>
+      <button type="submit" id="deleteSubmitBtn" class="btn btn-sm btn-red" disabled>Confirm Delete</button>
+    </div>
+  </form>
+</div>
+<div id="banModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <form method="post" class="ac-mbox">
+    <input type="hidden" name="action" value="ban">
+    <input type="hidden" name="uid" id="banUid">
+    <h3 id="banTitle">Ban Account</h3>
+    <label for="banDays">Days (0 = Permanent)</label>
+    <input type="number" name="days" id="banDays" value="0" min="0" step="0.5" required>
+    <label for="banReason">Ban Reason</label>
+    <input type="text" name="reason" id="banReason" placeholder="Ban reason">
+    <div class="ac-macts">
+      <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('banModal').classList.remove('open')">Cancel</button>
+      <button type="submit" class="btn btn-sm btn-red">Confirm Ban</button>
+    </div>
+  </form>
+</div>
+<div id="passModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <form method="post" class="ac-mbox">
+    <input type="hidden" name="action" value="reset_pass">
+    <input type="hidden" name="uid" id="passUid">
+    <h3 id="passTitle">Set Password</h3>
+    <label for="passInput">New Password</label>
+    <input type="password" name="new_pass" id="passInput" minlength="3" placeholder="New password" required>
+    <div class="ac-macts">
+      <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('passModal').classList.remove('open')">Cancel</button>
+      <button type="submit" class="btn btn-sm">Save Password</button>
+    </div>
+  </form>
+</div>
+<script>
+function openBanModal(id,user){
+  document.getElementById("banUid").value=id;
+  document.getElementById("banTitle").textContent="Ban "+user;
+  document.getElementById("banDays").value="0";
+  document.getElementById("banReason").value="";
+  document.getElementById("banModal").classList.add("open");
+  document.getElementById("banReason").focus();
+}
+function openPassModal(id,user){
+  document.getElementById("passUid").value=id;
+  document.getElementById("passTitle").textContent="Set Password: "+user;
+  document.getElementById("passInput").value="";
+  document.getElementById("passModal").classList.add("open");
+  document.getElementById("passInput").focus();
+}
+document.addEventListener("click", async function(e) {
+  const a = e.target.closest("#accCard a.pg-btn, #charCard a.pg-btn, #bkpCard a.pg-btn");
+  if (!a || a.classList.contains("disabled")) return;
+  e.preventDefault();
+  const card = a.closest(".card");
+  const url = a.getAttribute("href");
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    const html = await r.text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const next = doc.getElementById(card.id);
+    if (next) card.innerHTML = next.innerHTML;
+  } catch (err) {}
+});
+function switchTab(t){
+  document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+  document.querySelectorAll(".tab-pane").forEach(p=>p.classList.toggle("active",p.id==="pane-"+t));
+}
+window._clPg=1;
+function renderClPage(pg){
+  const items=document.querySelectorAll("#cl-list .cl-entry"),per=5;
+  const tot=Math.max(1,Math.ceil(items.length/per));
+  window._clPg=Math.max(1,Math.min(pg,tot));
+  const st=(window._clPg-1)*per,en=st+per,last=Math.min(en,items.length)-1;
+  items.forEach((el,i)=>{
+    const show=(i>=st&&i<en);
+    el.style.display=show?"block":"none";
+    if(show){
+      el.style.borderBottom=(i===last)?"none":"1px solid var(--border)";
+      el.style.marginBottom=(i===last)?"0":"12px";
+      el.style.paddingBottom=(i===last)?"0":"10px";
+    }
+  });
+  const pager=document.getElementById("cl-pager");
+  if(tot>1){
+    pager.style.display="flex";
+    document.getElementById("cl-info").textContent="Page "+window._clPg.toLocaleString()+" of "+tot.toLocaleString();
+    const b1=document.getElementById("cl-prev"),b2=document.getElementById("cl-next");
+    b1.disabled=(window._clPg<=1);b1.style.opacity=(window._clPg<=1)?"0.4":"1";
+    b2.disabled=(window._clPg>=tot);b2.style.opacity=(window._clPg>=tot)?"0.4":"1";
+  }else{
+    pager.style.display="none";
+  }
+}
+function openClModal(){
+  renderClPage(1);
+  document.getElementById("clModal").classList.add("open");
+}
+window._abPg=1;
+function openAboutModal(pg){
+  if(pg<1||pg>3)return;
+  window._abPg=pg;
+  for(let i=1;i<=3;i++) document.getElementById("aboutPage"+i).style.display=(i===pg)?"block":"none";
+  const b1=document.getElementById("aboutPrevBtn"),b2=document.getElementById("aboutNextBtn");
+  b1.disabled=(pg<=1);b1.style.opacity=(pg<=1)?"0.4":"1";b1.style.cursor=(pg<=1)?"default":"pointer";
+  b2.disabled=(pg>=3);b2.style.opacity=(pg>=3)?"0.4":"1";b2.style.cursor=(pg>=3)?"default":"pointer";
+  document.getElementById("aboutPageBadge").textContent="Page "+pg+" / 3";
+  const titles=["About AzerothCore Portal","Quick-Start & Setup Blueprint","Role Permissions Matrix"];
+  document.getElementById("aboutModalTitle").textContent=titles[pg-1];
+  document.getElementById("aboutModal").classList.add("open");
+}
+function openRestoreModal(f){
+  document.getElementById("restoreFileInput").value=f;
+  document.getElementById("restoreFileLabel").textContent=f;
+  const inp=document.getElementById("restoreConfirmInput");
+  inp.value="";
+  document.getElementById("restoreSubmitBtn").disabled=true;
+  document.getElementById("restoreModal").classList.add("open");
+  inp.focus();
+}
+function openDeleteModal(id,user){
+  document.getElementById("deleteUid").value=id;
+  document.getElementById("deleteTitle").textContent="Delete Account: "+user;
+  const inp=document.getElementById("deleteConfirmInput");
+  inp.value="";
+  document.getElementById("deleteSubmitBtn").disabled=true;
+  document.getElementById("deleteModal").classList.add("open");
+  inp.focus();
+}
+function getSelUids(){
+  return Array.from(document.querySelectorAll(".acc-row-chk:checked")).map(c=>c.value);
+}
+function syncBulkBar(){
+  const all=Array.from(document.querySelectorAll(".acc-row-chk"));
+  const sel=all.filter(c=>c.checked);
+  const bar=document.getElementById("bulkBar");
+  const hdr=document.getElementById("accChkAll");
+  const cf=document.getElementById("createAccForm");
+  if(bar){
+    document.getElementById("bulkCount").textContent=sel.length.toLocaleString();
+    bar.classList.toggle("open",sel.length>0);
+  }
+  if(cf) cf.style.display=sel.length>0?"none":"flex";
+  if(hdr){
+    hdr.checked=all.length>0&&sel.length===all.length;
+    hdr.indeterminate=sel.length>0&&sel.length<all.length;
+  }
+}
+function toggleAllAcc(el){
+  document.querySelectorAll(".acc-row-chk").forEach(c=>c.checked=el.checked);
+  syncBulkBar();
+}
+function submitBulkSimple(f){
+  const ids=getSelUids();
+  if(!ids.length)return false;
+  f.querySelector('input[name="uids"]').value=ids.join(",");
+  return true;
+}
+function openBulkBanModal(){
+  const ids=getSelUids();
+  if(!ids.length)return;
+  document.getElementById("bulkBanUids").value=ids.join(",");
+  document.getElementById("bulkBanTitle").textContent="Ban "+ids.length.toLocaleString()+" Selected Account"+(ids.length===1?"":"s");
+  document.getElementById("bulkBanModal").classList.add("open");
+}
+function openBulkDeleteModal(){
+  const ids=getSelUids();
+  if(!ids.length)return;
+  document.getElementById("bulkDelUids").value=ids.join(",");
+  document.getElementById("bulkDelTitle").textContent="Delete "+ids.length.toLocaleString()+" Selected Account"+(ids.length===1?"":"s");
+  const inp=document.getElementById("bulkDelConfirm");
+  inp.value="";
+  document.getElementById("bulkDelSubmit").disabled=true;
+  document.getElementById("bulkDeleteModal").classList.add("open");
+  inp.focus();
+}
+function openRoleModal(id,user,curLvl){
+  document.getElementById("roleUid").value=id;
+  document.getElementById("roleTitle").textContent="Role: "+user;
+  document.getElementById("roleSelect").value=String(Math.min(3,Math.max(0,curLvl)));
+  document.getElementById("roleModal").classList.add("open");
+}
+function fillSoap(cmd){
+  const el=document.getElementById("soapCmdInput");
+  if(!el)return;
+  el.value=cmd;
+  el.focus();
+  el.setSelectionRange(cmd.length,cmd.length);
+}
+</script>
+</body>
+</html>
