@@ -151,7 +151,8 @@ All staff tiers (`GM 1+`) automatically bypass the configured realm player queue
 | Create Player Accounts & Reset Passwords | No | Yes | Yes | Yes | Yes |
 | Ban / Unban / IP Lock Player Accounts | No | Yes | Yes | Yes | Yes |
 | Live Worldserver SOAP Console | No | No | Yes | Yes | Yes |
-| Promote / Demote & Moderate Staff (Non-Owner) | No | No | No | Yes | Yes |
+| Moderate Lower Staff Tiers (Self or Lower) | No | Yes | Yes | Yes | Yes |
+| Promote / Demote Staff (Non-Owner) | No | No | No | No | Yes |
 | Immune to Ban / Demote / Deletion | No | No | No | No | Yes |
 | Create Admin (`GM 3`) Bypass Accounts | No | No | No | No | Yes |
 | Delete Accounts & Restore Backups | No | No | No | No | Yes |
