@@ -1,3 +1,7 @@
+> [!CAUTION]
+> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-16 04:27 PM EST)**
+> This repository is currently undergoing active live deployment and log-routing verification. Please wait until this notice is removed before cloning or installing.
+
 # AzerothCore Portal
 
 A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots` and `mod-ah-bot`.
