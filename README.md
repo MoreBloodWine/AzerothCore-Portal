@@ -1,6 +1,6 @@
 > [!CAUTION]
-> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-16 04:27 PM EST)**
-> This repository is currently undergoing active live deployment and log-routing verification. Please wait until this notice is removed before cloning or installing.
+> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-16 05:52 PM EST)**
+> This repository is currently undergoing active live deployment, 5-tier RBAC permission auditing, and log-routing verification. Please wait until this notice is removed before cloning or installing.
 
 # AzerothCore Portal
 
