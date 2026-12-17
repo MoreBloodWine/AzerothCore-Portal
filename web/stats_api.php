@@ -15,7 +15,6 @@ if ($dbPass === '' && preg_match('/\$DB_PASS\s*=\s*[\'"]([^\'"]+)[\'"]/', $idxRa
 }
 $curVer = preg_match('/define\(\'APP_VERSION\',\s*\'(v[0-9.]+)\'\)/', $idxRaw, $vm) ? $vm[1] : 'v1.0.0';
 $uSt = is_file(__DIR__ . '/.update_state.json') ? json_decode(@file_get_contents(__DIR__ . '/.update_state.json'), true) : null;
-$updAvail = is_array($uSt) && !empty($uSt['available']) && version_compare(ltrim($uSt['latest'] ?? '', 'v'), ltrim($curVer, 'v'), '>');
 $authDb = new mysqli('ac-database', 'root', $dbPass, 'acore_auth');
 $charDb = new mysqli('ac-database', 'root', $dbPass, 'acore_characters');
 if ($authDb->connect_error || $charDb->connect_error) {
@@ -23,6 +22,13 @@ if ($authDb->connect_error || $charDb->connect_error) {
     echo json_encode(['ok' => false]);
     exit;
 }
+$oRow = $authDb->query("SELECT MIN(a.id) AS oid FROM account a JOIN account_access aa ON a.id = aa.id WHERE aa.gmlevel >= 3 AND a.username NOT LIKE 'RNDBOT%' AND a.username NOT LIKE 'ADDCLASS%'")->fetch_assoc();
+$ownerUid = intval($oRow['oid'] ?? 0);
+$curU = strtoupper($_SESSION['ac_admin'] ?? '');
+$cRow = $curU !== '' ? $authDb->query("SELECT id FROM account WHERE username = '" . $authDb->real_escape_string($curU) . "'")->fetch_assoc() : null;
+$curUid = intval($cRow['id'] ?? 0);
+$isOwnerApi = ($ownerUid > 0 && $curUid === $ownerUid);
+$updAvail = $isOwnerApi && is_array($uSt) && !empty($uSt['available']) && version_compare(ltrim($uSt['latest'] ?? '', 'v'), ltrim($curVer, 'v'), '>');
 $upRow = $authDb->query("SELECT starttime FROM uptime WHERE realmid = 1 ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
 $uptimeSec = $upRow ? max(0, time() - intval($upRow['starttime'])) : 0;
 $uptimeStr = sprintf('%sd %dh %dm', number_format(floor($uptimeSec/86400)), floor(($uptimeSec%86400)/3600), floor(($uptimeSec%3600)/60));
