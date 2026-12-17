@@ -1,5 +1,5 @@
 > [!CAUTION]
-> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-17 02:17 AM EST)**
+> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-17 02:45 AM EST)**
 > This repository is currently undergoing active live deployment, 5-tier RBAC permission auditing, and log-routing verification. Please wait until this notice is removed before cloning or installing.
 
 # AzerothCore Portal
@@ -131,6 +131,8 @@ Run every 3 hours for backups and watchdog recovery, plus an optional weekly/sch
 ```cron
 0 */3 * * * /path/to/azerothcore/auto_maintain.sh
 ```
+
+- **24-Hour Rolling Log Window:** Streams `Server.log`, `Playerbots.log`, `Errors.log`, and `Auth.log` in real time (3-second polling) with up to **2,500 lines (`512 KB`)** of scrollable history (~24 hours) per log, while raw `.log` files on disk (`./env/dist/logs/`) retain the full history since container start.
 
 ### What `auto_maintain.sh` Automates
 * **AuctionHouseBot Auto-Binding & 15k–30k Pool:** Binds `AuctionHouseBot.Account` and `GUID` in `etc/modules/mod_ahbot.conf` if unset (`0`), and enforces `minitems = 5000` / `maxitems = 10000` across Alliance, Horde, and Neutral (`15,000`–`30,000` total listings) in `acore_world.mod_auctionhousebot`.
