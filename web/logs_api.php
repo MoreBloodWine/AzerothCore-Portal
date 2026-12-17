@@ -12,72 +12,78 @@ $req = $_GET['file'] ?? 'Server.log';
 $target = in_array($req, $allowed, true) ? $req : 'Server.log';
 $logFile = '/ac_logs/' . $target;
 $emptyNotes = [
-    'Errors.log' => '[No errors logged yet — Errors.log is created automatically on first error]',
+    'Errors.log' => '[No errors logged yet — monitoring Server.log, Auth.log & Errors.log]',
     'Playerbots.log' => '[No playerbot log entries yet — waiting for mod-playerbots output]',
     'Auth.log' => '[No auth log entries yet — waiting for login/authserver events]',
     'Server.log' => '[Waiting for Server.log output — worldserver may still be initializing]',
 ];
 $emptyMsg = $emptyNotes[$target] ?? "[No entries in $target yet]";
+
+if ($target === 'Errors.log' && (!file_exists($logFile) || filesize($logFile) <= 0)) {
+    $errItems = [];
+    $seq = 0;
+    foreach (['/ac_logs/Server.log', '/ac_logs/Auth.log'] as $src) {
+        if (!is_file($src) || !is_readable($src)) continue;
+        $sz = @filesize($src); $fpE = @fopen($src, 'rb'); if ($fpE && $sz > 524288) { fseek($fpE, $sz - 524288, SEEK_SET); fgets($fpE); } $raw = $fpE ? fread($fpE, 524288) : ''; if ($fpE) fclose($fpE);
+        if (!is_string($raw) || $raw === '') continue;
+        foreach (explode("\n", str_replace("\r", "", $raw)) as $line) {
+            if ($line === '') continue;
+            if (!preg_match('/\b(error|fatal|failed|failure|invalid|not allowed|hacking|duplicate key|denied|exception|corrupt|crash|not recommended)\b/i', $line)) continue;
+            $seq++;
+            $ts = '';
+            $clean = $line;
+            if (preg_match('/^(\d{4}-\d{2}-\d{2}[ _]\d{2}:\d{2}:\d{2})\s+(.*)$/', $line, $m)) {
+                $p = strtotime(str_replace('_', ' ', $m[1]));
+                if ($p !== false) $ts = date('g:i:s A', $p);
+                $clean = $m[2];
+            }
+            $errItems[] = ['id' => 'err_' . $seq, 'ts' => $ts, 'text' => $clean];
+        }
+    }
+    if (count($errItems) > 0) {
+        echo json_encode(['ok' => true, 'items' => array_slice($errItems, -2500)], JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
+    echo json_encode(['ok' => true, 'items' => [['id' => '0', 'ts' => '', 'text' => $emptyMsg]]], JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
 if (!file_exists($logFile) || !is_readable($logFile)) {
-    echo json_encode(['ok' => true, 'items' => [['id' => '0', 'ts' => '', 'text' => $emptyMsg]]]);
+    echo json_encode(['ok' => true, 'items' => [['id' => '0', 'ts' => '', 'text' => $emptyMsg]]], JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 clearstatcache(true, $logFile);
 $size = filesize($logFile);
-$inode = @fileinode($logFile) ?: 0;
 if ($size <= 0) {
-    echo json_encode(['ok' => true, 'items' => [['id' => '0', 'ts' => '', 'text' => $emptyMsg]]]);
+    echo json_encode(['ok' => true, 'items' => [['id' => '0', 'ts' => '', 'text' => $emptyMsg]]], JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
-if (!is_dir(__DIR__ . '/state')) @mkdir(__DIR__ . '/state', 0775, true);
-$stateFile = __DIR__ . '/state/.log_offset_' . preg_replace('/[^A-Za-z0-9_]/', '_', $target) . '.json';
-$state = file_exists($stateFile) ? (@json_decode(@file_get_contents($stateFile), true) ?: []) : [];
-$items = is_array($state['items'] ?? null) ? $state['items'] : [];
-$lastOffset = intval($state['offset'] ?? 0);
-$lastInode = intval($state['inode'] ?? 0);
-$seq = intval($state['seq'] ?? 0);
 
-if ($inode !== $lastInode || $size < $lastOffset) {
-    $items = [];
-    $lastOffset = 0;
+$fp = fopen($logFile, 'rb');
+if ($size > 524288) {
+    fseek($fp, $size - 524288, SEEK_SET);
+    fgets($fp);
 }
+$chunk = fread($fp, 524288);
+fclose($fp);
 
-if ($size > $lastOffset) {
-    $fp = fopen($logFile, 'rb');
-    if ($lastOffset === 0 && $size > 32768) {
-        $lastOffset = $size - 32768;
-        fseek($fp, $lastOffset, SEEK_SET);
-        fgets($fp);
-        $lastOffset = ftell($fp);
-    } else {
-        fseek($fp, $lastOffset, SEEK_SET);
+$items = [];
+$seq = 0;
+foreach (explode("\n", str_replace("\r", "", (string)$chunk)) as $line) {
+    if ($line === '') continue;
+    if ($target === 'Server.log' && preg_match('/\b(error|fatal|failed|failure|invalid|not allowed|hacking|duplicate key|denied|exception|corrupt|crash|not recommended)\b/i', $line)) continue;
+    if ($target === 'Playerbots.log' && stripos($line, 'is registered in sRandomPlayerbotMgr playerBots and has no bot AI!') !== false) continue;
+    $seq++;
+    $ts = '';
+    $cleanLine = $line;
+    if (preg_match('/^(\d{4}-\d{2}-\d{2}[ _]\d{2}:\d{2}:\d{2})\s+(.*)$/', $line, $m)) {
+        $parsed = strtotime(str_replace('_', ' ', $m[1]));
+        if ($parsed !== false) $ts = date('g:i:s A', $parsed);
+        $cleanLine = $m[2];
     }
-    $chunk = fread($fp, $size - $lastOffset);
-    $newOffset = ftell($fp);
-    fclose($fp);
-
-    $fallbackTs = date('g:i:s A');
-    $lines = explode("\n", str_replace("\r", "", (string)$chunk));
-    if (end($lines) === '') array_pop($lines);
-    foreach ($lines as $line) {
-        if ($line === '') continue;
-        $seq++;
-        $ts = $fallbackTs;
-        $cleanLine = $line;
-        if (preg_match('/^(\d{4}-\d{2}-\d{2}[ _]\d{2}:\d{2}:\d{2})\s+(.*)$/', $line, $m)) {
-            $parsed = strtotime(str_replace('_', ' ', $m[1]));
-            if ($parsed !== false) $ts = date('g:i:s A', $parsed);
-            $cleanLine = $m[2];
-        }
-        $items[] = ['id' => (string)$seq, 'ts' => $ts, 'text' => $cleanLine];
-    }
-    $items = array_slice($items, -120);
-    @file_put_contents($stateFile, json_encode([
-        'inode' => $inode,
-        'offset' => $newOffset,
-        'seq' => $seq,
-        'items' => $items
-    ]), LOCK_EX);
+    $items[] = ['id' => $target . '_' . $seq, 'ts' => $ts, 'text' => $cleanLine];
 }
-
-echo json_encode(['ok' => true, 'items' => $items]);
+if (!count($items)) {
+    $items[] = ['id' => '0', 'ts' => '', 'text' => $emptyMsg];
+}
+echo json_encode(['ok' => true, 'items' => array_slice($items, -2500)], JSON_INVALID_UTF8_SUBSTITUTE);
