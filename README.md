@@ -1,5 +1,5 @@
 > [!CAUTION]
-> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-16 05:52 PM EST)**
+> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-17 02:17 AM EST)**
 > This repository is currently undergoing active live deployment, 5-tier RBAC permission auditing, and log-routing verification. Please wait until this notice is removed before cloning or installing.
 
 # AzerothCore Portal
@@ -106,7 +106,7 @@ Verify the MariaDB host, user, and password inside `web/index.php` (top configur
 ### 4. Build & Start the Stack
 From your AzerothCore root directory:
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.override.yml build ac-web && docker compose -f docker-compose.yml -f docker-compose.override.yml up -d
 ```
 
 > **First-Boot Timing Note:** On a brand-new database, initial SQL schema import (`ac-db-import`) and the one-time 80-level `mod-playerbots` destination cache build take roughly **30–40 minutes** before the worldserver finishes initializing and logs in the AI bots. Subsequent restarts take ~2 minutes.
