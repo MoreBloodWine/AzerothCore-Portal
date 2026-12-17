@@ -1,4 +1,7 @@
 services:
+  ac-db-import:
+    restart: on-failure
+
   ac-database:
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-ppassword"]
@@ -19,14 +22,10 @@ services:
       - /etc/timezone:/etc/timezone:ro
     mem_limit: 512m
     restart: unless-stopped
-    extra_hosts:
-      - "ac-database:172.28.0.2"
 
   ac-worldserver:
     mem_limit: 24g
     restart: unless-stopped
-    extra_hosts:
-      - "ac-database:172.28.0.2"
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
@@ -68,14 +67,13 @@ services:
     mem_limit: 256m
     networks:
       - ac-network
-    extra_hosts:
-      - "ac-database:172.28.0.2"
     ports:
       - "8088:80"
     environment:
       AC_PLAYER_LIMIT: "30"
     depends_on:
-      - ac-database
+      ac-database:
+        condition: service_healthy
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
