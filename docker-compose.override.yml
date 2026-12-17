@@ -1,5 +1,11 @@
 services:
   ac-database:
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-ppassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 120s
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
@@ -44,7 +50,13 @@ services:
       AC_AI_PLAYERBOT_ENABLE_GUILD: "1"
       AC_AUCTION_HOUSE_BOT_ENABLE: "1"
       AC_APPENDER_SERVER: "2,3,1,Server.log,w"
-      AC_APPENDER_ERRORS: "2,1,1,Errors.log"
+      AC_APPENDER_ERRORS: "2,3,1,Errors.log,w"
+      AC_LOGGER_ROOT: "2,Console Server Errors"
+      AC_LOGGER_SERVER: "2,Console Server Errors"
+      AC_LOGGER_SCRIPTS: "2,Console Server Errors"
+      AC_LOGGER_SQL_SQL: "2,Console Server Errors"
+      AC_LOGGER_ENTITIES_PLAYER_CHEAT: "2,Console Server Errors"
+      AC_LOGGER_MAPS: "2,Console Server Errors"
       AC_APPENDER_PLAYERBOTS: "2,3,1,Playerbots.log,w"
       AC_LOGGER_PLAYERBOTS: "3,Playerbots"
 
