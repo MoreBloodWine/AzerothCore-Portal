@@ -33,7 +33,14 @@ $DB_HOST = 'ac-database';
 $DB_USER = 'root';
 $DB_PASS = 'password';
 
-$authDb = new mysqli($DB_HOST, $DB_USER, $DB_PASS, 'acore_auth'); require_once __DIR__ . '/auth_gate.php';
+try {
+    $authDb = new mysqli($DB_HOST, $DB_USER, $DB_PASS, 'acore_auth');
+} catch (Throwable $e) {
+    http_response_code(503);
+    echo '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="5"><title>AzerothCore Portal — Starting</title><style>body{background:#0b0f17;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}.box{background:#111827;border:1px solid #1f2937;border-radius:10px;padding:28px 34px;max-width:440px;text-align:center}h2{margin:0 0 10px;color:#38bdf8;font-size:1.2rem}p{margin:0;color:#94a3b8;font-size:.9rem;line-height:1.5}</style></head><body><div class="box"><h2>Database Initializing&hellip;</h2><p>Waiting for <strong>ac-database</strong> to finish startup. This page will automatically refresh every 5 seconds.</p></div></body></html>';
+    exit;
+}
+require_once __DIR__ . '/auth_gate.php';
 $charDb = new mysqli($DB_HOST, $DB_USER, $DB_PASS, 'acore_characters');
 
 if ($authDb->connect_error || $charDb->connect_error) {
