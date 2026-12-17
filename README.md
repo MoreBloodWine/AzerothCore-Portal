@@ -1,5 +1,5 @@
 > [!CAUTION]
-> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-17 02:45 AM EST)**
+> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-17 04:00 AM EST)**
 > This repository is currently undergoing active live deployment, 5-tier RBAC permission auditing, and log-routing verification. Please wait until this notice is removed before cloning or installing.
 
 # AzerothCore Portal
@@ -14,7 +14,7 @@ Unlike public-server CMS storefronts (cash shops, forums, armory portals, donati
 
 * **Single-Container PHP Runtime (`ac-web`):** Built on `php:8.2-apache` with `mysqli`, `pdo_mysql`, and `gmp` (required for native WoW 3.3.5a SRP6 cryptographic authentication). No Node.js, Composer, Redis, or external build pipelines.
 * **Upstream-Safe Overlay Design:** Keeps your portal (`web/`), service overrides (`docker-compose.override.yml`), and maintenance automation (`auto_maintain.sh`) completely decoupled from the upstream `mod-playerbots/azerothcore-wotlk` Git tree—allowing unattended upstream core and playerbot rebuilds without overwriting your portal.
-* **Direct Container Telemetry & Log Streaming:** Reads `worldserver` logs directly via read-only volume mount (`/ac_logs`), queries live realm/bot counts from MariaDB (`acore_auth`, `acore_characters`), and parses `playerbots.conf` and `.backup_meta.json` in real time.
+* **Direct Container Telemetry & Log Streaming:** Reads `worldserver` logs directly via read-only volume mount (`/ac_logs`), queries live realm/bot counts from MariaDB (`acore_auth`, `acore_characters`), and parses `playerbots.conf` and `.backup_meta.json` in real time—retaining a **24-hour rolling log window** (**2,500 lines / 512 KB** per log in the UI with 3-second polling, while raw `.log` files in `./env/dist/logs/` keep full history since container start).
 * **SOAP Command Bridge:** Communicates directly with `ac-worldserver` over HTTP XML-SOAP (`port 7878`) using the authenticated staff member's SRP6 credentials—meaning every in-portal SOAP command is audited and permission-checked natively by the worldserver itself.
 * **5-Tier Role-Based Access Control (RBAC):** Enforces strict privilege separation across **Owner**, **Admin (`GM 3`)**, **Game Master (`GM 2`)**, **Moderator (`GM 1`)**, and **Player (`0`)** accounts.
 * **Automatic Update Detection & Self-Updater:** Automatically checks `MoreBloodWine/AzerothCore-Portal` for new releases, displaying a header notification pill when an update is available and allowing the Realm Owner to apply syntax-verified (`php -l`) atomic updates in one click.
@@ -132,7 +132,6 @@ Run every 3 hours for backups and watchdog recovery, plus an optional weekly/sch
 0 */3 * * * /path/to/azerothcore/auto_maintain.sh
 ```
 
-- **24-Hour Rolling Log Window:** Streams `Server.log`, `Playerbots.log`, `Errors.log`, and `Auth.log` in real time (3-second polling) with up to **2,500 lines (`512 KB`)** of scrollable history (~24 hours) per log, while raw `.log` files on disk (`./env/dist/logs/`) retain the full history since container start.
 
 ### What `auto_maintain.sh` Automates
 * **AuctionHouseBot Auto-Binding & 15k–30k Pool:** Binds `AuctionHouseBot.Account` and `GUID` in `etc/modules/mod_ahbot.conf` if unset (`0`), and enforces `minitems = 5000` / `maxitems = 10000` across Alliance, Horde, and Neutral (`15,000`–`30,000` total listings) in `acore_world.mod_auctionhousebot`.
