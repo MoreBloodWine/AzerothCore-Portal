@@ -24,6 +24,16 @@ function gateMakeVerifier($user, $pass) {
     $verifier = str_pad(strrev(gmp_export(gmp_powm($g, $x, $N))), 32, "\0", STR_PAD_RIGHT);
     return [$salt, $verifier];
 }
+if (!empty($_SESSION['ac_admin'])) {
+    $chkSt = $authDb->prepare("SELECT COALESCE(aa.gmlevel,0) gm, EXISTS(SELECT 1 FROM account_banned ab WHERE ab.id=a.id AND ab.active=1 AND (ab.unbandate<=ab.bandate OR ab.unbandate>UNIX_TIMESTAMP())) banned FROM account a LEFT JOIN account_access aa ON a.id=aa.id WHERE a.username=?");
+    $chkU = strtoupper($_SESSION['ac_admin']);
+    $chkSt->bind_param('s', $chkU);
+    $chkSt->execute();
+    $chkR = $chkSt->get_result()->fetch_assoc();
+    if (!$chkR || intval($chkR['gm']) < 1 || intval($chkR['banned']) === 1) {
+        unset($_SESSION['ac_admin']);
+    }
+}
 if (empty($_SESSION['ac_admin'])) {
     $ownerCntRes = $authDb->query("SELECT COUNT(*) c FROM account a JOIN account_access aa ON a.id=aa.id WHERE aa.gmlevel>=3 AND a.username NOT LIKE 'RNDBOT%' AND a.username NOT LIKE 'ADDCLASS%'");
     $hasOwner = ($ownerCntRes && intval($ownerCntRes->fetch_assoc()['c'] ?? 0) > 0);
