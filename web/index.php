@@ -58,16 +58,18 @@ $curRow = $curUser !== '' ? $authDb->query("SELECT a.id, COALESCE(aa.gmlevel,0) 
 $curId = intval($curRow['id'] ?? 0);
 $curGm = intval($curRow['gm'] ?? 0);
 $isOwner = ($ownerId > 0 && $curId === $ownerId);
-function targetIsProtectedAdmin($db, $tid, $ownerId) {
-    if ($tid === $ownerId) return true;
+function canModerateTarget($db, $tid, $ownerId, $curGm, $isOwner) {
+    if ($tid <= 0 || $tid === $ownerId) return false;
+    if ($isOwner) return true;
     $r = $db->query("SELECT COALESCE(gmlevel, 0) AS gm FROM account_access WHERE id = " . intval($tid))->fetch_assoc();
-    return ($r && intval($r['gm']) > 0);
+    $tGm = $r ? intval($r['gm']) : 0;
+    return ($tGm < $curGm);
 }
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 $flash = $_SESSION['ac_flash'] ?? '';
 unset($_SESSION['ac_flash']);
 $flashType = 'ok';
-[, $_updState] = acCheckGithubUpdate(false);
+[, $_updState] = $isOwner ? acCheckGithubUpdate(false) : [false, ['available' => false]];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -123,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $flashType = 'err';
             }
         }
-    } elseif ($action === 'ban' && $uid > 0 && $uid !== $ownerId && ($isOwner || !targetIsProtectedAdmin($authDb, $uid, $ownerId))) {
+    } elseif ($action === 'ban' && $uid !== $curId && canModerateTarget($authDb, $uid, $ownerId, $curGm, $isOwner)) {
         $days = floatval($_POST['days'] ?? 0);
         $reason = trim($_POST['reason'] ?? 'Banned by Admin');
         if ($reason === '') $reason = 'Banned by Admin';
@@ -134,13 +136,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param('iiis', $uid, $now, $unban, $reason);
         $stmt->execute();
         $flash = ($days <= 0) ? "Account #$uid permanently banned." : "Account #$uid banned for $days day(s).";
-    } elseif ($action === 'unban' && $uid > 0 && ($isOwner || !targetIsProtectedAdmin($authDb, $uid, $ownerId))) {
+    } elseif ($action === 'unban' && $uid !== $curId && canModerateTarget($authDb, $uid, $ownerId, $curGm, $isOwner)) {
         $authDb->query("UPDATE account_banned SET active = 0 WHERE id = $uid");
         $flash = "Account #$uid unbanned.";
     } elseif ($action === 'reset_pass' && $uid > 0) {
         $newPass = trim($_POST['new_pass'] ?? '');
         $res = $authDb->query("SELECT username FROM account WHERE id = $uid")->fetch_assoc();
-        if (!$isOwner && $uid !== $curId && targetIsProtectedAdmin($authDb, $uid, $ownerId)) {
+        if ($uid !== $curId && !canModerateTarget($authDb, $uid, $ownerId, $curGm, $isOwner)) {
             $flash = "Only the Owner can reset another admin's password.";
             $flashType = 'err';
         } elseif ($res && strlen($newPass) >= 3) {
@@ -163,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $rNames = [1 => 'Moderator', 2 => 'Game Master', 3 => 'Admin (GM)'];
             $flash = "Account #$uid role updated to " . $rNames[$newLvl] . ".";
         }
-    } elseif ($action === 'toggle_lock' && $uid > 0 && ($isOwner || $uid === $curId || !targetIsProtectedAdmin($authDb, $uid, $ownerId))) {
+    } elseif ($action === 'toggle_lock' && $uid > 0 && ($uid === $curId || canModerateTarget($authDb, $uid, $ownerId, $curGm, $isOwner))) {
         $authDb->query("UPDATE account SET locked = IF(locked=1, 0, 1) WHERE id = $uid");
         $flash = "Toggled IP lock on account #$uid.";
     } elseif ($action === 'delete' && $isOwner && $uid > 0 && $uid !== $ownerId) {
@@ -188,7 +190,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $rawIds = array_unique(array_filter(array_map('intval', explode(',', $_POST['uids'] ?? '')), fn($x) => $x > 0 && $x !== $ownerId && $x !== $curId));
         $validIds = [];
         foreach ($rawIds as $tid) {
-            if ($isOwner || !targetIsProtectedAdmin($authDb, $tid, $ownerId)) $validIds[] = $tid;
+            if (canModerateTarget($authDb, $tid, $ownerId, $curGm, $isOwner)) $validIds[] = $tid;
         }
         if (!count($validIds)) {
             $flash = "No eligible accounts selected."; $flashType = 'err';
@@ -501,7 +503,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       <div style="display:flex;align-items:center;gap:10px;">
         <h1 style="white-space:nowrap;">AzerothCore <?= htmlspecialchars($wowVer) ?> — Realm Control &amp; Telemetry Portal</h1>
         <span id="appVerBadge" class="badge b-off" style="font-size:.8rem;padding:3px 9px;"><?= APP_VERSION ?></span>
-        <?php if (!empty($_updState['available']) && version_compare(ltrim($_updState['latest'] ?? '', 'v'), ltrim(APP_VERSION, 'v'), '>')): ?><span id="updPillBadge" class="badge" title="Click to review and install update" style="cursor:pointer;font-size:.78rem;padding:3px 10px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.48);transition:all .15s;" onmouseover="this.style.background='rgba(239,68,68,.3)';this.style.borderColor='#f87171'" onmouseout="this.style.background='rgba(239,68,68,.18)';this.style.borderColor='rgba(239,68,68,.48)'" onclick="document.getElementById('updModal').classList.add('open')">&rarr; Update Available &bull; <?= htmlspecialchars($_updState['latest']) ?> &larr;</span><?php endif; ?>
+        <?php if ($isOwner && !empty($_updState['available']) && version_compare(ltrim($_updState['latest'] ?? '', 'v'), ltrim(APP_VERSION, 'v'), '>')): ?><span id="updPillBadge" class="badge" title="Click to review and install update" style="cursor:pointer;font-size:.78rem;padding:3px 10px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.48);transition:all .15s;" onmouseover="this.style.background='rgba(239,68,68,.3)';this.style.borderColor='#f87171'" onmouseout="this.style.background='rgba(239,68,68,.18)';this.style.borderColor='rgba(239,68,68,.48)'" onclick="document.getElementById('updModal').classList.add('open')">&rarr; Update Available &bull; <?= htmlspecialchars($_updState['latest']) ?> &larr;</span><?php endif; ?>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-dark" onclick="openClModal()">Changelog</button>
@@ -572,7 +574,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           }
         }
       ?>
-        <?php $_tid = intval($a['id']); $_isSelf = ($_tid === $curId); $_isTargetOwner = ($_tid === $ownerId); $_isTargetGm = (intval($a['gmlevel']) > 0); $_canBulk = !$_isSelf && !$_isTargetOwner && ($isOwner || !$_isTargetGm); ?>
+        <?php $_tid = intval($a['id']); $_isSelf = ($_tid === $curId); $_isTargetOwner = ($_tid === $ownerId); $_tGm = intval($a['gmlevel']); $_canBulk = !$_isSelf && !$_isTargetOwner && ($isOwner || $_tGm < $curGm); ?>
         <tr>
           <td class="chk-col"><?php if ($_canBulk): ?><input type="checkbox" class="acc-chk acc-row-chk" value="<?= $_tid ?>" onchange="syncBulkBar()"><?php endif; ?></td>
           <td><?= $_tid ?></td>
@@ -597,9 +599,10 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
                 $tid = intval($a['id']);
                 $uEsc = htmlspecialchars($a['username'], ENT_QUOTES);
                 $isSelf = ($ownerId > 0 && $tid === $ownerId);
-                $tAdmin = ($isSelf || intval($a['gmlevel']) >= 3);
-                $canMod = (!$isSelf && ($isOwner || !$tAdmin));
-                $canSelfOrMod = ($isOwner || $tid === $curId || !$tAdmin);
+                $isCurUser = ($tid === $curId);
+                $tGm = intval($a['gmlevel']);
+                $canMod = (!$isSelf && !$isCurUser && ($isOwner || $tGm < $curGm));
+                $canSelfOrMod = ($isCurUser || $canMod);
               ?>
               <?php if ($canMod): ?>
                 <?php if ($isBanned): ?>
@@ -743,7 +746,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       document.getElementById("logClock").textContent="Server/Local Time: "+nowStr;
       if(d&&Array.isArray(d.items)){
         let items=d.items;
-        if(items.length) lastId=items[items.length-1].id;
+        const newLast=items.length?items[items.length-1].id:"";if(newLast===lastId&&box.dataset.loaded==="1")return;lastId=newLast;box.dataset.loaded="1";
         if(clearedId){const idx=items.findIndex(x=>x.id===clearedId);if(idx!==-1)items=items.slice(idx+1);}
         box.innerHTML=items.length?items.map(it=>fmt(it.text,it.ts)).join("\n"):"<span style=\"color:#64748b;\">[Waiting for new log lines...]</span>";
         if(autoScroll) box.scrollTop=box.scrollHeight;
@@ -753,7 +756,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   pBtn.onclick=()=>{paused=!paused;pBtn.textContent=paused?"Resume":"Pause";dot.textContent=paused?"PAUSED":"LIVE (3s)";dot.className="badge "+(paused?"b-gm":"b-on");if(!paused)poll();};
   sBtn.onclick=()=>{autoScroll=!autoScroll;sBtn.textContent="Auto-Scroll: "+(autoScroll?"ON":"OFF");if(autoScroll)box.scrollTop=box.scrollHeight;};
   cBtn.onclick=()=>{if(lastId)clearedId=lastId;box.innerHTML="<span style=\"color:#64748b;\">[View cleared — waiting for new lines...]</span>";};
-  sel.onchange=()=>{clearedId="";lastId="";box.textContent="Switching to "+sel.value+"...";poll();};
+  sel.onchange=()=>{clearedId="";lastId="";box.dataset.loaded="0";box.textContent="Switching to "+sel.value+"...";poll();};
   window._acPollLogs=poll;
 })();</script><script>(function(){
   const rt=document.getElementById("refTime"),rs=document.getElementById("refSec");
@@ -829,7 +832,9 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       <?= renderPager($bkpPage, $bkpTotalPages, 'bkp_p', 'tab', 'backups', $totalBkpRows, $bkpPerPage) ?>
     </div>
   </div>
-<div id="updModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+
+  <?php if ($isOwner): ?>
+  <div id="updModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="ac-mbox" style="width:440px;max-width:95vw;position:relative;">
     <button type="button" onclick="document.getElementById('updModal').classList.remove('open')" title="Close" style="position:absolute;top:14px;right:16px;background:none;border:none;color:#888;font-size:1.35rem;line-height:1;cursor:pointer;">&times;</button>
     <h3 style="margin:0 0 10px;color:#38bdf8;">Portal Updates</h3>
@@ -849,6 +854,8 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       </div>
     </div>
   </div>
+  </div>
+  <?php endif; ?>
 </div>
 <div id="clModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="ac-mbox" style="width:580px;max-width:95vw;position:relative;">
