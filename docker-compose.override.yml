@@ -20,6 +20,9 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
+    environment:
+      AC_APPENDER_AUTH: "2,6,1,Auth.log,w"
+      AC_LOGGER_ROOT: "6,Console Auth"
     mem_limit: 512m
     restart: unless-stopped
 
@@ -48,16 +51,16 @@ services:
       AC_AI_PLAYERBOT_BOT_ACTIVE_ALONE: "50"
       AC_AI_PLAYERBOT_ENABLE_GUILD: "1"
       AC_AUCTION_HOUSE_BOT_ENABLE: "1"
-      AC_APPENDER_SERVER: "2,3,1,Server.log,w"
+      AC_APPENDER_SERVER: "2,6,1,Server.log,w"
       AC_APPENDER_ERRORS: "2,3,1,Errors.log,w"
-      AC_LOGGER_ROOT: "2,Console Server Errors"
-      AC_LOGGER_SERVER: "2,Console Server Errors"
+      AC_LOGGER_ROOT: "6,Console Server Errors"
+      AC_LOGGER_SERVER: "6,Console Server Errors"
       AC_LOGGER_SCRIPTS: "2,Console Server Errors"
       AC_LOGGER_SQL_SQL: "2,Console Server Errors"
       AC_LOGGER_ENTITIES_PLAYER_CHEAT: "2,Console Server Errors"
       AC_LOGGER_MAPS: "2,Console Server Errors"
-      AC_APPENDER_PLAYERBOTS: "2,3,1,Playerbots.log,w"
-      AC_LOGGER_PLAYERBOTS: "3,Playerbots"
+      AC_APPENDER_PLAYERBOTS: "2,6,1,Playerbots.log,w"
+      AC_LOGGER_PLAYERBOTS: "6,Playerbots"
 
   ac-web:
     build:
