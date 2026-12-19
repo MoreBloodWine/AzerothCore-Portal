@@ -1,8 +1,8 @@
 #!/bin/bash
-cd "$(dirname "$0")" || exit 1
+cd /volume1/docker/azerothcore || exit 1
 NEEDS_WS_RESTART=0
 # Auto-bind AuctionHouseBot Account & GUID if unset (0)
-AH_CONF="$(pwd)/etc/modules/mod_ahbot.conf"
+AH_CONF="/volume1/docker/azerothcore/etc/modules/mod_ahbot.conf"
 if [ -f "$AH_CONF" ] && grep -qE "^AuctionHouseBot\.(Account|GUID) = 0$" "$AH_CONF"; then
   ROW=$(docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters -N -e "SELECT account, guid FROM characters LIMIT 1;"' 2>/dev/null)
   AH_ACC=$(echo "$ROW" | awk '{print $1}')
@@ -21,20 +21,20 @@ fi
 if [ "$NEEDS_WS_RESTART" -eq 1 ]; then
   docker restart ac-worldserver >/dev/null 2>&1
 fi
-docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --databases acore_auth acore_characters acore_playerbots' | gzip > $(pwd)/backups/ac_backup_$(date +%F_%H%M).sql.gz && chmod 644 $(pwd)/backups/ac_backup_*.sql.gz
-ls -1t $(pwd)/backups/ac_backup_*.sql.gz 2>/dev/null | tail -n +751 | xargs -r rm -f
+docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --databases acore_auth acore_characters acore_playerbots' | gzip > /volume1/docker/azerothcore/backups/ac_backup_$(date +%F_%H%M).sql.gz && chmod 644 /volume1/docker/azerothcore/backups/ac_backup_*.sql.gz
+ls -1t /volume1/docker/azerothcore/backups/ac_backup_*.sql.gz 2>/dev/null | tail -n +751 | xargs -r rm -f
 if [ "$1" = "update" ]; then
-  docker run --rm -v $(pwd):/repo alpine/git -C /repo fetch --depth 1
-  docker run --rm -v $(pwd):/repo/modules/mod-playerbots alpine/git -C /repo/modules/mod-playerbots fetch --depth 1
-  CORE_DIFF=$(docker run --rm -v $(pwd):/repo alpine/git -C /repo rev-list HEAD..FETCH_HEAD --count)
-  BOT_DIFF=$(docker run --rm -v $(pwd):/repo/modules/mod-playerbots alpine/git -C /repo/modules/mod-playerbots rev-list HEAD..FETCH_HEAD --count)
+  docker run --rm -v /volume1/docker/azerothcore:/repo alpine/git -C /repo fetch --depth 1
+  docker run --rm -v /volume1/docker/azerothcore:/repo/modules/mod-playerbots alpine/git -C /repo/modules/mod-playerbots fetch --depth 1
+  CORE_DIFF=$(docker run --rm -v /volume1/docker/azerothcore:/repo alpine/git -C /repo rev-list HEAD..FETCH_HEAD --count)
+  BOT_DIFF=$(docker run --rm -v /volume1/docker/azerothcore:/repo/modules/mod-playerbots alpine/git -C /repo/modules/mod-playerbots rev-list HEAD..FETCH_HEAD --count)
   if [ "$CORE_DIFF" -gt 0 ] || [ "$BOT_DIFF" -gt 0 ]; then
-    docker run --rm -v $(pwd):/repo alpine/git -C /repo reset --hard FETCH_HEAD
-    docker run --rm -v $(pwd):/repo/modules/mod-playerbots alpine/git -C /repo/modules/mod-playerbots reset --hard FETCH_HEAD
+    docker run --rm -v /volume1/docker/azerothcore:/repo alpine/git -C /repo reset --hard FETCH_HEAD
+    docker run --rm -v /volume1/docker/azerothcore:/repo/modules/mod-playerbots alpine/git -C /repo/modules/mod-playerbots reset --hard FETCH_HEAD
     docker compose up -d --build
   fi
 fi
-BKP_CNT=$(ls -1 $(pwd)/backups/ac_backup_*.sql.gz 2>/dev/null | wc -l); LAST_BKP=$(ls -1t $(pwd)/backups/ac_backup_*.sql.gz 2>/dev/null | head -n1 | xargs -r basename); echo "{\"interval_hours\":3,\"max_keep\":750,\"count\":$BKP_CNT,\"last_file\":\"$LAST_BKP\"}" > $(pwd)/web/.backup_meta.json && chmod 644 $(pwd)/web/.backup_meta.json
+BKP_CNT=$(ls -1 /volume1/docker/azerothcore/backups/ac_backup_*.sql.gz 2>/dev/null | wc -l); LAST_BKP=$(ls -1t /volume1/docker/azerothcore/backups/ac_backup_*.sql.gz 2>/dev/null | head -n1 | xargs -r basename); echo "{\"interval_hours\":3,\"max_keep\":750,\"count\":$BKP_CNT,\"last_file\":\"$LAST_BKP\"}" > /volume1/docker/azerothcore/web/.backup_meta.json && chmod 644 /volume1/docker/azerothcore/web/.backup_meta.json
 WS_STATE=$(docker inspect -f '{{.State.Status}}' ac-worldserver 2>/dev/null)
 if [ "$WS_STATE" != "running" ]; then
   docker compose -f docker-compose.yml -f docker-compose.override.yml up -d ac-worldserver
