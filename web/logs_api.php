@@ -13,7 +13,6 @@ $req = $_GET['file'] ?? 'Server.log';
 $target = in_array($req, $allowed, true) ? $req : 'Server.log';
 $logFile = '/ac_logs/' . $target;
 $cutoff = time() - 86400;
-$maxBytes = 8388608;
 $maxItems = 10000;
 
 $emptyNotes = [
@@ -24,21 +23,53 @@ $emptyNotes = [
 ];
 $emptyMsg = $emptyNotes[$target] ?? "[No entries in $target in the last 24 hours]";
 
-function read_tail_lines(string $file, int $maxBytes): array {
+function seek_24h_offset($fp, int $size, int $cutoff): int {
+    if ($size <= 4194304) return 0;
+    $lo = 0; $hi = $size;
+    while ($hi - $lo > 65536) {
+        $mid = intdiv($lo + $hi, 2);
+        fseek($fp, $mid, SEEK_SET);
+        if ($mid > 0) fgets($fp);
+        $line = fgets($fp);
+        if ($line === false) { $hi = $mid; continue; }
+        if (preg_match('/^(\d{4}-\d{2}-\d{2}[ _]\d{2}:\d{2}:\d{2})/', $line, $m)) {
+            $t = strtotime(str_replace('_', ' ', $m[1]));
+            if ($t !== false && $t < $cutoff) $lo = $mid;
+            else $hi = $mid;
+        } else {
+            $lo = $mid;
+        }
+    }
+    return $lo;
+}
+
+function read_24h_lines(string $file, int $cutoff): array {
     if (!is_file($file) || !is_readable($file)) return [];
     clearstatcache(true, $file);
     $sz = @filesize($file);
     if (!$sz || $sz <= 0) return [];
     $fp = @fopen($file, 'rb');
     if (!$fp) return [];
-    if ($sz > $maxBytes) {
-        fseek($fp, $sz - $maxBytes, SEEK_SET);
-        fgets($fp);
+    $start = seek_24h_offset($fp, $sz, $cutoff);
+    fseek($fp, $start, SEEK_SET);
+    if ($start > 0) fgets($fp);
+    $span = $sz - $start;
+    $step = $span > 16777216 ? intdiv($span, 12000) : 0;
+    $lines = [];
+    while (!feof($fp)) {
+        $line = fgets($fp);
+        if ($line === false) break;
+        $line = rtrim($line, "\r\n");
+        if ($line !== '') $lines[] = $line;
+        if ($step > 0) {
+            $pos = ftell($fp);
+            if ($pos + $step >= $sz) break;
+            fseek($fp, $pos + $step, SEEK_SET);
+            fgets($fp);
+        }
     }
-    $raw = fread($fp, $maxBytes);
     fclose($fp);
-    if (!is_string($raw) || $raw === '') return [];
-    return explode("\n", str_replace("\r", "", $raw));
+    return $lines;
 }
 
 if ($target === 'Errors.log') {
@@ -47,8 +78,7 @@ if ($target === 'Errors.log') {
     $seq = 0;
     foreach (['/ac_logs/Errors.log', '/ac_logs/Server.log', '/ac_logs/Auth.log'] as $src) {
         $isErrFile = (basename($src) === 'Errors.log');
-        foreach (read_tail_lines($src, $maxBytes) as $line) {
-            if ($line === '') continue;
+        foreach (read_24h_lines($src, $cutoff) as $line) {
             if (!$isErrFile && !preg_match('/\b(error|fatal|failed|failure|invalid|not allowed|hacking|duplicate key|denied|exception|corrupt|crash|not recommended)\b/i', $line)) continue;
             $ts = '';
             $clean = $line;
@@ -76,8 +106,7 @@ if ($target === 'Errors.log') {
 
 $items = [];
 $seq = 0;
-foreach (read_tail_lines($logFile, $maxBytes) as $line) {
-    if ($line === '') continue;
+foreach (read_24h_lines($logFile, $cutoff) as $line) {
     if ($target === 'Server.log' && preg_match('/\b(error|fatal|failed|failure|invalid|not allowed|hacking|duplicate key|denied|exception|corrupt|crash|not recommended)\b/i', $line)) continue;
     if ($target === 'Playerbots.log' && stripos($line, 'is registered in sRandomPlayerbotMgr playerBots and has no bot AI!') !== false) continue;
     $ts = '';
