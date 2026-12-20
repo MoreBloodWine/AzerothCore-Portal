@@ -53,7 +53,7 @@ services:
       AC_AUCTION_HOUSE_BOT_ENABLE: "1"
       AC_APPENDER_SERVER: "2,6,1,Server.log,w"
       AC_APPENDER_ERRORS: "2,3,1,Errors.log,w"
-      AC_LOGGER_ROOT: "6,Console Server Errors"
+      AC_LOGGER_ROOT: "4,Console Server Errors"
       AC_LOGGER_SERVER: "6,Console Server Errors"
       AC_LOGGER_SCRIPTS: "2,Console Server Errors"
       AC_LOGGER_SQL_SQL: "2,Console Server Errors"
