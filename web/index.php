@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $flash = 'Update aborted: atomic file swap failed.';
                 $flashType = 'err';
             } else {
-                $doneVer = $st['latest'] ?? APP_VERSION;
+                $doneVer = preg_match("/define\('APP_VERSION',\s*'(v[0-9.]+)'\)/", $code, $vm) ? $vm[1] : ($_updState['latest'] ?? APP_VERSION);
                 @file_put_contents(__DIR__ . '/.update_state.json', json_encode(['checked_at' => time(), 'latest' => $doneVer, 'available' => false]));
                 clearstatcache(true);
                 if (function_exists('opcache_invalidate')) @opcache_invalidate(__DIR__ . '/index.php', true);
