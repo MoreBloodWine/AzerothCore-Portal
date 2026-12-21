@@ -94,7 +94,7 @@ if ($target === 'Errors.log') {
                 $p = strtotime(str_replace('_', ' ', $m[1]));
                 if ($p !== false) {
                     if ($p < $cutoff) continue;
-                    $ts = date('g:i:s A', $p);
+                    $ts = date('M j g:i:s A', $p);
                 }
                 $clean = $m[2];
             }
@@ -123,7 +123,7 @@ foreach (read_24h_lines($logFile, $cutoff) as $line) {
         $parsed = strtotime(str_replace('_', ' ', $m[1]));
         if ($parsed !== false) {
             if ($parsed < $cutoff) continue;
-            $ts = date('g:i:s A', $parsed);
+            $ts = date('M j g:i:s A', $parsed);
         }
         $cleanLine = $m[2];
     }
