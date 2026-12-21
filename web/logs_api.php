@@ -23,6 +23,14 @@ $emptyNotes = [
 ];
 $emptyMsg = $emptyNotes[$target] ?? "[No entries in $target in the last 24 hours]";
 
+function cap_24h_span(array $arr, int $max): array {
+    $n = count($arr);
+    if ($n <= $max) return $arr;
+    $out = [];
+    $step = ($n - 1) / ($max - 1);
+    for ($i = 0; $i < $max; $i++) $out[] = $arr[(int)round($i * $step)];
+    return $out;
+}
 function seek_24h_offset($fp, int $size, int $cutoff): int {
     if ($size <= 4194304) return 0;
     $lo = 0; $hi = $size;
@@ -100,7 +108,7 @@ if ($target === 'Errors.log') {
     if (!count($errItems)) {
         $errItems[] = ['id' => '0', 'ts' => '', 'text' => $emptyMsg];
     }
-    echo json_encode(['ok' => true, 'items' => array_slice($errItems, -$maxItems)], JSON_INVALID_UTF8_SUBSTITUTE);
+    echo json_encode(['ok' => true, 'items' => cap_24h_span($errItems, $maxItems)], JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -125,4 +133,4 @@ foreach (read_24h_lines($logFile, $cutoff) as $line) {
 if (!count($items)) {
     $items[] = ['id' => '0', 'ts' => '', 'text' => $emptyMsg];
 }
-echo json_encode(['ok' => true, 'items' => array_slice($items, -$maxItems)], JSON_INVALID_UTF8_SUBSTITUTE);
+echo json_encode(['ok' => true, 'items' => cap_24h_span($items, $maxItems)], JSON_INVALID_UTF8_SUBSTITUTE);
