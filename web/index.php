@@ -393,7 +393,7 @@ $accNames = [];
 foreach ($accounts as $a) $accNames[$a['id']] = $a['username'];
 
 $chars = [];
-$charRes = $charDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, g.name AS guild_name FROM characters c LEFT JOIN guild_member gm ON c.guid = gm.guid LEFT JOIN guild g ON gm.guildid = g.guildid WHERE c.account NOT IN ($botIdList) ORDER BY c.online DESC, c.level DESC, c.name ASC");
+$charRes = $charDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name FROM characters c LEFT JOIN guild_member gm ON c.guid = gm.guid LEFT JOIN guild g ON gm.guildid = g.guildid LEFT JOIN character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid WHERE c.account NOT IN ($botIdList) ORDER BY c.online DESC, c.level DESC, c.name ASC");
 while ($row = $charRes->fetch_assoc()) $chars[] = $row;
 ?>
 <?php
@@ -649,10 +649,10 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   <div class="card" id="charCard">
     <h2>Human Characters &amp; Progression (<?= number_format(count($chars)) ?>)</h2>
     <table>
-      <thead><tr><th>Character</th><th>Account</th><th>Level</th><th>Race / Class</th><th>Guild</th><th>Gold</th><th>Playtime (/played)</th><th>Kills</th><th>Status</th></tr></thead>
+      <thead><tr><th>Character</th><th>Account</th><th>Level</th><th>Race / Class</th><th>Guild</th><th>Gold</th><th>Playtime (/played)</th><th>Quests</th><th>Creature Kills</th><th>PvP Kills</th><th>Status</th></tr></thead>
       <tbody>
       <?php if (!count($chars)): ?>
-        <tr><td colspan="9" class="sub">No human characters created yet — log in with your WoW <?= htmlspecialchars($wowVer) ?> client to create your first character.</td></tr>
+        <tr><td colspan="11" class="sub">No human characters created yet — log in with your WoW <?= htmlspecialchars($wowVer) ?> client to create your first character.</td></tr>
       <?php endif; ?>
       <?php foreach ($pagedChars as $c):
         $m = max(0, intval($c['money']));
@@ -675,6 +675,8 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <td><?= htmlspecialchars($c['guild_name'] ?: '—') ?></td>
           <td><?= $moneyStr ?></td>
           <td><?= (function($t){ $t=max(0,intval($t)); return number_format(floor($t/86400)).'d '.floor(($t%86400)/3600).'h '.floor(($t%3600)/60).'m'; })($c['totaltime']) ?></td>
+          <td><?= number_format($c['completed_quests']) ?></td>
+          <td><?= number_format($c['pve_kills']) ?></td>
           <td><?= number_format($c['totalKills']) ?></td>
           <td><?= intval($c['online']) === 1 ? '<span class="badge b-on">ONLINE</span>' : '<span class="badge b-off">Offline</span>' ?></td>
         </tr>
