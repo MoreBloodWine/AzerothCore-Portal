@@ -1,6 +1,3 @@
-> [!CAUTION]
-> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-22 04:07 PM EST)** This repository is currently undergoing active live testing and deployment verification. Please wait until this notice is removed before cloning or installing.
-
 # AzerothCore Portal
 
 A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots` and `mod-ah-bot`.
@@ -29,6 +26,8 @@ Unlike public-server CMS storefronts (cash shops, forums, armory portals, donati
 ![Human Accounts & Moderation](screenshots/accounts.png)
 
 ### Human Characters & Progression
+Tracks live human character progression across **Level**, **Race / Class**, **Guild**, **Gold**, **Playtime (`/played`)**, **Quests** (completed quests via `character_queststatus_rewarded`), **Creature Kills** (lifetime PvE kills via `character_achievement_progress` criteria `4944`), **PvP Kills** (lifetime Honorable Kills via `characters.totalKills`), and live **Online / Offline** status.
+
 ![Human Characters & Progression](screenshots/characters.png)
 
 ### Live Worldserver Console & SOAP Runner
