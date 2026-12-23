@@ -1,0 +1,7 @@
+## Interface: 30300
+## Title: AutoCompare
+## Notes: Automatically displays side-by-side Currently Equipped gear comparison tooltips whenever you hover over equippable items—no need to hold Shift.
+## Features: Automatic side-by-side Currently Equipped comparison on hover | Works across bags, bank, vendors, loot windows, Auction House & chat links | Shows dual-slot comparisons for rings, trinkets & one-hand weapons | Zero configuration or keybinds required
+## Author: MoreBloodWine
+## Version: 1.0.0
+AutoCompare.lua
