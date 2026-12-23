@@ -52,9 +52,8 @@ Right on the portal login screen (`auth_gate.php`), players can browse and downl
 * **Included `ChatHover` Addon:** Enables instant mouseover tooltips when hovering over `item`, `quest`, `spell`, `enchant`, `talent`, `achievement`, and `glyph` links in chat.
 
 | Login-Page Addon Selector | Addon Details & Download Modal |
-
 | :---: | :---: |
-| ![Login-Page Addon Selector](https://https://github.com/login-qol-dropdown.png) | ![Addon Details & Download Modal](https://https://github.com/login-qol-modal.png) |
+| ![Login-Page Addon Selector](screenshots/login-qol-dropdown.png) | ![Addon Details & Download Modal](screenshots/login-qol-modal.png) |
 
 ### Database Backups & Atomic Restore
 ![Database Backups](screenshots/backups.png)
