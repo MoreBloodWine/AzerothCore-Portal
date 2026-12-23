@@ -81,6 +81,10 @@ if (!empty($_SESSION['ac_admin'])) {
     }
 }
 if (empty($_SESSION['ac_admin'])) {
+    $realmRow = $authDb->query("SELECT name, gamebuild FROM realmlist WHERE id = 1")->fetch_assoc();
+    $gameBuild = intval($realmRow['gamebuild'] ?? 12340);
+    $buildMap = [12340 => '3.3.5a', 15595 => '4.3.4', 18414 => '5.4.8'];
+    $wowVer = $buildMap[$gameBuild] ?? ("Build " . number_format($gameBuild));
     $ownerCntRes = $authDb->query("SELECT COUNT(*) c FROM account a JOIN account_access aa ON a.id=aa.id WHERE aa.gmlevel>=3 AND a.username NOT LIKE 'RNDBOT%' AND a.username NOT LIKE 'ADDCLASS%'");
     $hasOwner = ($ownerCntRes && intval($ownerCntRes->fetch_assoc()['c'] ?? 0) > 0);
     $loginErr = '';
@@ -168,7 +172,7 @@ button{width:100%;padding:9px;background:#238636;border:none;color:#fff;border-r
 <?php endif; ?>
 <?php $pAddons = scanPlayerAddons(); if (!empty($pAddons)): ?>
 <div class="qol-wrap" id="qolWrap">
-  <div class="qol-lbl"><span>Player QoL Addons (WoW 3.3.5a)</span><span style="color:#38bdf8;"><?= count($pAddons) ?> available</span></div>
+  <div class="qol-lbl"><span>Player QoL Addons (WoW <?= htmlspecialchars($wowVer) ?>)</span><span style="color:#38bdf8;"><?= count($pAddons) ?> available</span></div>
   <button type="button" class="qol-btn" onclick="document.getElementById('qolMenu').classList.toggle('open')">
     <span>Select a QoL Addon to inspect &amp; download...</span><span style="color:#94a3b8;">&#9662;</span>
   </button>
@@ -214,7 +218,7 @@ function openQolModal(id) {
   if (!a) return;
   document.getElementById('qolTitle').textContent = a.title;
   document.getElementById('qolVer').textContent = 'v' + a.version;
-  document.getElementById('qolMeta').textContent = 'Client: WoW 3.3.5a (12340) • Author: ' + a.author;
+  document.getElementById('qolMeta').textContent = 'Client: WoW <?= htmlspecialchars($wowVer) ?> (<?= $gameBuild ?>) • Author: ' + a.author;
   document.getElementById('qolNotes').textContent = a.notes;
 
   const ul = document.getElementById('qolFeats');
