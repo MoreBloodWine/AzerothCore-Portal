@@ -24,7 +24,7 @@ function gateMakeVerifier($user, $pass) {
     $verifier = str_pad(strrev(gmp_export(gmp_powm($g, $x, $N))), 32, "\0", STR_PAD_RIGHT);
     return [$salt, $verifier];
 }
-function scanPlayerAddons(): array {
+function scanPlayerAddons(string $wowVer = '3.3.5a', int $gameBuild = 12340): array {
     $base = __DIR__ . '/player_addons';
     if (!is_dir($base)) return [];
     $out = [];
@@ -33,12 +33,12 @@ function scanPlayerAddons(): array {
         $full = $base . '/' . $dir; $toc = $full . '/' . $dir . '.toc';
         if (!is_dir($full) || !is_file($toc)) continue;
         $raw = (string)@file_get_contents($toc);
-        $title = $dir; $notes = 'WoW 3.3.5a (12340) Quality-of-Life Addon.'; $ver = '1.0.0'; $author = 'Realm Staff'; $feats = [];
+        $title = $dir; $notes = "WoW {$wowVer} ({$gameBuild}) Quality-of-Life Addon."; $ver = '1.0.0'; $author = 'Realm Staff'; $feats = [];
         if (preg_match('/^##\s*Title:\s*(.+)$/mi', $raw, $m)) $title = trim($m[1]);
-        if (preg_match('/^##\s*Notes:\s*(.+)$/mi', $raw, $m)) $notes = trim($m[1]);
+        if (preg_match('/^##\s*Notes:\s*(.+)$/mi', $raw, $m)) $notes = str_replace(['3.3.5a (12340)', '3.3.5a'], ["{$wowVer} ({$gameBuild})", $wowVer], trim($m[1]));
         if (preg_match('/^##\s*Version:\s*(.+)$/mi', $raw, $m)) $ver = trim($m[1]);
         if (preg_match('/^##\s*Author:\s*(.+)$/mi', $raw, $m)) $author = trim($m[1]);
-        if (preg_match('/^##\s*Features:\s*(.+)$/mi', $raw, $m)) $feats = array_values(array_filter(array_map('trim', explode('|', $m[1]))));
+        if (preg_match('/^##\s*Features:\s*(.+)$/mi', $raw, $m)) $feats = array_values(array_filter(array_map(fn($x) => str_replace(['3.3.5a (12340)', '3.3.5a'], ["{$wowVer} ({$gameBuild})", $wowVer], trim($x)), explode('|', $m[1]))));
         $pkgFiles = [];
         foreach (scandir($full) ?: [] as $fn) { if (is_file($full . '/' . $fn)) $pkgFiles[] = $dir . '/' . $fn; }
         $out[$dir] = ['id' => $dir, 'title' => $title, 'notes' => $notes, 'version' => $ver, 'author' => $author, 'features' => $feats, 'files' => $pkgFiles, 'dir' => $full];
@@ -170,7 +170,7 @@ button{width:100%;padding:9px;background:#238636;border:none;color:#fff;border-r
 <input type="password" name="p_pass" placeholder="Password" required>
 <button type="submit" class="btn-login">Sign In</button></form>
 <?php endif; ?>
-<?php $pAddons = scanPlayerAddons(); if (!empty($pAddons)): ?>
+<?php $pAddons = scanPlayerAddons($wowVer, $gameBuild); if (!empty($pAddons)): ?>
 <div class="qol-wrap" id="qolWrap">
   <div class="qol-lbl"><span>Player QoL Addons (WoW <?= htmlspecialchars($wowVer) ?>)</span><span style="color:#38bdf8;"><?= count($pAddons) ?> available</span></div>
   <button type="button" class="qol-btn" onclick="document.getElementById('qolMenu').classList.toggle('open')">
