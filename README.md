@@ -43,7 +43,6 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 * **Target & Moderation Suite:** Supports target capture (`Use Target`) or manual input with configurable duration and reason for `Appear`, `Summon`, `Add Bot`, `Tele Loc`, `Kick`, `Ban Acct`, `Ban Char`, `Mute (Min)`, and smart `Unban` (clearing both account and character bans with clean success-only chat confirmation), plus a `Lock Minimap` toggle and a built-in `?` in-game command reference.
 
 | Minimap Button (`GM 1+` Verified) | Floating GM Console (`/gmqp`) |
-
 | :---: | :---: |
 | ![GMQuickPad Minimap Button](screenshots/gmquickpad-minimap.png) | ![GMQuickPad Floating Console](screenshots/gmquickpad-panel.png) |
 
