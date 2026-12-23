@@ -172,7 +172,7 @@ button{width:100%;padding:9px;background:#238636;border:none;color:#fff;border-r
 <?php endif; ?>
 <?php $pAddons = scanPlayerAddons($wowVer, $gameBuild); if (!empty($pAddons)): ?>
 <div class="qol-wrap" id="qolWrap">
-  <div class="qol-lbl"><span>Player QoL Addons (WoW <?= htmlspecialchars($wowVer) ?>)</span><span style="color:#38bdf8;"><?= count($pAddons) ?> available</span></div>
+  <div class="qol-lbl"><span>Player QoL Addons (WoW <?= htmlspecialchars($wowVer) ?>)</span><span style="color:#38bdf8;"><?= number_format(count($pAddons)) ?> available</span></div>
   <button type="button" class="qol-btn" onclick="document.getElementById('qolMenu').classList.toggle('open')">
     <span>Select a QoL Addon to inspect &amp; download...</span><span style="color:#94a3b8;">&#9662;</span>
   </button>
