@@ -1,3 +1,6 @@
+> [!CAUTION]
+> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-22 11:29 PM EST)** This repository is currently undergoing active live testing and deployment verification. Please wait until this notice is removed before cloning or installing.
+
 # AzerothCore Portal
 
 A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots` and `mod-ah-bot`.
@@ -26,12 +29,23 @@ Unlike public-server CMS storefronts (cash shops, forums, armory portals, donati
 ![Human Accounts & Moderation](screenshots/accounts.png)
 
 ### Human Characters & Progression
-Tracks live human character progression across **Level**, **Race / Class**, **Guild**, **Gold**, **Playtime (`/played`)**, **Quests** (completed quests via `character_queststatus_rewarded`), **Creature Kills** (lifetime PvE kills via `character_achievement_progress` criteria `4944`), **PvP Kills** (lifetime Honorable Kills via `characters.totalKills`), and live **Online / Offline** status.
+Tracks live human character progression across **Level**, live **Online / Offline / Banned** status (with active ban countdowns), **Race / Class**, **Guild**, **Gold**, **Playtime (`/played`)**, **Quests** (completed quests via `character_queststatus_rewarded`), **Creature Kills** (lifetime PvE kills via `character_achievement_progress` criteria `4944`), and **PvP Kills** (lifetime Honorable Kills via `characters.totalKills`).
 
 ![Human Characters & Progression](screenshots/characters.png)
 
 ### Live Worldserver Console & SOAP Runner
 ![Live Worldserver Console](screenshots/console.png)
+
+### `GMQuickPad` In-Game Admin Addon (`WoW 3.3.5a`)
+Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overview & download modal in the **Human Accounts & Moderation** panel for `GM 1+` staff) is a lightweight, zero-dependency **WoW `3.3.5a (12340)`** floating GM console:
+* **Server-Verified Permission Gating (`GM 1+`):** Remains completely hidden (`GM` minimap icon and `/gmqp` disabled) for regular players (`gmlevel = 0`), unlocking automatically only after verifying `gmlevel >= 1` with the worldserver on login.
+* **One-Click Travel, QoL & AI Playerbots:** Instant teleports (`Dalaran`, `Orgrimmar`, `Stormwind`, `Shattrath`), target-aware character utilities (`+1,000g`, `Set Lvl` for any custom `1–80` level, `Learn Spells`, `Max Skills`, `Speed 3x`—applying immediately to a targeted player or prompting a self-confirmation popup when no other player is targeted—plus `Speed 1x`, `Fly On/Off`, and `GM On/Off`), and auto-routed `/p` / `/ra` Playerbot controls (`Summon Bots`, `Follow`, `Stay`, `Attack`, `Auto-Gear`, `Grind On/Off`).
+* **Target & Moderation Suite:** Supports target capture (`Use Target`) or manual input with configurable duration and reason for `Appear`, `Summon`, `Add Bot`, `Tele Loc`, `Kick`, `Ban Acct`, `Ban Char`, `Mute (Min)`, and smart `Unban` (clearing both account and character bans with clean success-only chat confirmation), plus a `Lock Minimap` toggle and a built-in `?` in-game command reference.
+
+| Minimap Button (`GM 1+` Verified) | Floating GM Console (`/gmqp`) |
+
+| :---: | :---: |
+| ![GMQuickPad Minimap Button](screenshots/gmquickpad-minimap.png) | ![GMQuickPad Floating Console](screenshots/gmquickpad-panel.png) |
 
 ### Database Backups & Atomic Restore
 ![Database Backups](screenshots/backups.png)
@@ -153,6 +167,7 @@ All staff tiers (`GM 1+`) automatically bypass the configured realm player queue
 | Web Portal Login & Live Telemetry | No | Yes | Yes | Yes | Yes |
 | Create Player Accounts & Reset Passwords | No | Yes | Yes | Yes | Yes |
 | Ban / Unban / IP Lock Player Accounts | No | Yes | Yes | Yes | Yes |
+| In-Game `GMQuickPad` Addon & `.zip` Download | No | Yes | Yes | Yes | Yes |
 | Live Worldserver SOAP Console | No | No | Yes | Yes | Yes |
 | Moderate Lower Staff Tiers (Self or Lower) | No | Yes | Yes | Yes | Yes |
 | Promote / Demote Staff (Non-Owner) | No | No | No | No | Yes |
