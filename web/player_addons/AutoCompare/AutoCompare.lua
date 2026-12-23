@@ -13,4 +13,4 @@ ItemRefTooltip:HookScript("OnTooltipSetItem", function(self)
         GameTooltip_ShowCompareItem(self)
     end
 end)
-DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[AutoCompare]|r Loaded — automatic gear comparison active.")
+DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[AutoCompare]|r Loaded v" .. (GetAddOnMetadata("AutoCompare", "Version") or "1.0.0") .. " — automatic gear comparison active.")
