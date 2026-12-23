@@ -46,6 +46,16 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 | :---: | :---: |
 | ![GMQuickPad Minimap Button](screenshots/gmquickpad-minimap.png) | ![GMQuickPad Floating Console](screenshots/gmquickpad-panel.png) |
 
+### Public Login-Page `Player QoL Addons` Distribution (`WoW 3.3.5a`)
+Right on the portal login screen (`auth_gate.php`), players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
+* **Zero-Config Auto-Discovery (`web/player_addons/`):** Automatically scans `web/player_addons/<AddonName>/` for `.toc` metadata (`## Title:`, `## Notes:`, `## Version:`), displays a dynamic dropdown (auto-scrolling at `10+` addons), opens a feature & install overview modal on selection, and packages `<AddonName>.zip` on the fly.
+* **Included `ChatHover` Addon:** Enables instant mouseover tooltips when hovering over `item`, `quest`, `spell`, `enchant`, `talent`, `achievement`, and `glyph` links in chat.
+
+| Login-Page Addon Selector | Addon Details & Download Modal |
+
+| :---: | :---: |
+| ![Login-Page Addon Selector](https://github.com) | ![Addon Details & Download Modal](https://github.com) |
+
 ### Database Backups & Atomic Restore
 ![Database Backups](screenshots/backups.png)
 
