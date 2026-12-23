@@ -50,6 +50,7 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 Right on the portal login screen (`auth_gate.php`), players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
 * **Zero-Config Auto-Discovery (`web/player_addons/`):** Automatically scans `web/player_addons/<AddonName>/` for `.toc` metadata (`## Title:`, `## Notes:`, `## Version:`), displays a dynamic dropdown (auto-scrolling at `10+` addons), opens a feature & install overview modal on selection, and packages `<AddonName>.zip` on the fly.
 * **Included `ChatHover` Addon:** Enables instant mouseover tooltips when hovering over `item`, `quest`, `spell`, `enchant`, `talent`, `achievement`, and `glyph` links in chat.
+* **Adding Future Player Addons (`.toc` Blueprint):** Drop any folder into `web/player_addons/<AddonName>/` with standard `.toc` metadata (`## Title:`, `## Version:`, `## Author:`, `## Notes:`, and pipe-separated `## Features: Item 1 | Item 2`) to publish it automatically with zero PHP edits.
 
 | Login-Page Addon Selector | Addon Details & Download Modal |
 | :---: | :---: |
@@ -171,6 +172,7 @@ All staff tiers (`GM 1+`) automatically bypass the configured realm player queue
 
 | Capability / Action | Player (0) | Mod (1) | GM (2) | Admin (3) | Owner |
 | :--- | :---: | :---: | :---: | :---: | :---: |
+| Login-Page Player QoL Addons | Yes | Yes | Yes | Yes | Yes |
 | In-Game Queue Bypass | No | Yes | Yes | Yes | Yes |
 | Web Portal Login & Live Telemetry | No | Yes | Yes | Yes | Yes |
 | Create Player Accounts & Reset Passwords | No | Yes | Yes | Yes | Yes |
