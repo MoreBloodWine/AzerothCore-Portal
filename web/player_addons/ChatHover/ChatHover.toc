@@ -1,6 +1,6 @@
 ## Interface: 30300
 ## Title: ChatHover
-## Notes: Brings modern retail-style mouseover link previews to WoW 3.3.5a (12340) chat frames—hover over any bracketed link to inspect stats, quest objectives, or spell details without clicking.
+## Notes: Brings modern retail-style mouseover link previews to chat frames—hover over any bracketed link to inspect stats, quest objectives, or spell details without clicking.
 ## Features: Instant cursor-anchored tooltips on hover | Supports Item, Quest, Spell, Enchant, Talent, Achievement & Glyph links | Hooks ChatFrame1–ChatFrame7 automatically | Click-to-pin ItemRefTooltip still works as normal | Zero configuration or slash commands required
 ## Author: MoreBloodWine
 ## Version: 1.0.0
