@@ -1,8 +1,3 @@
-local orig = IsModifiedClick
-function IsModifiedClick(action)
-    if action == "COMPAREITEMS" then return true end
-    return orig(action)
-end
 GameTooltip:HookScript("OnTooltipSetItem", function(self)
     if not ShoppingTooltip1:IsShown() then
         GameTooltip_ShowCompareItem(self)
