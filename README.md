@@ -54,7 +54,7 @@ Right on the portal login screen (`auth_gate.php`), players can browse and downl
 | Login-Page Addon Selector | Addon Details & Download Modal |
 
 | :---: | :---: |
-| ![Login-Page Addon Selector](https://github.com) | ![Addon Details & Download Modal](https://github.com) |
+| ![Login-Page Addon Selector](https://https://github.com/login-qol-dropdown.png) | ![Addon Details & Download Modal](https://https://github.com/login-qol-modal.png) |
 
 ### Database Backups & Atomic Restore
 ![Database Backups](screenshots/backups.png)
