@@ -13,3 +13,4 @@ for i = 1, 7 do
         cf:HookScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
     end
 end
+DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[ChatHover]|r Loaded — mouseover chat link tooltips active.")
