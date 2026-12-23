@@ -24,6 +24,52 @@ function gateMakeVerifier($user, $pass) {
     $verifier = str_pad(strrev(gmp_export(gmp_powm($g, $x, $N))), 32, "\0", STR_PAD_RIGHT);
     return [$salt, $verifier];
 }
+function scanPlayerAddons(): array {
+    $base = __DIR__ . '/player_addons';
+    if (!is_dir($base)) return [];
+    $out = [];
+    foreach (scandir($base) ?: [] as $dir) {
+        if ($dir === '.' || $dir === '..' || !preg_match('/^[A-Za-z0-9_-]+$/', $dir)) continue;
+        $full = $base . '/' . $dir; $toc = $full . '/' . $dir . '.toc';
+        if (!is_dir($full) || !is_file($toc)) continue;
+        $raw = (string)@file_get_contents($toc);
+        $title = $dir; $notes = 'WoW 3.3.5a (12340) Quality-of-Life Addon.'; $ver = '1.0.0'; $author = 'Realm Staff'; $feats = [];
+        if (preg_match('/^##\s*Title:\s*(.+)$/mi', $raw, $m)) $title = trim($m[1]);
+        if (preg_match('/^##\s*Notes:\s*(.+)$/mi', $raw, $m)) $notes = trim($m[1]);
+        if (preg_match('/^##\s*Version:\s*(.+)$/mi', $raw, $m)) $ver = trim($m[1]);
+        if (preg_match('/^##\s*Author:\s*(.+)$/mi', $raw, $m)) $author = trim($m[1]);
+        if (preg_match('/^##\s*Features:\s*(.+)$/mi', $raw, $m)) $feats = array_values(array_filter(array_map('trim', explode('|', $m[1]))));
+        $pkgFiles = [];
+        foreach (scandir($full) ?: [] as $fn) { if (is_file($full . '/' . $fn)) $pkgFiles[] = $dir . '/' . $fn; }
+        $out[$dir] = ['id' => $dir, 'title' => $title, 'notes' => $notes, 'version' => $ver, 'author' => $author, 'features' => $feats, 'files' => $pkgFiles, 'dir' => $full];
+    }
+    ksort($out); return $out;
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon'])) {
+    $addons = scanPlayerAddons(); $slug = trim((string)($_POST['addon_id'] ?? ''));
+    if (isset($addons[$slug])) {
+        $files = [];
+        foreach (scandir($addons[$slug]['dir']) ?: [] as $fn) {
+            $fp = $addons[$slug]['dir'] . '/' . $fn;
+            if (is_file($fp)) $files[$slug . '/' . $fn] = (string)file_get_contents($fp);
+        }
+        if (!empty($files)) {
+            $zip = ''; $cd = ''; $off = 0; $cnt = 0;
+            foreach ($files as $name => $data) {
+                $crc = crc32($data); $len = strlen($data); $nlen = strlen($name);
+                $lfh = "\x50\x4b\x03\x04\x0a\x00\x00\x00\x00\x00\x00\x00\x21\x00" . pack('VVVvv', $crc, $len, $len, $nlen, 0) . $name . $data;
+                $cd .= "\x50\x4b\x01\x02\x14\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x21\x00" . pack('VVVvvvvvVV', $crc, $len, $len, $nlen, 0, 0, 0, 0, 32, $off) . $name;
+                $zip .= $lfh; $off += strlen($lfh); $cnt++;
+            }
+            $eocd = "\x50\x4b\x05\x06\x00\x00\x00\x00" . pack('vvVVv', $cnt, $cnt, strlen($cd), $off, 0);
+            while (ob_get_level()) ob_end_clean();
+            header('Content-Type: application/zip');
+            header('Content-Disposition: attachment; filename="' . $slug . '.zip"');
+            header('Content-Length: ' . (strlen($zip) + strlen($cd) + strlen($eocd)));
+            echo $zip . $cd . $eocd; exit;
+        }
+    }
+}
 if (!empty($_SESSION['ac_admin'])) {
     $chkSt = $authDb->prepare("SELECT COALESCE(aa.gmlevel,0) gm, EXISTS(SELECT 1 FROM account_banned ab WHERE ab.id=a.id AND ab.active=1 AND (ab.unbandate<=ab.bandate OR ab.unbandate>UNIX_TIMESTAMP())) banned FROM account a LEFT JOIN account_access aa ON a.id=aa.id WHERE a.username=?");
     $chkU = strtoupper($_SESSION['ac_admin']);
@@ -85,7 +131,22 @@ h2{margin:0 0 6px;font-size:1.2rem} .sub{color:#94a3b8;font-size:.82rem;margin-b
 input{width:100%;padding:9px 11px;margin:6px 0 14px;background:#101319;border:1px solid #2a2f3d;color:#fff;border-radius:5px;box-sizing:border-box}
 button{width:100%;padding:9px;background:#238636;border:none;color:#fff;border-radius:5px;font-weight:600;cursor:pointer}
 .btn-login{background:#334155}
-.err{background:rgba(239,68,68,.15);border:1px solid #ef4444;color:#fca5a5;padding:8px 10px;border-radius:5px;font-size:.82rem;margin-bottom:12px}</style></head>
+.err{background:rgba(239,68,68,.15);border:1px solid #ef4444;color:#fca5a5;padding:8px 10px;border-radius:5px;font-size:.82rem;margin-bottom:12px}
+.qol-wrap{margin-top:18px;padding-top:14px;border-top:1px solid #2a2f3d;position:relative}
+.qol-lbl{font-size:.76rem;color:#94a3b8;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.qol-btn{width:100%;padding:8px 10px;background:#101319;border:1px solid #2a2f3d;color:#e2e8f0;border-radius:5px;font-size:.82rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:400}
+.qol-menu{display:none;position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#101319;border:1px solid #334155;border-radius:6px;max-height:297px;overflow-y:auto;z-index:50;box-shadow:0 12px 28px rgba(0,0,0,.6)}
+.qol-menu.open{display:block}
+.qol-item{padding:7px 10px;font-size:.81rem;color:#e2e8f0;cursor:pointer;border-bottom:1px solid #1e2430;display:flex;justify-content:space-between;align-items:center}
+.qol-item:last-child{border-bottom:none}
+.qol-item:hover{background:#1e293b;color:#38bdf8}
+.m-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:center;justify-content:center}
+.m-bg.open{display:flex}
+.m-box{background:#181b22;border:1px solid #2a2f3d;border-radius:8px;padding:22px;width:410px;max-width:92vw;position:relative}
+.m-x{position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:1.3rem;width:auto;padding:0;cursor:pointer}
+.m-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.btn-sec{background:#2a2f3d;width:auto;padding:8px 14px}
+.btn-dl{background:#238636;width:auto;padding:8px 14px}</style></head>
 <body><div class="box">
 <?php if (!$hasOwner): ?>
 <h2>First-Time Owner Setup</h2>
@@ -104,6 +165,71 @@ button{width:100%;padding:9px;background:#238636;border:none;color:#fff;border-r
 <input type="text" name="p_user" placeholder="Staff Username" required autofocus>
 <input type="password" name="p_pass" placeholder="Password" required>
 <button type="submit" class="btn-login">Sign In</button></form>
+<?php endif; ?>
+<?php $pAddons = scanPlayerAddons(); if (!empty($pAddons)): ?>
+<div class="qol-wrap" id="qolWrap">
+  <div class="qol-lbl"><span>Player QoL Addons (WoW 3.3.5a)</span><span style="color:#38bdf8;"><?= count($pAddons) ?> available</span></div>
+  <button type="button" class="qol-btn" onclick="document.getElementById('qolMenu').classList.toggle('open')">
+    <span>Select a QoL Addon to inspect &amp; download...</span><span style="color:#94a3b8;">&#9662;</span>
+  </button>
+  <div class="qol-menu" id="qolMenu">
+    <?php foreach ($pAddons as $pa): ?>
+      <div class="qol-item" onclick="openQolModal('<?= htmlspecialchars($pa['id'], ENT_QUOTES) ?>')">
+        <span><?= htmlspecialchars($pa['title']) ?></span><span style="font-size:.73rem;color:#94a3b8;">v<?= htmlspecialchars($pa['version']) ?></span>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</div>
+<div id="qolModal" class="m-bg" onclick="if(event.target===this)closeQolModal()">
+  <div class="m-box" style="width:460px;">
+    <button type="button" class="m-x" onclick="closeQolModal()" title="Close">&times;</button>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+      <h3 id="qolTitle" style="margin:0;color:#38bdf8;font-size:1.08rem;"></h3>
+      <span id="qolVer" style="background:rgba(56,189,248,.15);color:#38bdf8;font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:4px;"></span>
+    </div>
+    <div id="qolMeta" style="font-size:.75rem;color:#94a3b8;margin-bottom:10px;"></div>
+    <p id="qolNotes" style="margin:0 0 10px;font-size:.83rem;color:#e2e8f0;line-height:1.45;"></p>
+    <ul id="qolFeats" style="margin:0 0 12px;padding-left:18px;font-size:.8rem;color:#cbd5e1;line-height:1.5;"></ul>
+    <div style="background:#101319;border:1px solid #2a2f3d;border-radius:6px;padding:9px 11px;font-size:.77rem;color:#94a3b8;line-height:1.5;">
+      <div><strong style="color:#e2e8f0;">1. Extract:</strong> Unzip and move <code id="qolFolder" style="color:#38bdf8;"></code> into <code>World of Warcraft/Interface/AddOns/</code>.</div>
+      <div><strong style="color:#e2e8f0;">2. Enable:</strong> Restart WoW (or <code>/reload</code>) and confirm <span id="qolTocName" style="color:#e2e8f0;"></span> is checked in <em>AddOns</em> on character select.</div>
+      <div style="margin-top:4px;color:#64748b;"><strong>Package Contents:</strong> <span id="qolFiles"></span></div>
+    </div>
+    <div class="m-acts">
+      <button type="button" class="btn-sec" onclick="closeQolModal()">Cancel</button>
+      <form method="post" action="/" style="margin:0;" onsubmit="closeQolModal()">
+        <input type="hidden" name="download_player_addon" value="1">
+        <input type="hidden" name="addon_id" id="qolInput" value="">
+        <button type="submit" id="qolDlBtn" class="btn-dl">Download .zip</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+const QOL_DATA = <?= json_encode(array_values($pAddons), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+document.addEventListener('click', e => { const w = document.getElementById('qolWrap'); if (w && !w.contains(e.target)) document.getElementById('qolMenu').classList.remove('open'); });
+function openQolModal(id) {
+  document.getElementById('qolMenu').classList.remove('open');
+  const a = QOL_DATA.find(x => x.id === id);
+  if (!a) return;
+  document.getElementById('qolTitle').textContent = a.title;
+  document.getElementById('qolVer').textContent = 'v' + a.version;
+  document.getElementById('qolMeta').textContent = 'Client: WoW 3.3.5a (12340) • Author: ' + a.author;
+  document.getElementById('qolNotes').textContent = a.notes;
+
+  const ul = document.getElementById('qolFeats');
+  ul.innerHTML = '';
+  (a.features || []).forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
+  ul.style.display = (a.features && a.features.length) ? 'block' : 'none';
+  document.getElementById('qolFolder').textContent = a.id + '/';
+  document.getElementById('qolTocName').textContent = a.title;
+  document.getElementById('qolFiles').textContent = (a.files || []).join(', ');
+  document.getElementById('qolInput').value = a.id;
+  document.getElementById('qolDlBtn').textContent = 'Download ' + a.id + '.zip';
+  document.getElementById('qolModal').classList.add('open');
+}
+function closeQolModal() { document.getElementById('qolModal').classList.remove('open'); }
+</script>
 <?php endif; ?>
 </div></body></html>
 <?php exit; } ?>
