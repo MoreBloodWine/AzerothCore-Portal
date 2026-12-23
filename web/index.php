@@ -80,6 +80,29 @@ $flashType = 'ok';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
+    if ($action === 'download_gmquickpad' && ($curGm >= 1 || $isOwner)) {
+        $addonDir = __DIR__ . '/addon/GMQuickPad';
+        $files = [];
+        foreach (['GMQuickPad.toc', 'GMQuickPad.lua'] as $fn) {
+            if (is_file($addonDir . '/' . $fn)) $files['GMQuickPad/' . $fn] = file_get_contents($addonDir . '/' . $fn);
+        }
+        if ($files) {
+            $data = ''; $cd = ''; $offset = 0; $count = 0;
+            foreach ($files as $name => $content) {
+                $crc = crc32($content); $len = strlen($content); $nlen = strlen($name);
+                $lh = "\x50\x4b\x03\x04\x0a\x00\x00\x00\x00\x00\x00\x00\x21\x00" . pack('VVVvv', $crc, $len, $len, $nlen, 0) . $name;
+                $data .= $lh . $content;
+                $cd .= "\x50\x4b\x01\x02\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x21\x00" . pack('VVVvvvvvVV', $crc, $len, $len, $nlen, 0, 0, 0, 0, 32, $offset) . $name;
+                $offset += strlen($lh) + $len; $count++;
+            }
+            $zipBin = $data . $cd . "\x50\x4b\x05\x06\x00\x00\x00\x00" . pack('vvVVv', $count, $count, strlen($cd), strlen($data), 0);
+            header('Content-Type: application/zip');
+            header('Content-Disposition: attachment; filename="GMQuickPad.zip"');
+            header('Content-Length: ' . strlen($zipBin));
+            echo $zipBin;
+            exit;
+        }
+    }
     $uid = intval($_POST['uid'] ?? 0);
     if ($action === 'apply_update' && $isOwner) {
         $code = acFetchGithubFile('web/index.php');
@@ -393,7 +416,7 @@ $accNames = [];
 foreach ($accounts as $a) $accNames[$a['id']] = $a['username'];
 
 $chars = [];
-$charRes = $charDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name FROM characters c LEFT JOIN guild_member gm ON c.guid = gm.guid LEFT JOIN guild g ON gm.guildid = g.guildid LEFT JOIN character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid WHERE c.account NOT IN ($botIdList) ORDER BY c.online DESC, c.level DESC, c.name ASC");
+$charRes = $charDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name, cb.active AS char_banned, cb.bandate AS char_bandate, cb.unbandate AS char_unbandate, cb.banreason AS char_banreason FROM characters c LEFT JOIN guild_member gm ON c.guid = gm.guid LEFT JOIN guild g ON gm.guildid = g.guildid LEFT JOIN character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid LEFT JOIN character_banned cb ON c.guid = cb.guid AND cb.active = 1 WHERE c.account NOT IN ($botIdList) ORDER BY c.online DESC, c.level DESC, c.name ASC");
 while ($row = $charRes->fetch_assoc()) $chars[] = $row;
 ?>
 <?php
@@ -546,6 +569,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   <div class="card" id="accCard">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
       <h2 style="margin:0;">Human Accounts &amp; Moderation (<?= number_format(count($accounts)) ?>)</h2>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <form id="createAccForm" method="post" class="create-form" style="margin:0;align-items:center;">
         <input type="hidden" name="action" value="create">
         <input type="text" name="username" placeholder="Username (A-Z, 0-9)" style="width:165px;padding:6px 9px;font-size:.82rem;" required>
@@ -553,6 +577,8 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         <?php if ($isOwner): ?><label style="font-size:.78rem;white-space:nowrap;"><input type="checkbox" name="is_admin"> Admin Bypass (GM 3)</label><?php endif; ?>
         <button type="submit" class="btn btn-sm">Create Account</button>
       </form>
+      <?php if ($curGm >= 1 || $isOwner): ?><button type="button" class="btn btn-sm" onclick="document.getElementById('gmqpModal').classList.add('open')" title="View & Download GMQuickPad WoW 3.3.5a Admin Addon">GM Addon (.zip)</button><?php endif; ?>
+      </div>
       <div id="bulkBar" class="bulk-bar" style="margin:0;">
         <span><strong id="bulkCount">0</strong> selected</span>
         <div class="actions">
@@ -649,7 +675,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   <div class="card" id="charCard">
     <h2>Human Characters &amp; Progression (<?= number_format(count($chars)) ?>)</h2>
     <table>
-      <thead><tr><th>Character</th><th>Account</th><th>Level</th><th>Race / Class</th><th>Guild</th><th>Gold</th><th>Playtime (/played)</th><th>Quests</th><th>Creature Kills</th><th>PvP Kills</th><th>Status</th></tr></thead>
+      <thead><tr><th>Character</th><th>Account</th><th>Level</th><th>Status</th><th>Race / Class</th><th>Guild</th><th>Gold</th><th>Playtime (/played)</th><th>Quests</th><th>Creature Kills</th><th>PvP Kills</th></tr></thead>
       <tbody>
       <?php if (!count($chars)): ?>
         <tr><td colspan="11" class="sub">No human characters created yet — log in with your WoW <?= htmlspecialchars($wowVer) ?> client to create your first character.</td></tr>
@@ -671,6 +697,18 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <td><strong><?= htmlspecialchars($c['name']) ?></strong></td>
           <td><?= htmlspecialchars($accNames[$c['account']] ?? ('#'.$c['account'])) ?></td>
           <td><strong><?= $c['level'] ?></strong></td>
+          <td><?php
+            $cBan = intval($c['char_banned'] ?? 0) === 1 && (intval($c['char_unbandate'] ?? 0) === intval($c['char_bandate'] ?? 0) || intval($c['char_unbandate'] ?? 0) > time());
+            if ($cBan) {
+                $cbRem = intval($c['char_unbandate']) === intval($c['char_bandate']) ? 'Permanent' : (function($s){ $s=max(0,$s); return floor($s/86400).'d '.floor(($s%86400)/3600).'h '.floor(($s%3600)/60).'m'; })(intval($c['char_unbandate']) - time());
+                $cbTip = 'Character banned' . (!empty($c['char_banreason']) ? ' — ' . $c['char_banreason'] : '');
+                echo '<span class="badge b-ban" style="cursor:help;" title="' . htmlspecialchars($cbTip) . '">BANNED</span><div class="sub" style="font-size:.73rem;white-space:nowrap;margin-top:2px;">Remaining: ' . $cbRem . '</div>';
+            } elseif (intval($c['online']) === 1) {
+                echo '<span class="badge b-on">ONLINE</span>';
+            } else {
+                echo '<span class="badge b-off">Offline</span>';
+            }
+          ?></td>
           <td><?= ($races[$c['race']] ?? 'Unknown') . ' ' . ($classes[$c['class']] ?? 'Unknown') ?></td>
           <td><?= htmlspecialchars($c['guild_name'] ?: '—') ?></td>
           <td><?= $moneyStr ?></td>
@@ -678,7 +716,6 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <td><?= number_format($c['completed_quests']) ?></td>
           <td><?= number_format($c['pve_kills']) ?></td>
           <td><?= number_format($c['totalKills']) ?></td>
-          <td><?= intval($c['online']) === 1 ? '<span class="badge b-on">ONLINE</span>' : '<span class="badge b-off">Offline</span>' ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -841,6 +878,31 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       <?= renderPager($bkpPage, $bkpTotalPages, 'bkp_p', 'tab', 'backups', $totalBkpRows, $bkpPerPage) ?>
     </div>
   </div>
+
+  <?php if ($curGm >= 1 || $isOwner): ?>
+  <div id="gmqpModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="ac-mbox" style="width:460px;max-width:95vw;position:relative;">
+      <button type="button" onclick="document.getElementById('gmqpModal').classList.remove('open')" title="Close" style="position:absolute;top:14px;right:16px;background:none;border:none;color:#888;font-size:1.35rem;line-height:1;cursor:pointer;">&times;</button>
+      <h3 style="margin:0 0 8px;color:#38bdf8;">GMQuickPad v1.0.0 — In-Game Admin Addon</h3>
+      <p class="sub" style="margin:0 0 10px;line-height:1.45;">Zero-dependency floating GM console for <strong>WoW 3.3.5a (12340)</strong>. Automatically verifies your <code>GM 1+</code> level on login and remains completely hidden for regular players.</p>
+      <ul style="margin:0 0 12px;padding-left:18px;font-size:.82rem;color:var(--text);line-height:1.55;">
+        <li><strong>Travel &amp; QoL:</strong> Instant city teleports, <code>+1,000g</code>, <code>Set Lvl</code> (custom 1–80), <code>Learn Spells</code>, <code>Max Skills</code>, <code>Speed 3x/1x</code>, <code>Fly On/Off</code>, and <code>GM On/Off</code>.</li>
+        <li><strong>AI Playerbots:</strong> Auto-routes <code>summon</code>, <code>follow</code>, <code>stay</code>, <code>attack</code>, <code>autogear</code>, and <code>nc +/-grind</code> to <code>/p</code> or <code>/ra</code>.</li>
+        <li><strong>Moderation Suite:</strong> Target capture (<code>Use Target</code>) or manual input for <code>Appear</code>, <code>Summon</code>, <code>Add Bot</code>, <code>Kick</code>, <code>Ban Acct</code>, <code>Ban Char</code>, <code>Mute</code>, and smart <code>Unban</code>.</li>
+      </ul>
+      <div style="background:#101319;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:.78rem;color:var(--muted);margin-bottom:12px;">
+        <strong>Install:</strong> Extract <code>GMQuickPad/</code> into <code>World of Warcraft/Interface/AddOns/</code>, restart WoW, then click the draggable <strong>GM</strong> minimap button (or type <code>/gmqp</code>).
+      </div>
+      <div class="ac-macts">
+        <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('gmqpModal').classList.remove('open')">Cancel</button>
+        <form method="post" action="/" style="display:inline-flex;margin:0;" onsubmit="document.getElementById('gmqpModal').classList.remove('open')">
+          <input type="hidden" name="action" value="download_gmquickpad">
+          <button type="submit" class="btn btn-sm btn-green">Download GMQuickPad.zip</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <?php endif; ?>
 
   <?php if ($isOwner): ?>
   <div id="updModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
