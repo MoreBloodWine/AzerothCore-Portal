@@ -51,7 +51,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon
         $files = [];
         foreach (scandir($addons[$slug]['dir']) ?: [] as $fn) {
             $fp = $addons[$slug]['dir'] . '/' . $fn;
-            if (is_file($fp)) $files[$slug . '/' . $fn] = (string)file_get_contents($fp);
+            if (is_file($fp)) {
+                $rawF = (string)file_get_contents($fp);
+                if (strtolower(pathinfo($fn, PATHINFO_EXTENSION)) === 'lua' && strpos($rawF, '[' . $addons[$slug]['title'] . ']') === false) {
+                    $tEsc = addslashes($addons[$slug]['title']);
+                    $vEsc = addslashes($addons[$slug]['version']);
+                    $nEsc = addslashes($addons[$slug]['notes']);
+                    $rawF .= "\nlocal _lg=CreateFrame(\"Frame\");_lg:RegisterEvent(\"PLAYER_LOGIN\");_lg:SetScript(\"OnEvent\",function() DEFAULT_CHAT_FRAME:AddMessage(\"|cff38bdf8[{$tEsc}]|r Loaded v{$vEsc} — {$nEsc}\") end)\n";
+                }
+                $files[$slug . '/' . $fn] = $rawF;
+            }
         }
         if (!empty($files)) {
             $zip = ''; $cd = ''; $off = 0; $cnt = 0;
