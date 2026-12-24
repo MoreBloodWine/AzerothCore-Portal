@@ -932,17 +932,39 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   <div class="ac-mbox" style="width:580px;max-width:95vw;position:relative;">
     <button type="button" onclick="document.getElementById('clModal').classList.remove('open')" title="Close" style="position:absolute;top:14px;right:16px;background:none;border:none;color:#888;font-size:1.35rem;line-height:1;cursor:pointer;">&times;</button>
     <h3 style="margin:0 0 12px;color:#38bdf8;">Changelog</h3>
-    <div id="cl-list" style="font-size:.84rem;line-height:1.55;color:#cbd5e1;">
+    <div id="cl-list" style="font-size:.84rem;line-height:1.55;color:#cbd5e1;max-height:68vh;overflow-y:auto;padding-right:6px;">
+      <?php
+        $clRaw = @file_get_contents(__DIR__ . '/CHANGELOG.md') ?: '';
+        $clBlocks = preg_split('/^##\s+/m', $clRaw);
+        array_shift($clBlocks);
+        foreach ($clBlocks as $blk):
+            $lines = preg_split('/\R/', trim($blk));
+            $hdr = array_shift($lines);
+            $verLbl = htmlspecialchars($hdr);
+            $dateLbl = '';
+            if (preg_match('/^\[?([^\]\s]+)\]?\s*-\s*(.+)$/', $hdr, $hm)) {
+                $verLbl = htmlspecialchars($hm[1]);
+                $dateLbl = ' <span class="sub" style="font-weight:400;">(' . htmlspecialchars(trim($hm[2])) . ')</span>';
+            }
+            $items = [];
+            foreach ($lines as $ln) {
+                $ln = trim($ln);
+                if (strpos($ln, '* ') === 0 || strpos($ln, '- ') === 0) {
+                    $txt = htmlspecialchars(substr($ln, 2));
+                    $txt = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $txt);
+                    $txt = preg_replace('/`([^`]+)`/', '<code>$1</code>', $txt);
+                    $items[] = $txt;
+                }
+            }
+            if (!$items) continue;
+      ?>
       <div class="cl-entry">
-        <div style="font-weight:700;color:#fff;margin-bottom:4px;">v1.0.0 <span class="sub" style="font-weight:400;">(2026-12-14)</span></div>
+        <div style="font-weight:700;color:#fff;margin-bottom:4px;"><?= $verLbl ?><?= $dateLbl ?></div>
         <ul style="margin:0;padding-left:18px;">
-          <li><strong>Initial Release:</strong> Self-hosted WotLK (3.3.5a) realm control, moderation, and 15-second live telemetry portal built for zero-dependency Docker deployments.</li>
-          <li><strong>First-Boot Setup &amp; Native SRP6 / 5-Tier RBAC:</strong> Zero-config Owner registration gate on initial boot with full SRP6 login verification and Owner, Admin (GM 3), Game Master (GM 2), Moderator (GM 1), and Player (0) isolation (including automatic 30-player queue bypass for staff).</li>
-          <li><strong>24/7 Autonomous World:</strong> Coordinates 1,500–2,000 AI Playerbots (<code>mod-playerbots</code>) alongside an auto-bound, self-stocking 3-faction Auction House Bot (<code>mod-ah-bot</code>, 15k–30k listings).</li>
-          <li><strong>Live SOAP Console &amp; Telemetry:</strong> Real-time worldserver command execution, 3-second live log streaming, and bulk account moderation controls.</li>
-          <li><strong>Hands-Off Maintenance &amp; Self-Updater:</strong> 3-hour automated database snapshots (750 kept / ~94d retention), one-click atomic restore, container watchdog recovery, and built-in GitHub update checks/self-updater.</li>
+          <?php foreach ($items as $it): ?><li><?= $it ?></li><?php endforeach; ?>
         </ul>
       </div>
+      <?php endforeach; ?>
     </div>
     <div id="cl-pager" style="display:none;justify-content:space-between;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
       <button type="button" id="cl-prev" class="btn btn-sm btn-dark" onclick="renderClPage(window._clPg-1)">&larr; Prev</button>
