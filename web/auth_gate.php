@@ -34,7 +34,7 @@ function scanPlayerAddons(string $wowVer = '3.3.5a', int $gameBuild = 12340): ar
         if (!is_dir($full) || !is_file($toc)) continue;
         $raw = (string)@file_get_contents($toc);
         $title = $dir; $notes = "WoW {$wowVer} ({$gameBuild}) Quality-of-Life Addon."; $ver = '1.0.0'; $author = 'Realm Staff'; $feats = [];
-        if (preg_match('/^##\s*Title:\s*(.+)$/mi', $raw, $m)) $title = trim($m[1]);
+        if (preg_match('/^##\s*Title:\s*(.+)$/mi', $raw, $m)) $title = trim(preg_replace('/\|c[0-9A-Fa-f]{8}|\|r/', '', $m[1]));
         if (preg_match('/^##\s*Notes:\s*(.+)$/mi', $raw, $m)) $notes = str_replace(['3.3.5a (12340)', '3.3.5a'], ["{$wowVer} ({$gameBuild})", $wowVer], trim($m[1]));
         if (preg_match('/^##\s*Version:\s*(.+)$/mi', $raw, $m)) $ver = trim($m[1]);
         if (preg_match('/^##\s*Author:\s*(.+)$/mi', $raw, $m)) $author = trim($m[1]);
@@ -208,8 +208,10 @@ button{width:100%;padding:9px;background:#238636;border:none;color:#fff;border-r
       <div><strong style="color:#e2e8f0;">2. Enable:</strong> Restart WoW (or <code>/reload</code>) and confirm <span id="qolTocName" style="color:#e2e8f0;"></span> is checked in <em>AddOns</em> on character select.</div>
       <div style="margin-top:4px;color:#64748b;"><strong>Package Contents:</strong> <span id="qolFiles"></span></div>
     </div>
+    <div id="qolInstStatus" style="display:none;margin-top:8px;font-size:.77rem;color:#38bdf8;"></div>
     <div class="m-acts">
       <button type="button" class="btn-sec" onclick="closeQolModal()">Cancel</button>
+      <button type="button" id="qolInstBtn" class="btn-dl" style="display:none;white-space:nowrap;" onclick="installQolDirect()">Direct Install</button>
       <form method="post" action="/" style="margin:0;" onsubmit="closeQolModal()">
         <input type="hidden" name="download_player_addon" value="1">
         <input type="hidden" name="addon_id" id="qolInput" value="">
@@ -221,6 +223,69 @@ button{width:100%;padding:9px;background:#238636;border:none;color:#fff;border-r
 <script>
 const QOL_DATA = <?= json_encode(array_values($pAddons), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 document.addEventListener('click', e => { const w = document.getElementById('qolWrap'); if (w && !w.contains(e.target)) document.getElementById('qolMenu').classList.remove('open'); });
+
+async function installQolDirect() {
+  const id = document.getElementById('qolInput').value;
+  const st = document.getElementById('qolInstStatus');
+  if (!window.showDirectoryPicker) {
+    st.style.display = 'block';
+    st.style.color = '#fbbf24';
+    st.textContent = 'Direct folder install requires Chrome or Edge — use Download .zip instead.';
+    return;
+  }
+  try {
+    const rootDir = await window.showDirectoryPicker({ mode: 'readwrite' });
+    st.style.display = 'block';
+    st.style.color = '#38bdf8';
+    st.textContent = 'Downloading & unpacking ' + id + '...';
+    const fd = new FormData();
+    fd.append('download_player_addon', '1');
+    fd.append('addon_id', id);
+    const resp = await fetch('/', { method: 'POST', body: fd });
+    const buf = new Uint8Array(await resp.arrayBuffer());
+    const dv = new DataView(buf.buffer);
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= 0; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('Invalid zip stream');
+    const total = dv.getUint16(eocd + 10, true);
+    let ptr = dv.getUint32(eocd + 16, true);
+    const dec = new TextDecoder();
+    for (let n = 0; n < total; n++) {
+      if (dv.getUint32(ptr, true) !== 0x02014b50) break;
+      const compSize = dv.getUint32(ptr + 20, true);
+      const nameLen = dv.getUint16(ptr + 28, true);
+      const extraLen = dv.getUint16(ptr + 30, true);
+      const commLen = dv.getUint16(ptr + 32, true);
+      const lfhOff = dv.getUint32(ptr + 42, true);
+      const relPath = dec.decode(buf.subarray(ptr + 46, ptr + 46 + nameLen));
+      ptr += 46 + nameLen + extraLen + commLen;
+      if (relPath.endsWith('/')) continue;
+      const lNameLen = dv.getUint16(lfhOff + 26, true);
+      const lExtraLen = dv.getUint16(lfhOff + 28, true);
+      const dataStart = lfhOff + 30 + lNameLen + lExtraLen;
+      const fileBytes = buf.subarray(dataStart, dataStart + compSize);
+      const parts = relPath.split('/');
+      let cur = rootDir;
+      for (let p = 0; p < parts.length - 1; p++) {
+        cur = await cur.getDirectoryHandle(parts[p], { create: true });
+      }
+      const fh = await cur.getFileHandle(parts[parts.length - 1], { create: true });
+      const wr = await fh.createWritable();
+      await wr.write(fileBytes);
+      await wr.close();
+    }
+    st.style.color = '#4ade80';
+    st.textContent = 'Installed ' + id + '/ directly into ' + rootDir.name + '! Restart WoW (or /reload) and enable in AddOns.';
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    st.style.display = 'block';
+    st.style.color = '#f87171';
+    st.textContent = 'Install failed: ' + (err.message || err);
+  }
+}
+
 function openQolModal(id) {
   document.getElementById('qolMenu').classList.remove('open');
   const a = QOL_DATA.find(x => x.id === id);
@@ -239,6 +304,8 @@ function openQolModal(id) {
   document.getElementById('qolFiles').textContent = (a.files || []).join(', ');
   document.getElementById('qolInput').value = a.id;
   document.getElementById('qolDlBtn').textContent = 'Download ' + a.id + '.zip';
+  document.getElementById('qolInstBtn').style.display = window.showDirectoryPicker ? 'inline-block' : 'none';
+  document.getElementById('qolInstStatus').style.display = 'none';
   document.getElementById('qolModal').classList.add('open');
 }
 function closeQolModal() { document.getElementById('qolModal').classList.remove('open'); }
