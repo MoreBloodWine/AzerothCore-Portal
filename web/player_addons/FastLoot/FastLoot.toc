@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: FastLoot
+## Notes: Zero-config instant auto-loot helper that sweeps all loot slots immediately without loot-window delay.
+## Author: MoreBloodWine
+## Version: 1.0.0
+## Features: Instant zero-delay auto-loot sweep on LOOT_OPENED | Respects Auto Loot setting & modifier keys | Zero configuration or slash commands required
+
+FastLoot.lua
