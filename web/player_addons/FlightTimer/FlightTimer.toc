@@ -1,0 +1,9 @@
+## Interface: 30300
+## Title: FlightTimer
+## Notes: Zero-config flight path countdown bar that automatically tracks and learns taxi route durations.
+## Author: MoreBloodWine
+## Version: 1.0.0
+## SavedVariables: FlightTimerDB
+## Features: Zero-config automatic flight countdown bar (MM:SS) | Self-learning route timer database for every flight path you take | Draggable bar frame that hides automatically on landing
+
+FlightTimer.lua
