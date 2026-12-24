@@ -98,6 +98,7 @@ services:
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
       - ./web:/var/www/html
+      - ./CHANGELOG.md:/var/www/html/CHANGELOG.md:ro
       - ./etc/modules/playerbots.conf:/etc/playerbots.conf:ro
       - ./env/dist/logs:/ac_logs:ro
       - ./backups:/ac_backups:ro
