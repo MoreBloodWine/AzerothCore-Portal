@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: VendorHelper
+## Notes: Zero-config vendor assistant that automatically sells gray trash items and repairs damaged gear on merchant open.
+## Author: MoreBloodWine
+## Version: 1.0.0
+## Features: Automatically sells all Poor-quality (gray) items when opening a vendor | Automatically repairs equipped & bag gear at repair-capable merchants | Hold Shift while opening a vendor to bypass auto-sell & auto-repair | Prints a concise gold/silver/copper summary in chat
+
+VendorHelper.lua
