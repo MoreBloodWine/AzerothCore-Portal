@@ -185,7 +185,13 @@ button{width:100%;padding:9px;background:#238636;border:none;color:#fff;border-r
 <input type="password" name="p_pass2" placeholder="Confirm Password" required>
 <button type="submit">Create Owner Account</button></form>
 <?php else: ?>
-<h2>AzerothCore Portal</h2>
+<?php
+$portalVer = defined('APP_VERSION') ? APP_VERSION : '';
+if ($portalVer === '' && preg_match("/define\(\s*'APP_VERSION'\s*,\s*'([^']+)'\s*\)/", (string)@file_get_contents(__DIR__ . '/index.php'), $vm)) {
+    $portalVer = $vm[1];
+}
+?>
+<h2 style="display:flex;align-items:center;gap:8px;">AzerothCore Portal<?php if ($portalVer !== ''): ?><span style="font-size:.7rem;font-weight:600;padding:2px 7px;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#94a3b8;"><?= htmlspecialchars($portalVer) ?></span><?php endif; ?></h2>
 <div class="sub">Sign in with your Staff WoW account (Mod / GM / Admin)</div>
 <?php if($loginErr) echo "<div class='err'>".htmlspecialchars($loginErr)."</div>"; ?>
 <form method="post"><input type="hidden" name="portal_login" value="1">
