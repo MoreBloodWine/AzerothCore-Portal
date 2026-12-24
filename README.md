@@ -1,9 +1,9 @@
 > [!CAUTION]
-> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-23 06:06 PM EST)** This repository is currently undergoing active live testing and deployment verification. Please wait until this notice is removed before cloning or installing.
+> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-23 08:31 PM EST)** This repository is currently undergoing active live testing and deployment verification. Please wait until this notice is removed before cloning or installing.
 
 # AzerothCore Portal
 
-A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots` and `mod-ah-bot`.
+A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots`, `mod-ah-bot`, `mod-transmog`, `mod-1v1-arena`, and `mod-challenge-modes`.
 
 Unlike public-server CMS storefronts (cash shops, forums, armory portals, donation ledgers), **AzerothCore Portal** is an administrative operations dashboard designed specifically for private/self-hosted realm owners—packaged as a zero-dependency PHP 8.2 container (`ac-web`) that layers cleanly onto your `mod-playerbots/azerothcore-wotlk` Docker stack via `docker-compose.override.yml`.
 
@@ -15,6 +15,7 @@ Unlike public-server CMS storefronts (cash shops, forums, armory portals, donati
 * **Upstream-Safe Overlay Design:** Keeps your portal (`web/`), service overrides (`docker-compose.override.yml`), and maintenance automation (`auto_maintain.sh`) completely decoupled from the upstream `mod-playerbots/azerothcore-wotlk` Git tree—allowing unattended upstream core and playerbot rebuilds without overwriting your portal.
 * **Direct Container Telemetry & 24-Hour Log Streaming:** Reads separated `worldserver` and `authserver` logs directly via read-only volume mount (`/ac_logs`), queries live realm/bot counts from MariaDB (`acore_auth`, `acore_characters`), and parses `playerbots.conf` and `.backup_meta.json` in real time—retaining a **true 24-hour rolling log window** across all four tabs (`Server.log`, `Playerbots.log`, `Errors.log`, `Auth.log`) via binary 24-hour seek (`up to 10,000 entries` per tab with 3-second polling) paired with automated copy-truncate pruning in `auto_maintain.sh`.
 * **SOAP Command Bridge:** Communicates directly with `ac-worldserver` over HTTP XML-SOAP (`port 7878`) using the authenticated staff member's SRP6 credentials—meaning every in-portal SOAP command is audited and permission-checked natively by the worldserver itself.
+* **Realm Gameplay & QoL Module Stack:** Configured at **1x baseline XP** (`Rate.XP.* = 1`) with **full Cross-Faction play** (groups, guilds, chat, channels, trade, mail, auction house, and battlegrounds/dungeons), **Transmog** (`mod-transmog` Warpweaver NPCs in Stormwind & Orgrimmar), **1v1 Arena** (`mod-1v1-arena` Battlemaster NPCs in Stormwind & Orgrimmar), **Optional Challenge Modes** (`mod-challenge-modes` opt-in Hardcore / Ironman / Bloodthirsty Shrines at starting zones), and a **universal 20-second outdoor logout timer enforced by default for all accounts (including GMs)** via RBAC (`Instant logout` permission `1` removed from GM role tiers while keeping `.gm on/off` intact).
 * **5-Tier Role-Based Access Control (RBAC):** Enforces strict privilege separation across **Owner**, **Admin (`GM 3`)**, **Game Master (`GM 2`)**, **Moderator (`GM 1`)**, and **Player (`0`)** accounts.
 * **Automatic Update Detection & Self-Updater:** Automatically checks `MoreBloodWine/AzerothCore-Portal` for new releases, displaying a header notification pill when an update is available and allowing the Realm Owner to apply syntax-verified (`php -l`) atomic updates in one click.
 
@@ -79,6 +80,21 @@ Ensure SOAP and your desired realm caps are enabled in `docker-compose.override.
   ac-worldserver:
     environment:
       AC_PLAYER_LIMIT: "30"
+      AC_ALLOW_TWO_SIDE_INTERACTION_CALENDAR: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_CHAT: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_CHANNEL: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_GROUP: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_GUILD: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_AUCTION: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_MAIL: "1"
+      AC_ALLOW_TWO_SIDE_WHO_LIST: "1"
+      AC_ALLOW_TWO_SIDE_ADD_FRIEND: "1"
+      AC_ALLOW_TWO_SIDE_TRADE: "1"
+      AC_BATTLEGROUND_CROSSFACTION_ENABLED: "1"
+      AC_ENABLE_PLAYER_SETTINGS: "1"
+      AC_RATE_XP_KILL: "1"
+      AC_RATE_XP_QUEST: "1"
+      AC_RATE_XP_EXPLORE: "1"
       AC_SOAP_ENABLED: "1"
       AC_SOAP_IP: "0.0.0.0"
       AC_AI_PLAYERBOT_RANDOM_BOT_AUTOLOGIN: "1"
@@ -162,7 +178,7 @@ Run every 3 hours for backups and watchdog recovery, plus an optional weekly/sch
 * **Rolling Compressed Backups:** Dumps and gzips `acore_auth`, `acore_characters`, and `acore_playerbots` into `./backups/`, retains the newest **750** snapshots (~94 days at 3-hour intervals), and writes `.backup_meta.json` for live portal telemetry.
 * **24-Hour Rolling Log Pruning:** Trims entries older than 24 hours from `Server.log`, `Playerbots.log`, `Errors.log`, and `Auth.log` using copy-truncate (`cat tmp > log`) so open container file descriptors stay intact.
 * **Container & Bot Watchdog:** Restarts `ac-worldserver` automatically if the container stops or if active Playerbots drop to `0` after 40 minutes of uptime.
-* **Upstream Core & Bot Updates (`./auto_maintain.sh update`):** Fetches upstream commits for both `azerothcore-wotlk` and `modules/mod-playerbots`, rebuilding containers via `docker compose up -d --build` **only** when new commits exist while leaving untracked `web/` files intact.
+* **Hands-Off Core, Module & RBAC Automation (`./auto_maintain.sh` & `./auto_maintain.sh update`):** Continuously enforces the universal 20-second logout timer across all accounts (including GMs) via RBAC and fetches upstream commits across `azerothcore-wotlk`, `mod-playerbots`, `mod-transmog`, `mod-1v1-arena`, and `mod-challenge-modes`—rebuilding containers via `docker compose up -d --build` **only** when new commits exist so the stack stays completely hands-off unless server-side GM intervention is required.
 
 ---
 
