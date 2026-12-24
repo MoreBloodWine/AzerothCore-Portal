@@ -40,27 +40,41 @@ function scanPlayerAddons(string $wowVer = '3.3.5a', int $gameBuild = 12340): ar
         if (preg_match('/^##\s*Author:\s*(.+)$/mi', $raw, $m)) $author = trim($m[1]);
         if (preg_match('/^##\s*Features:\s*(.+)$/mi', $raw, $m)) $feats = array_values(array_filter(array_map(fn($x) => str_replace(['3.3.5a (12340)', '3.3.5a'], ["{$wowVer} ({$gameBuild})", $wowVer], trim($x)), explode('|', $m[1]))));
         $pkgFiles = [];
-        foreach (scandir($full) ?: [] as $fn) { if (is_file($full . '/' . $fn)) $pkgFiles[] = $dir . '/' . $fn; }
+        $rit = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($full, FilesystemIterator::SKIP_DOTS)); foreach ($rit as $rf) { if ($rf->isFile()) $pkgFiles[] = $dir . '/' . ltrim(str_replace($full, '', $rf->getPathname()), '/'); }
         $out[$dir] = ['id' => $dir, 'title' => $title, 'notes' => $notes, 'version' => $ver, 'author' => $author, 'features' => $feats, 'files' => $pkgFiles, 'dir' => $full];
     }
     ksort($out); return $out;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon'])) {
+    @ini_set('memory_limit', '512M');
     $addons = scanPlayerAddons(); $slug = trim((string)($_POST['addon_id'] ?? ''));
     if (isset($addons[$slug])) {
         $files = [];
-        foreach (scandir($addons[$slug]['dir']) ?: [] as $fn) {
-            $fp = $addons[$slug]['dir'] . '/' . $fn;
-            if (is_file($fp)) {
-                $rawF = (string)file_get_contents($fp);
-                if (strtolower(pathinfo($fn, PATHINFO_EXTENSION)) === 'lua' && strpos($rawF, 'PLAYER_LOGIN') === false) {
-                    $tEsc = addslashes($addons[$slug]['title']);
-                    $vEsc = addslashes($addons[$slug]['version']);
-                    $nEsc = addslashes($addons[$slug]['notes']);
-                    $rawF .= "\nlocal _lg=CreateFrame(\"Frame\");_lg:RegisterEvent(\"PLAYER_LOGIN\");_lg:SetScript(\"OnEvent\",function() DEFAULT_CHAT_FRAME:AddMessage(\"|cff38bdf8[{$tEsc}]|r Loaded v{$vEsc} — {$nEsc}\") end)\n";
+        $zit = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($addons[$slug]['dir'], FilesystemIterator::SKIP_DOTS));
+        $hasLoginTag = false;
+        $tQ = preg_quote($addons[$slug]['title'], '/');
+        foreach ($zit as $zf) {
+            if ($zf->isFile() && strtolower($zf->getExtension()) === 'lua' && strpos($zf->getPathname(), '/Libs/') === false) {
+                $luaTxt = (string)file_get_contents($zf->getPathname());
+                if (preg_match('/PLAYER_LOGIN.*\[' . $tQ . '\]|\[' . $tQ . '\].*PLAYER_LOGIN/s', $luaTxt)) {
+                    $hasLoginTag = true; break;
                 }
-                $files[$slug . '/' . $fn] = $rawF;
             }
+        }
+        $zit->rewind();
+        $injectedTag = false;
+        foreach ($zit as $zf) {
+            if (!$zf->isFile()) continue;
+            $relFn = ltrim(str_replace($addons[$slug]['dir'], '', $zf->getPathname()), '/');
+            $rawF = (string)file_get_contents($zf->getPathname());
+            if (!$hasLoginTag && !$injectedTag && strtolower($zf->getExtension()) === 'lua') {
+                $tEsc = addslashes($addons[$slug]['title']);
+                $vEsc = addslashes($addons[$slug]['version']);
+                $nEsc = addslashes($addons[$slug]['notes']);
+                $rawF .= "\nlocal _lg=CreateFrame(\"Frame\");_lg:RegisterEvent(\"PLAYER_LOGIN\");_lg:SetScript(\"OnEvent\",function() DEFAULT_CHAT_FRAME:AddMessage(\"|cff38bdf8[{$tEsc}]|r Loaded v{$vEsc} — {$nEsc}\") end)\n";
+                $injectedTag = true;
+            }
+            $files[$slug . '/' . $relFn] = $rawF;
         }
         if (!empty($files)) {
             $zip = ''; $cd = ''; $off = 0; $cnt = 0;
