@@ -3,7 +3,7 @@
 
 # AzerothCore Portal
 
-A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots`, `mod-ah-bot`, `mod-transmog`, `mod-1v1-arena`, and `mod-challenge-modes`.
+A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots`, `mod-ah-bot`, `mod-transmog`, `mod-1v1-arena`, `mod-challenge-modes`, `mod-solocraft`, and `mod-aoe-loot`.
 
 Unlike public-server CMS storefronts (cash shops, forums, armory portals, donation ledgers), **AzerothCore Portal** is an administrative operations dashboard designed specifically for private/self-hosted realm owners—packaged as a zero-dependency PHP 8.2 container (`ac-web`) that layers cleanly onto your `mod-playerbots/azerothcore-wotlk` Docker stack via `docker-compose.override.yml`.
 
