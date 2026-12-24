@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: MovableFrames
+## Notes: Makes the Calendar and unlocked Blizzard UI windows movable and saves their positions.
+## Author: MoreBloodWine
+## Version: 1.0.0
+## SavedVariables: MovableFramesDB
+
+MovableFrames.lua
