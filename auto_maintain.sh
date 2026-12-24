@@ -27,7 +27,7 @@ docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --datab
 ls -1t /volume1/docker/azerothcore/backups/ac_backup_*.sql.gz 2>/dev/null | tail -n +751 | xargs -r rm -f
 if [ "$1" = "update" ]; then
   MOD_CHANGED=0
-  for REPO_DIR in /volume1/docker/azerothcore /volume1/docker/azerothcore/modules/mod-playerbots /volume1/docker/azerothcore/modules/mod-transmog /volume1/docker/azerothcore/modules/mod-1v1-arena /volume1/docker/azerothcore/modules/mod-challenge-modes; do
+  for REPO_DIR in /volume1/docker/azerothcore /volume1/docker/azerothcore/modules/mod-playerbots /volume1/docker/azerothcore/modules/mod-transmog /volume1/docker/azerothcore/modules/mod-1v1-arena /volume1/docker/azerothcore/modules/mod-challenge-modes /volume1/docker/azerothcore/modules/mod-solocraft /volume1/docker/azerothcore/modules/mod-aoe-loot; do
     if [ -d "$REPO_DIR/.git" ]; then
       docker run --rm -v "$REPO_DIR":/repo alpine/git -C /repo fetch --depth 1 >/dev/null 2>&1
       DIFF=$(docker run --rm -v "$REPO_DIR":/repo alpine/git -C /repo rev-list HEAD..FETCH_HEAD --count 2>/dev/null || echo 0)
@@ -39,7 +39,7 @@ if [ "$1" = "update" ]; then
   done
   sed -i 's/void OnPlayerResurrect(Player\* player, float \/\*restore_percent\*\/, bool \/\*applySickness\*\/) override/void OnPlayerResurrect(Player* player, float \/*restore_percent*\/, bool\& \/*applySickness*\/) override/' /volume1/docker/azerothcore/modules/mod-challenge-modes/src/ChallengeModes.cpp 2>/dev/null
   if [ "$MOD_CHANGED" -eq 1 ]; then
-    docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build
+    docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build ac-worldserver
   fi
 fi
 BKP_CNT=$(ls -1 /volume1/docker/azerothcore/backups/ac_backup_*.sql.gz 2>/dev/null | wc -l); LAST_BKP=$(ls -1t /volume1/docker/azerothcore/backups/ac_backup_*.sql.gz 2>/dev/null | head -n1 | xargs -r basename); echo "{\"interval_hours\":3,\"max_keep\":750,\"count\":$BKP_CNT,\"last_file\":\"$LAST_BKP\"}" > /volume1/docker/azerothcore/web/.backup_meta.json && chmod 644 /volume1/docker/azerothcore/web/.backup_meta.json
