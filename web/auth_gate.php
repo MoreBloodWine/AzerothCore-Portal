@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon
             $fp = $addons[$slug]['dir'] . '/' . $fn;
             if (is_file($fp)) {
                 $rawF = (string)file_get_contents($fp);
-                if (strtolower(pathinfo($fn, PATHINFO_EXTENSION)) === 'lua' && strpos($rawF, '[' . $addons[$slug]['title'] . ']') === false) {
+                if (strtolower(pathinfo($fn, PATHINFO_EXTENSION)) === 'lua' && strpos($rawF, 'PLAYER_LOGIN') === false) {
                     $tEsc = addslashes($addons[$slug]['title']);
                     $vEsc = addslashes($addons[$slug]['version']);
                     $nEsc = addslashes($addons[$slug]['notes']);
