@@ -118,3 +118,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         end
     end
 end)
+
+local ftLog = CreateFrame("Frame")
+ftLog:RegisterEvent("PLAYER_LOGIN")
+ftLog:SetScript("OnEvent", function() DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[FlightTimer]|r Loaded v1.0.0 — zero-config taxi countdown bar active.") end)
