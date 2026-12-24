@@ -35,6 +35,8 @@ services:
       - ./modules:/azerothcore/modules:ro
       - ./etc/modules/playerbots.conf:/azerothcore/env/dist/etc/modules/playerbots.conf:ro
       - ./etc/modules/mod_ahbot.conf:/azerothcore/env/dist/etc/modules/mod_ahbot.conf:ro
+      - ./etc/modules/Solocraft.conf:/azerothcore/env/dist/etc/modules/Solocraft.conf:ro
+      - ./etc/modules/mod_aoe_loot.conf:/azerothcore/env/dist/etc/modules/mod_aoe_loot.conf:ro
     environment:
       AC_PLAYER_LIMIT: "30"
       AC_ALLOW_TWO_SIDE_INTERACTION_CALENDAR: "1"
