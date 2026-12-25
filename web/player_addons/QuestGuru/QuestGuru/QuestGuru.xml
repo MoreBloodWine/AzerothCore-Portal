@@ -1,0 +1,1613 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Script file="QuestGuru.lua" />
+	<Script file="QuestGuruTabs.lua" />
+	<Script file="QuestGuruAbandon.lua" />
+	<Button name="QuestGuru_WorldmapIcon" inherits="QuestGuru_WorldmapIconTemplate" />
+	<Frame name="QuestGuru_QuestLogTitleMenu" inherits="UIDropDownMenuTemplate" id="1">
+		<Scripts>
+			<OnLoad>
+				UIDropDownMenu_Initialize(self, QuestGuru_QuestLogTitleMenu_OnLoad, "MENU");
+			</OnLoad>
+		</Scripts>
+	</Frame>
+	<Frame name="QuestGuru_QuestAbandonTitleMenu" inherits="UIDropDownMenuTemplate" id="1">
+		<Scripts>
+			<OnLoad>
+				UIDropDownMenu_Initialize(self, QuestGuru_QuestAbandonTitleMenu_OnLoad, "MENU");
+			</OnLoad>
+		</Scripts>
+	</Frame>
+	<Frame name="QuestGuru_QuestLogFrame" frameStrata="MEDIUM" enableMouse="true" movable="true" toplevel="true" parent="UIParent" hidden="true" clampedToScreen="true">
+		<TitleRegion setAllPoints="true" />
+		<Size x="730" y="512"/>
+		<Anchors>
+			<Anchor point="TOPLEFT">
+				<Offset x="0" y="-104"/>
+			</Anchor>
+		</Anchors>
+		<HitRectInsets>
+			<AbsInset left="0" right="42" top="0" bottom="12"/>
+		</HitRectInsets>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<FontString name="QuestGuru_QuestLogDummyText" inherits="GameFontNormal" hidden="true">
+					<Size x="0" y="13"/>
+				</FontString>
+				<Texture file="Interface\helpframe\helpframe-topleft">
+					<Size x="256" y="256"/>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="0" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-botleft">
+					<Size x="256" y="256"/>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT">
+							<Offset x="0" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-topright">
+					<Size x="128" y="256"/>
+					<Anchors>
+						<Anchor point="TOPRIGHT">
+							<Offset x="0" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-botright">
+					<Size x="128" y="256"/>
+					<Anchors>
+						<Anchor point="BOTTOMRIGHT">
+							<Offset x="0" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-top">
+					<Size x="256" y="256"/>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="256" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-bottom">
+					<Size x="256" y="256"/>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT">
+							<Offset x="256" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-top">
+					<Size x="90" y="256"/>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="512" y="0"/>
+						</Anchor>
+					</Anchors>
+					<TexCoords left="0" right="0.35" top="0" bottom="1"/>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-bottom">
+					<Size x="90" y="256"/>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT">
+							<Offset x="512" y="0"/>
+						</Anchor>
+					</Anchors>
+					<TexCoords left="0" right="0.35" top="0" bottom="1"/>
+				</Texture>
+			</Layer>
+			<Layer level="ARTWORK">
+				<FontString name="QuestGuru_QuestLogTitleText" inherits="GameFontHighlight" text="QuestGuru">
+					<Size x="300" y="14"/>
+					<Anchors>
+						<Anchor point="TOP" relativeTo="QuestGuru_QuestLogFrame" relativePoint="TOP">
+							<Offset x="0" y="-12"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Frames>
+			<Frame name="QuestGuru_EmptyQuestLogFrame" hidden="true">
+				<Size x="384" y="512"/>
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset x="19" y="-73"/>
+					</Anchor>
+				</Anchors>
+				<Layers>
+					<Layer level="BACKGROUND">
+						<FontString name="QuestGuru_QuestLogNoQuestsText" inherits="GameFontHighlight" text="QUESTLOG_NO_QUESTS_TEXT">
+							<Size x="200" y="16"/>
+							<Anchors>
+								<Anchor point="TOP" relativeTo="QuestGuru_QuestLogTitleText">
+									<Offset x="-20" y="-90"/>
+								</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+			</Frame>
+			<Frame name="QuestGuru_QuestLogCount">
+				<Size x="120" y="20"/>
+				<Anchors>
+					<Anchor point="TOPRIGHT" relativeTo="QuestGuru_QuestLogFrame">
+						<Offset x="-80" y="-21"/>
+					</Anchor>
+				</Anchors>
+				<Layers>
+					<Layer level="BACKGROUND">
+						<Texture name="QuestGuru_QuestLogCountTopRight" file="Interface\Common\Common-Input-Border">
+							<Size x="8" y="8"/>
+							<Anchors>
+								<Anchor point="TOPRIGHT"/>
+							</Anchors>
+							<TexCoords left="0.9375" right="1.0" top="0" bottom="0.25"/>
+						</Texture>
+						<Texture name="QuestGuru_QuestLogCountBottomRight" file="Interface\Common\Common-Input-Border">
+							<Size x="8" y="8"/>
+							<Anchors>
+								<Anchor point="BOTTOMRIGHT"/>
+							</Anchors>
+							<TexCoords left="0.9375" right="1.0" top="0.375" bottom="0.625"/>
+						</Texture>
+						<Texture name="QuestGuru_QuestLogCountRight" file="Interface\Common\Common-Input-Border">
+							<Size x="8" y="0"/>
+							<Anchors>
+								<Anchor point="TOP" relativeTo="QuestGuru_QuestLogCountTopRight" relativePoint="BOTTOM"/>
+								<Anchor point="BOTTOM" relativeTo="QuestGuru_QuestLogCountBottomRight" relativePoint="TOP"/>
+							</Anchors>
+							<TexCoords left="0.9375" right="1.0" top="0.25" bottom="0.375"/>
+						</Texture>
+						<Texture name="QuestGuru_QuestLogCountTopLeft" file="Interface\Common\Common-Input-Border">
+							<Size x="8" y="8"/>
+							<Anchors>
+								<Anchor point="TOPLEFT"/>
+							</Anchors>
+							<TexCoords left="0" right="0.0625" top="0" bottom="0.25"/>
+						</Texture>
+						<Texture name="QuestGuru_QuestLogCountBottomLeft" file="Interface\Common\Common-Input-Border">
+							<Size x="8" y="8"/>
+							<Anchors>
+								<Anchor point="BOTTOMLEFT"/>
+							</Anchors>
+							<TexCoords left="0" right="0.0625" top="0.375" bottom="0.625"/>
+						</Texture>
+						<Texture name="QuestGuru_QuestLogCountLeft" file="Interface\Common\Common-Input-Border">
+							<Size x="8" y="0"/>
+							<Anchors>
+								<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogCountTopLeft" relativePoint="BOTTOMLEFT"/>
+								<Anchor point="BOTTOMLEFT" relativeTo="QuestGuru_QuestLogCountBottomLeft" relativePoint="TOPLEFT"/>
+							</Anchors>
+							<TexCoords left="0" right="0.0625" top="0.25" bottom="0.375"/>
+						</Texture>
+						<Texture name="QuestGuru_QuestLogCountTopMiddle" file="Interface\Common\Common-Input-Border">
+							<Size x="100" y="8"/>
+							<Anchors>
+								<Anchor point="RIGHT" relativeTo="QuestGuru_QuestLogCountTopRight" relativePoint="LEFT"/>
+								<Anchor point="LEFT" relativeTo="QuestGuru_QuestLogCountTopLeft" relativePoint="RIGHT"/>
+							</Anchors>
+							<TexCoords left="0.0625" right="0.9375" top="0" bottom="0.25"/>
+						</Texture>
+						<Texture name="QuestGuru_QuestLogCountMiddleMiddle" file="Interface\Common\Common-Input-Border">
+							<Size x="100" y="4"/>
+							<Anchors>
+								<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogCountTopLeft" relativePoint="BOTTOMRIGHT"/>
+								<Anchor point="BOTTOMRIGHT" relativeTo="QuestGuru_QuestLogCountBottomRight" relativePoint="TOPLEFT"/>
+							</Anchors>
+							<TexCoords left="0.0625" right="0.9375" top="0.25" bottom="0.375"/>
+						</Texture>
+						<Texture name="QuestGuru_QuestLogCountBottomMiddle" file="Interface\Common\Common-Input-Border">
+							<Size x="100" y="8"/>
+							<Anchors>
+								<Anchor point="RIGHT" relativeTo="QuestGuru_QuestLogCountBottomRight" relativePoint="LEFT"/>
+								<Anchor point="LEFT" relativeTo="QuestGuru_QuestLogCountBottomLeft" relativePoint="RIGHT"/>
+							</Anchors>
+							<TexCoords left="0.0625" right="0.9375" top="0.375" bottom="0.625"/>
+						</Texture>
+						<FontString name="QuestGuru_QuestLogQuestCount" inherits="GameFontNormalSmall">
+							<Anchors>
+								<Anchor point="TOPRIGHT" relativeTo="QuestGuru_QuestLogCountTopRight" relativePoint="BOTTOMLEFT">
+									<Offset x="1" y="3"/>
+								</Anchor>
+							</Anchors>
+						</FontString>
+						<FontString name="QuestGuru_QuestLogDailyQuestCount" inherits="GameFontNormalSmall">
+							<Anchors>
+								<Anchor point="TOPRIGHT" relativeTo="QuestGuru_QuestLogQuestCount" relativePoint="BOTTOMRIGHT">
+									<Offset x="0" y="-2"/>
+								</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+				<Frames>
+					<Frame name="QuestGuru_DailyQuestCountButton" enableMouse="true">
+						<Size x="5" y="12"/>
+						<Anchors>
+							<Anchor point="LEFT" relativeTo="QuestGuru_QuestLogDailyQuestCount"/>
+							<Anchor point="RIGHT" relativeTo="QuestGuru_QuestLogDailyQuestCount"/>
+						</Anchors>
+						<Scripts>
+							<OnEnter>
+								GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+								GameTooltip:SetText(format(QUEST_LOG_DAILY_TOOLTIP, GetMaxDailyQuests(), SecondsToTime(GetQuestResetTime(), nil, 1)),nil ,nil, nil, nil, 1);
+							</OnEnter>
+							<OnLeave function="GameTooltip_Hide" />
+						</Scripts>
+					</Frame>
+				</Frames>
+			</Frame>
+			<Button name="QuestGuru_QuestFrameExpandCollapseButton" inherits="UIPanelButtonTemplate" text="+">
+				<Size x="16" y="16"/>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame" relativePoint="TOPLEFT">
+						<Offset x="16" y="-32"/>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick function="QuestGuru_ExpandCollapse" />
+					<OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(QG_EXPAND_HEADERS);
+					</OnEnter>
+					<OnLeave function="GameTooltip_Hide" />
+				</Scripts>
+			</Button>
+			<Button name="QuestGuru_QuestLogFrameCloseButton" inherits="UIPanelCloseButton">
+				<Anchors>
+					<Anchor point="TOPRIGHT" relativeTo="QuestGuru_QuestLogFrame" relativePoint="TOPRIGHT">
+						<Offset x="-42" y="-3"/>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="QuestGuru_QuestFrameExitButton" inherits="UIPanelButtonTemplate" text="EXIT">
+				<Size x="77" y="21"/>
+				<Anchors>
+					<Anchor point="BOTTOMRIGHT" relativeTo="QuestGuru_QuestLogFrame" relativePoint="BOTTOMRIGHT">
+						<Offset x="-54" y="22"/>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						HideUIPanel(QuestGuru_QuestLogFrame);
+					</OnClick>
+				</Scripts>
+			</Button>
+			<Button name="QuestGuru_QuestFrameOptionsButton" inherits="UIPanelButtonTemplate" text="QG_OPTIONS">
+				<Size x="100" y="21"/>
+				<Anchors>
+					<Anchor point="RIGHT" relativeTo="QuestGuru_QuestFrameExitButton" relativePoint="LEFT">
+						<Offset x="0" y="0"/>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						InterfaceOptionsFrame_OpenToCategory("QuestGuru");
+					</OnClick>
+				</Scripts>
+			</Button>
+			<Frame name="QuestGuru_TabPage1" hidden="false">
+				<Size x="632" y="440"/>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+						<Offset x="19" y="-55" />
+					</Anchor>
+				</Anchors>
+				<Frames>
+					<Button name="QuestGuruShowMapButton">
+						<Size>
+							<AbsDimension x="48" y="32"/>
+						</Size>
+						<Anchors>
+							<Anchor point="TOPRIGHT">
+								<Offset>
+									<AbsDimension x="-100" y="39"/>
+								</Offset>
+							</Anchor>
+						</Anchors>
+						<Layers>
+							<Layer level="ARTWORK">
+								<Texture name="$parentTexture" file="Interface\QuestFrame\UI-QuestMap_Button" parentKey="texture">
+									<Size>
+										<AbsDimension x="48" y="32"/>
+									</Size>
+									<Anchors>
+										<Anchor point="RIGHT"/>
+									</Anchors>
+									<TexCoords left="0.125" right="0.875" top="0.0" bottom="0.5"/>
+								</Texture>
+								<FontString name="$parentText" inherits="GameFontNormal" text="SHOW_MAP" parentKey="text">
+									<Anchors>
+										<Anchor point="RIGHT" relativeTo="$parentTexture" relativePoint="LEFT">
+											<Offset>
+												<AbsDimension x="0" y="0"/>
+											</Offset>
+										</Anchor>
+									</Anchors>
+								</FontString>
+							</Layer>
+							<Layer level="HIGHLIGHT">
+								<Texture name="$parentHighlight" file="Interface\BUTTONS\ButtonHilight-Square" alphaMode="ADD" hidden="true">
+									<Size>
+										<AbsDimension x="36" y="25"/>
+									</Size>
+									<Anchors>
+										<Anchor point="RIGHT">
+											<Offset>
+												<AbsDimension x="-7" y="0"/>
+											</Offset>								
+										</Anchor>
+									</Anchors>
+								</Texture>
+							</Layer>
+						</Layers>
+						<Scripts>
+							<OnLoad>
+								self:SetWidth(self.text:GetWidth() + self.texture:GetWidth());
+							</OnLoad>
+							<OnClick>
+								local questID = select(9, GetQuestLogTitle(GetQuestLogSelection()))
+								WorldMap_OpenToQuest(questID, self:GetParent());
+							</OnClick>
+							<OnEnter>
+								QuestGuruShowMapButtonHighlight:Show();
+							</OnEnter>
+							<OnLeave>
+								QuestGuruShowMapButtonHighlight:Hide();
+							</OnLeave>
+							<OnMouseDown>
+								self.texture:SetTexCoord(0.125, 0.875, 0.5, 1.0);
+							</OnMouseDown>
+							<OnMouseUp>
+								self.texture:SetTexCoord(0.125, 0.875, 0.0, 0.5);
+							</OnMouseUp>
+						</Scripts>
+					</Button>
+					<Frame name="QuestGuru_QuestLogHighlightFrame" hidden="true">
+						<Size x="293" y="16"/>
+						<Anchors>
+							<Anchor point="TOPLEFT"/>
+						</Anchors>
+						<Layers>
+							<Layer level="ARTWORK">
+								<Texture name="QuestGuru_QuestLogSkillHighlight" file="Interface\QuestFrame\UI-QuestLogTitleHighlight" alphaMode="ADD"/>
+							</Layer>
+						</Layers>
+					</Frame>
+					<Button name="QuestGuru_QuestLogTitle1" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="1" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_TabPage1">
+								<Offset x="0" y="0"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle2" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="2" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle1" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle3" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="3" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle2" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle4" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="4" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle3" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle5" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="5" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle4" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle6" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="6" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle5" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle7" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="7" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle6" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle8" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="8" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle7" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle9" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="9" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle8" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle10" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="10" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle9" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle11" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="11" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle10" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle12" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="12" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle11" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle13" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="13" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle12" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle14" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="14" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle13" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle15" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="15" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle14" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle16" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="16" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle15" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle17" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="17" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle16" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle18" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="18" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle17" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle19" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="19" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle18" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle20" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="20" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle19" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle21" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="21" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle20" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle22" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="22" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle21" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle23" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="23" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle22" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle24" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="24" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle23" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle25" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="25" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle24" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle26" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="26" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle25" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestLogTitle27" inherits="QuestGuru_QuestLogTitleButtonTemplate" id="27" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTitle26" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<ScrollFrame name="QuestGuru_QuestLogListScrollFrame" inherits="FauxScrollFrameTemplate">
+						<Size x="300" y="412"/>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+								<Offset x="19" y="-53"/>
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnVerticalScroll>
+								FauxScrollFrame_OnVerticalScroll(self, offset, QUESTLOG_QUEST_HEIGHT, QuestLog_Update);
+							</OnVerticalScroll>
+						</Scripts>
+					</ScrollFrame>
+					<Button name="QuestGuru_QuestLogFrameAbandonButton" inherits="UIPanelButtonTemplate" text="ABANDON_QUEST">
+						<Size x="125" y="21"/>
+						<Anchors>
+							<Anchor point="BOTTOMLEFT" relativeTo="QuestGuru_QuestLogFrame" relativePoint="BOTTOMLEFT">
+								<Offset x="12" y="22"/>
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnClick function="QuestGuru_AbandonQuest" />
+							<OnEnter>
+								GameTooltip_AddNewbieTip(self, ABANDON_QUEST, 1.0, 1.0, 1.0, NEWBIE_TOOLTIP_ABANDONQUEST, 1);
+							</OnEnter>
+							<OnLeave function="GameTooltip_Hide" />
+						</Scripts>
+					</Button>
+					<Button name="QuestGuru_QuestFramePushQuestButton" inherits="UIPanelButtonTemplate" text="SHARE_QUEST">
+						<Size x="123" y="21"/>
+						<Anchors>
+							<Anchor point="LEFT" relativeTo="QuestGuru_QuestLogFrameAbandonButton" relativePoint="RIGHT">
+								<Offset x="0" y="0"/>
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnClick function="QuestLogPushQuest" />
+							<OnEnter>
+								GameTooltip_AddNewbieTip(self, SHARE_QUEST, 1.0, 1.0, 1.0, NEWBIE_TOOLTIP_SHAREQUEST, 1);
+							</OnEnter>
+							<OnLeave function="GameTooltip_Hide" />
+						</Scripts>
+					</Button>
+					<ScrollFrame name="QuestGuru_QuestLogDetailScrollFrame" inherits="UIPanelScrollFrameTemplate">
+						<Size x="300" y="411"/>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogListScrollFrame" relativePoint="TOPRIGHT">
+								<Offset x="32" y="0"/>
+							</Anchor>
+						</Anchors>
+						<Layers>
+							<Layer level="BACKGROUND">
+								<Texture file="Interface\Stationery\StationeryTest1">
+									<Size x="300" y="412"/>
+									<Anchors>
+										<Anchor point="TOPLEFT"/>
+									</Anchors>
+								</Texture>
+							</Layer>
+						</Layers>
+						<ScrollChild>
+							<Frame name="QuestGuru_QuestLogDetailScrollChildFrame">
+								<Size x="300" y="412"/>
+								<Layers>
+									<Layer level="BACKGROUND">
+										<FontString name="QuestGuru_QuestLogQuestTitle" inherits="QuestTitleFont" justifyH="LEFT">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT">
+													<Offset x="5" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjectivesText" inherits="QuestFont" justifyH="LEFT">
+											<Size x="275" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogQuestTitle" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogTimerText" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjectivesText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective1" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogTimerText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective2" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective1" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective3" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective2" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective4" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective3" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective5" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective4" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective6" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective5" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective7" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective6" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective8" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective7" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective9" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective8" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogObjective10" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective9" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogRequiredMoneyText" inherits="QuestFontNormalSmall" text="REQUIRED_MONEY">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogSuggestedGroupNum" inherits="QuestFont">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogDescriptionTitle" inherits="QuestTitleFont" justifyH="LEFT" text="QUEST_DESCRIPTION">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogObjective10" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogQuestDescription" inherits="QuestFont" justifyH="LEFT">
+											<Size x="270" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogDescriptionTitle" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogRewardTitleText" inherits="QuestTitleFont" text="QUEST_REWARDS" justifyH="LEFT">
+											<Size x="300" y="18"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogQuestDescription" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-15"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogItemChooseText" inherits="QuestFont" text="REWARD_CHOICES" hidden="true" justifyH="LEFT">
+											<Size x="295" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogRewardTitleText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogItemReceiveText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogSpellLearnText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestLogPlayerTitleText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+									</Layer>
+								</Layers>
+								<Frames>
+									<Button name="QuestGuru_QuestLogStart" inherits="QuestGuru_QuestLogStartFinishTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogQuestTitle" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="-4" />
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												getglobal(self:GetName().."Label"):SetText(QG_QSTART_NPC);
+											</OnLoad>
+											<OnClick function="QuestGuru_QuestLogStart_OnClick" />
+											<OnEnter function="QuestGuru_QuestLogStart_OnEnter" />
+										</Scripts>
+									</Button>
+									<Button name="QuestGuru_QuestLogFinish" inherits="QuestGuru_QuestLogStartFinishTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogStart" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="0" />
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												getglobal(self:GetName().."Label"):SetText(QG_QFINISH_NPC);
+											</OnLoad>
+											<OnClick function="QuestGuru_QuestLogFinish_OnClick" />
+											<OnEnter function="QuestGuru_QuestLogFinish_OnEnter" />
+											<OnLeave>
+												QuestGuru_QuestFinishInfoFrame:Hide();
+											</OnLeave>
+										</Scripts>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem1" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem2" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem3" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem4" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem5" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem6" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem7" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem8" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem9" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogItem10" inherits="QuestLogRewardItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem1" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem2" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem3" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem4" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem5" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem6" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem7" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem8" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem9" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestLogObjectiveItem10" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Frame name="QuestGuru_QuestLogMoneyFrame" inherits="MoneyFrameTemplate">
+										<Anchors>
+											<Anchor point="LEFT" relativeTo="QuestGuru_QuestLogItemReceiveText" relativePoint="RIGHT">
+												<Offset x="15" y="0"/>
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												MoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "STATIC");
+											</OnLoad>
+										</Scripts>
+									</Frame>
+									<Frame name="QuestGuru_QuestLogTalentFrame" inherits="QuestTalentFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogItemReceiveText" relativePoint="BOTTOMLEFT">
+											 	<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame> 
+									<Frame name="QuestGuru_QuestLogXPFrame" inherits="QuestXPFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogItemReceiveText" relativePoint="BOTTOMLEFT">
+											 	<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame> 
+									<Frame name="QuestGuru_QuestLogPlayerTitleFrame" inherits="QuestPlayerTitleFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogItemReceiveText" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame>
+									<Frame name="QuestGuru_QuestLogRequiredMoneyFrame" inherits="MoneyFrameTemplate">
+										<Anchors>
+											<Anchor point="LEFT" relativeTo="QuestGuru_QuestLogRequiredMoneyText" relativePoint="RIGHT">
+												<Offset x="10" y="0"/>
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "STATIC");
+											</OnLoad>
+										</Scripts>
+									</Frame>
+									<Frame name="QuestGuru_QuestLogSpacerFrame">
+										<Size x="5" y="25"/>
+										<Anchors>
+											<Anchor point="TOP">
+												<Offset x="0" y="0"/>
+											</Anchor>
+										</Anchors>
+									</Frame>
+								</Frames>
+							</Frame>
+						</ScrollChild>
+					</ScrollFrame>
+				</Frames>
+			</Frame>
+
+			<Frame name="QuestGuru_TabPage3" hidden="true">
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+						<Offset x="19" y="-55" />
+					</Anchor>
+				</Anchors>
+				<Layers>
+					<Layer level="ARTWORK">
+						<FontString name="QuestGuru_QuestAbandonSearchText" inherits="GameFontHighlight" text="QG_SEARCH" justifyH="LEFT">
+							<Size x="54" y="14"/>
+							<Anchors>
+								<Anchor point="BOTTOMLEFT" relativeTo="QuestGuru_QuestLogFrame">
+									<Offset x="20" y="24"/>
+								</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+				<Frames>
+					<EditBox name="QuestGuru_QuestAbandonSearch" inherits="InputBoxTemplate">
+						<Size x="120" y="20" />
+						<Anchors>
+							<Anchor point="LEFT" relativeTo="QuestGuru_QuestAbandonSearchText" relativePoint="RIGHT">
+								<Offset x="4" y="1" />
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnLoad>
+								self:SetAutoFocus(false);
+							</OnLoad>
+							<OnTextChanged function="QuestGuru_UpdateAbandon" />
+							<OnEscapePressed>
+								if (strlen(self:GetText())==0) then
+									self:ClearFocus();
+								else
+									self:SetText("");
+								end
+							</OnEscapePressed>
+						</Scripts>
+					</EditBox>
+					<Button name="QuestGuru_QuestAbandonClearList" inherits="UIPanelButtonTemplate" text="QG_CLEAR_ABANDON">
+						<Size x="200" y="21" />
+						<Anchors>
+							<Anchor point="LEFT" relativeTo="QuestGuru_QuestAbandonSearch" relativePoint="RIGHT">
+								<Offset x="24" y="0" />
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnClick>
+								StaticPopup_Show("QUESTGURU_CLEARABANDON");
+							</OnClick>
+						</Scripts>
+					</Button>
+					<Frame name="QuestGuru_QuestAbandonHighlightFrame" hidden="true">
+						<Size x="293" y="16"/>
+						<Anchors>
+							<Anchor point="TOPLEFT"/>
+						</Anchors>
+						<Layers>
+							<Layer level="ARTWORK">
+								<Texture name="QuestGuru_QuestAbandonSkillHighlight" file="Interface\QuestFrame\UI-QuestLogTitleHighlight" alphaMode="ADD"/>
+							</Layer>
+						</Layers>
+					</Frame>
+					<Button name="QuestGuru_QuestAbandonTitle1" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="1" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_TabPage1">
+								<Offset x="0" y="0"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle2" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="2" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle1" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle3" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="3" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle2" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle4" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="4" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle3" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle5" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="5" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle4" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle6" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="6" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle5" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle7" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="7" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle6" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle8" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="8" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle7" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle9" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="9" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle8" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle10" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="10" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle9" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle11" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="11" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle10" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle12" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="12" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle11" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle13" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="13" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle12" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle14" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="14" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle13" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle15" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="15" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle14" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle16" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="16" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle15" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle17" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="17" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle16" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle18" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="18" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle17" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle19" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="19" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle18" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle20" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="20" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle19" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle21" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="21" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle20" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle22" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="22" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle21" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle23" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="23" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle22" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle24" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="24" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle23" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle25" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="25" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle24" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle26" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="26" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle25" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestAbandonTitle27" inherits="QuestGuru_QuestAbandonTitleButtonTemplate" id="27" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTitle26" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<ScrollFrame name="QuestGuru_QuestAbandonListScrollFrame" inherits="FauxScrollFrameTemplate">
+						<Size x="300" y="412"/>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+								<Offset x="19" y="-53"/>
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnVerticalScroll>
+								FauxScrollFrame_OnVerticalScroll(self, offset, QUESTLOG_QUEST_HEIGHT, QuestGuru_UpdateAbandon);
+							</OnVerticalScroll>
+						</Scripts>
+					</ScrollFrame>
+					<ScrollFrame name="QuestGuru_QuestAbandonDetailScrollFrame" inherits="UIPanelScrollFrameTemplate">
+						<Size x="300" y="411"/>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonListScrollFrame" relativePoint="TOPRIGHT">
+								<Offset x="32" y="0"/>
+							</Anchor>
+						</Anchors>
+						<Layers>
+							<Layer level="BACKGROUND">
+								<Texture file="Interface\Stationery\StationeryTest1">
+									<Size x="300" y="412"/>
+									<Anchors>
+										<Anchor point="TOPLEFT"/>
+									</Anchors>
+								</Texture>
+							</Layer>
+						</Layers>
+						<ScrollChild>
+							<Frame name="QuestGuru_QuestAbandonDetailScrollChildFrame">
+								<Size x="300" y="412"/>
+								<Layers>
+									<Layer level="BACKGROUND">
+										<FontString name="QuestGuru_QuestAbandonQuestTitle" inherits="QuestTitleFont" justifyH="LEFT">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT">
+													<Offset x="5" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjectivesText" inherits="QuestFont" justifyH="LEFT">
+											<Size x="275" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonQuestTitle" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonTimerText" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjectivesText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective1" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonTimerText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective2" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective1" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective3" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective2" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective4" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective3" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective5" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective4" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective6" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective5" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective7" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective6" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective8" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective7" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective9" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective8" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonObjective10" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective9" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonRequiredMoneyText" inherits="QuestFontNormalSmall" text="REQUIRED_MONEY">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonSuggestedGroupNum" inherits="QuestFont">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonDescriptionTitle" inherits="QuestTitleFont" justifyH="LEFT" text="QUEST_DESCRIPTION">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonObjective10" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonQuestDescription" inherits="QuestFont" justifyH="LEFT">
+											<Size x="270" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonDescriptionTitle" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonRewardTitleText" inherits="QuestTitleFont" text="QUEST_REWARDS" justifyH="LEFT">
+											<Size x="300" y="18"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonQuestDescription" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-15"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonItemChooseText" inherits="QuestFont" text="REWARD_CHOICES" hidden="true" justifyH="LEFT">
+											<Size x="295" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonRewardTitleText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonItemReceiveText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonSpellLearnText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestAbandonPlayerTitleText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+									</Layer>
+								</Layers>
+								<Frames>
+									<Button name="QuestGuru_QuestAbandonStart" inherits="QuestGuru_QuestLogStartFinishTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonQuestTitle" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="-4" />
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												getglobal(self:GetName().."Label"):SetText(QG_QSTART_NPC);
+											</OnLoad>
+											<OnClick function="QuestGuru_QuestAbandonStart_OnClick" />
+											<OnEnter function="QuestGuru_QuestAbandonStart_OnEnter" />
+										</Scripts>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonFinish" inherits="QuestGuru_QuestLogStartFinishTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonStart" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="0" />
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												getglobal(self:GetName().."Label"):SetText(QG_QABANDON);
+											</OnLoad>
+											<OnEnter function="QuestGuru_QuestAbandonFinish_OnEnter" />
+										</Scripts>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem1" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem2" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem3" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem4" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem5" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem6" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem7" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem8" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem9" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestAbandonItem10" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Frame name="QuestGuru_QuestAbandonMoneyFrame" inherits="MoneyFrameTemplate">
+										<Anchors>
+											<Anchor point="LEFT" relativeTo="QuestGuru_QuestAbandonItemReceiveText" relativePoint="RIGHT">
+												<Offset x="15" y="0"/>
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												MoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "STATIC");
+											</OnLoad>
+										</Scripts>
+									</Frame>
+									<Frame name="QuestGuru_QuestAbandonXPFrame" inherits="QuestXPFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonItemReceiveText" relativePoint="BOTTOMLEFT">
+											 	<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame> 
+									<Frame name="QuestGuru_QuestAbandonTalentFrame" inherits="QuestTalentFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonXPFrame" relativePoint="BOTTOMLEFT">
+											 	<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame> 
+									<Frame name="QuestGuru_QuestAbandonPlayerTitleFrame" inherits="QuestPlayerTitleFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestAbandonItemReceiveText" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame>
+									<Frame name="QuestGuru_QuestAbandonRequiredMoneyFrame" inherits="MoneyFrameTemplate">
+										<Anchors>
+											<Anchor point="LEFT" relativeTo="QuestGuru_QuestAbandonRequiredMoneyText" relativePoint="RIGHT">
+												<Offset x="10" y="0"/>
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "STATIC");
+											</OnLoad>
+										</Scripts>
+									</Frame>
+								</Frames>
+							</Frame>
+						</ScrollChild>
+					</ScrollFrame>
+				</Frames>
+			</Frame>
+			<Frame name="QuestGuru_TabPage4" hidden="true">
+				<Size x="300" y="440"/>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+						<Offset x="19" y="-55" />
+					</Anchor>
+				</Anchors>
+			</Frame>
+			<Frame name="QuestGuru_TabPage5" hidden="true">
+				<Size x="300" y="440"/>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+						<Offset x="19" y="-55" />
+					</Anchor>
+				</Anchors>
+			</Frame>
+		</Frames>
+		<Scripts>
+			<OnEvent function="QuestLog_OnEvent" />
+			<OnLoad function="QuestLog_OnLoad" />
+			<OnShow function="QuestLog_OnShow" />
+			<OnHide function="QuestLog_OnHide" />
+			<OnUpdate function="QuestLog_OnUpdate" />
+			<OnMouseWheel>
+				return;
+			</OnMouseWheel>
+			<OnDragStart>
+				self:StartMoving();
+				self.isMoving = true;
+			</OnDragStart>
+			<OnDragStop>
+				self:StopMovingOrSizing();
+				self.isMoving = false;
+			</OnDragStop>
+		</Scripts>
+	</Frame>
+</Ui>
