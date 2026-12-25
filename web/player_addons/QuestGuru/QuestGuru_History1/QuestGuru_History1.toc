@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: QuestGuru History 1
+## Notes: Quest History Levels 1-9
+## Author: MrOBrian
+## Version: 1.1
+## Dependencies: QuestGuru_History
+## SavedVariablesPerCharacter: QuestGuru_History1
+## LoadOnDemand: 1
