@@ -1,0 +1,22 @@
+## Interface: 30300
+## Title: QuestGuru
+## Notes: Quest Log Replacement
+## Author: MrOBrian
+## Version: 1.5
+## SavedVariables: QuestGuru_Quests, QuestGuru_Items, QuestGuru_MoreNPCNames, QuestGuru_MoreAreaNames
+## SavedVariablesPerCharacter: QuestGuru_WatchList, QuestGuru_QuestStart, QuestGuru_Abandon, QuestGuru_Settings
+ChatThrottleLib.lua
+localization.lua
+localization.DE.lua
+localization.FR.lua
+localization.RU.lua
+localization.TW.lua
+QuestGuruComm.lua
+QuestGuruAreas.lua
+QuestGuruNPC.lua
+QuestGuru_Templates.xml
+QuestGuru.xml
+QuestGuruOptions.lua
+QuestGuruAnnounce.lua
+
+## Features: Wide two-pane Quest Log with full completed quest history | Customizable movable objective tracker (QuestGuru_Tracker) with level tags and % progress | One-click Show Map integration from the Quest Log
