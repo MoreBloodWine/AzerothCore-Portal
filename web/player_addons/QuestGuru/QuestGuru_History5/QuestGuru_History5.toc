@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: QuestGuru History 5
+## Notes: Quest History Levels 40-49
+## Author: MrOBrian
+## Version: 1.1
+## Dependencies: QuestGuru_History
+## SavedVariablesPerCharacter: QuestGuru_History5
+## LoadOnDemand: 1
