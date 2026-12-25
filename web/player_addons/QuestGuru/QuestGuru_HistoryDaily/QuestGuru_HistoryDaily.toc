@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: QuestGuru HistoryDaily
+## Notes: Displays Daily quests in a separate tab in QuestGuru
+## Author: MrOBrian
+## Version: 1.0
+## Dependencies: QuestGuru_History
+## SavedVariablesPerCharacter: QuestGuru_HistoryDaily
+QuestGuru_HistoryDaily.xml
