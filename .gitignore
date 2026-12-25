@@ -4,6 +4,5 @@ web/.update_state.json
 .DS_Store
 Thumbs.db
 web/addon/
-web/player_addons/Questie-335/
 web/CHANGELOG.md
 web/player_addons/CartoMapper/
