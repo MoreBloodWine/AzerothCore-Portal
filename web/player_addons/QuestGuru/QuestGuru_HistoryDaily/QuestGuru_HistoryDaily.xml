@@ -1,0 +1,734 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Script file="QuestGuru_HistoryDaily.lua" />
+	<Frame name="QuestGuru_QuestHistoryDailyTitleMenu" inherits="UIDropDownMenuTemplate" id="1">
+		<Scripts>
+			<OnLoad>
+				UIDropDownMenu_Initialize(self, QuestGuru_QuestHistoryDailyTitleMenu_OnLoad, "MENU");
+			</OnLoad>
+		</Scripts>
+	</Frame>
+
+	<Button name="QuestGuru_QuestHistoryDailyTitleButtonTemplate" virtual="true">
+		<Size x="300" y="16"/>
+		<Attributes>
+			<Attribute name="qID" type="text" value="" />
+		</Attributes>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<FontString name="$parentTag" inherits="GameFontNormalSmall" justifyH="RIGHT">
+					<Size x="0" y="16"/>
+					<Anchors>
+						<Anchor point="RIGHT">
+							<Offset x="-2" y="0"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="$parentLevel" inherits="GameFontNormalSmall" justifyH="CENTER">
+					<Size x="32" y="8"/>
+					<Anchors>
+						<Anchor point="LEFT">
+							<Offset x="4" y="0"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnLoad function="QuestGuru_QuestHistoryDailyTitleButton_OnLoad" />
+			<OnEvent function="QuestGuru_QuestHistoryDailyTitleButton_OnEvent" />
+			<OnClick function="QuestGuru_QuestHistoryDailyTitleButton_OnClick" />
+			<OnEnter function="QuestGuru_QuestHistoryDailyTitleButton_OnEnter" />
+			<OnLeave>
+				if (self:GetID() ~= (QuestGuru_currHistoryDaily - FauxScrollFrame_GetOffset(QuestGuru_QuestHistoryDailyListScrollFrame))) then
+					getglobal(self:GetName().."Tag"):SetTextColor(self.r, self.g, self.b);
+					getglobal(self:GetName().."Level"):SetTextColor(self.r, self.g, self.b);
+				end
+				GameTooltip:Hide();
+			</OnLeave>
+		</Scripts>
+		<NormalTexture file="Interface\Buttons\UI-MinusButton-UP">
+			<Size x="16" y="16"/>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset x="3" y="0"/>
+				</Anchor>
+			</Anchors>
+		</NormalTexture>
+		<HighlightTexture name="$parentHighlight" file="Interface\Buttons\UI-PlusButton-Hilight" alphaMode="ADD">
+			<Size x="16" y="16"/>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset x="3" y="0"/>
+				</Anchor>
+			</Anchors>
+		</HighlightTexture>
+		<ButtonText name="$parentNormalText" nonspacewrap="true">
+			<Size x="0" y="10"/>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset x="40" y="0"/>
+				</Anchor>
+			</Anchors> 
+		</ButtonText>
+		<NormalFont style="GameFontNormalLeft" />
+		<HighlightFont style="GameFontHighlightLeft" />
+		<DisabledFont style="GameFontHighlightLeft" />
+	</Button>
+
+	<Frame name="QuestGuru_QuestHistoryDailyFrame" hidden="true" parent="QuestGuru_QuestLogFrame">
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+				<Offset x="19" y="-55" />
+			</Anchor>
+		</Anchors>
+		<Layers>
+			<Layer level="ARTWORK">
+				<FontString name="QuestGuru_QuestHistoryDailySearchText" inherits="GameFontHighlight" text="QG_SEARCH" justifyH="LEFT">
+					<Size x="54" y="14"/>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT" relativeTo="QuestGuru_QuestLogFrame">
+							<Offset x="20" y="24"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Frames>
+			<EditBox name="QuestGuru_QuestHistoryDailySearch" inherits="InputBoxTemplate">
+				<Size x="120" y="20" />
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="QuestGuru_QuestHistoryDailySearchText" relativePoint="RIGHT">
+						<Offset x="4" y="1" />
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnLoad>
+						self:SetAutoFocus(false);
+					</OnLoad>
+					<OnTextChanged function="QuestGuru_UpdateHistoryDaily" />
+					<OnEscapePressed>
+						if (strlen(self:GetText())==0) then
+							self:ClearFocus();
+						else
+							self:SetText("");
+						end
+					</OnEscapePressed>
+				</Scripts>
+			</EditBox>
+			<Frame name="QuestGuru_QuestHistoryDailyHighlightFrame" hidden="true">
+				<Size x="293" y="16"/>
+				<Anchors>
+					<Anchor point="TOPLEFT"/>
+				</Anchors>
+				<Layers>
+					<Layer level="ARTWORK">
+						<Texture name="QuestGuru_QuestHistoryDailySkillHighlight" file="Interface\QuestFrame\UI-QuestLogTitleHighlight" alphaMode="ADD"/>
+					</Layer>
+				</Layers>
+			</Frame>
+					<Button name="QuestGuru_QuestHistoryDailyTitle1" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="1" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+								<Offset x="19" y="-55" />
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle2" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="2" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle1" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle3" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="3" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle2" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle4" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="4" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle3" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle5" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="5" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle4" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle6" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="6" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle5" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle7" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="7" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle6" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle8" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="8" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle7" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle9" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="9" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle8" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle10" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="10" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle9" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle11" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="11" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle10" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle12" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="12" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle11" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle13" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="13" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle12" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle14" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="14" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle13" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle15" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="15" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle14" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle16" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="16" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle15" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle17" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="17" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle16" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle18" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="18" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle17" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle19" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="19" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle18" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle20" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="20" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle19" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle21" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="21" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle20" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle22" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="22" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle21" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle23" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="23" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle22" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle24" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="24" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle23" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle25" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="25" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle24" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle26" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="26" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle25" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryDailyTitle27" inherits="QuestGuru_QuestHistoryDailyTitleButtonTemplate" id="27" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTitle26" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<ScrollFrame name="QuestGuru_QuestHistoryDailyListScrollFrame" inherits="FauxScrollFrameTemplate">
+						<Size x="300" y="412"/>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+								<Offset x="19" y="-53"/>
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnVerticalScroll>
+								FauxScrollFrame_OnVerticalScroll(self, offset, QUESTLOG_QUEST_HEIGHT, QuestGuru_UpdateHistoryDaily);
+							</OnVerticalScroll>
+						</Scripts>
+					</ScrollFrame>
+					<ScrollFrame name="QuestGuru_QuestHistoryDailyDetailScrollFrame" inherits="UIPanelScrollFrameTemplate">
+						<Size x="300" y="411"/>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyListScrollFrame" relativePoint="TOPRIGHT">
+								<Offset x="32" y="0"/>
+							</Anchor>
+						</Anchors>
+						<Layers>
+							<Layer level="BACKGROUND">
+								<Texture file="Interface\Stationery\StationeryTest1">
+									<Size x="300" y="412"/>
+									<Anchors>
+										<Anchor point="TOPLEFT"/>
+									</Anchors>
+								</Texture>
+							</Layer>
+						</Layers>
+						<ScrollChild>
+							<Frame name="QuestGuru_QuestHistoryDailyDetailScrollChildFrame">
+								<Size x="300" y="412"/>
+								<Layers>
+									<Layer level="BACKGROUND">
+										<FontString name="QuestGuru_QuestHistoryDailyQuestTitle" inherits="QuestTitleFont" justifyH="LEFT">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT">
+													<Offset x="5" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjectivesText" inherits="QuestFont" justifyH="LEFT">
+											<Size x="275" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyQuestTitle" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyTimerText" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjectivesText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective1" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyTimerText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective2" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective1" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective3" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective2" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective4" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective3" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective5" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective4" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective6" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective5" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective7" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective6" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective8" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective7" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective9" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective8" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyObjective10" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective9" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyRequiredMoneyText" inherits="QuestFontNormalSmall" text="REQUIRED_MONEY">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailySuggestedGroupNum" inherits="QuestFont">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyDescriptionTitle" inherits="QuestTitleFont" justifyH="LEFT" text="QUEST_DESCRIPTION">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyObjective10" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyQuestDescription" inherits="QuestFont" justifyH="LEFT">
+											<Size x="270" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyDescriptionTitle" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyRewardTitleText" inherits="QuestTitleFont" text="QUEST_REWARDS" justifyH="LEFT">
+											<Size x="300" y="18"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyQuestDescription" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-15"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyItemChooseText" inherits="QuestFont" text="REWARD_CHOICES" hidden="true" justifyH="LEFT">
+											<Size x="295" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyRewardTitleText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyItemReceiveText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailySpellLearnText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyPlayerTitleText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyXPText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDailyRepText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+									</Layer>
+								</Layers>
+								<Frames>
+									<Button name="QuestGuru_QuestHistoryDailyStart" inherits="QuestGuru_QuestLogStartFinishTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyQuestTitle" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="-4" />
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												getglobal(self:GetName().."Label"):SetText(QG_QSTART_NPC);
+											</OnLoad>
+											<OnClick function="QuestGuru_QuestHistoryDailyStart_OnClick" />
+											<OnEnter function="QuestGuru_QuestHistoryDailyStart_OnEnter" />
+										</Scripts>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyFinish" inherits="QuestGuru_QuestLogStartFinishTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyStart" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="0" />
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												getglobal(this:GetName().."Label"):SetText(QG_QFINISH_NPC);
+											</OnLoad>
+											<OnClick function="QuestGuru_QuestHistoryDailyFinish_OnClick" />
+											<OnEnter function="QuestGuru_QuestHistoryDailyFinish_OnEnter" />
+										</Scripts>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem1" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem2" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem3" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem4" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem5" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem6" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem7" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem8" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem9" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyItem10" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem1" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem2" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem3" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem4" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem5" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem6" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem7" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem8" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem9" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryDailyObjectiveItem10" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Frame name="QuestGuru_QuestHistoryDailyMoneyFrame" inherits="MoneyFrameTemplate">
+										<Anchors>
+											<Anchor point="LEFT" relativeTo="QuestGuru_QuestHistoryDailyItemReceiveText" relativePoint="RIGHT">
+												<Offset x="15" y="0"/>
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad function="QuestMoneyFrame_OnLoad" />
+										</Scripts>
+									</Frame>
+									<Frame name="QuestGuru_QuestHistoryDailyHonorFrame" inherits="QuestHonorFrameTemplate"/>
+									<Frame name="QuestGuru_QuestHistoryDailyTalentFrame" inherits="QuestTalentFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyItemReceiveText" relativePoint="BOTTOMLEFT">
+											 	<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame> 
+									<Frame name="QuestGuru_QuestHistoryDailyPlayerTitleFrame" inherits="QuestPlayerTitleFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDailyItemReceiveText" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame>
+									<Frame name="QuestGuru_QuestHistoryDailyRequiredMoneyFrame" inherits="MoneyFrameTemplate">
+										<Anchors>
+											<Anchor point="LEFT" relativeTo="QuestGuru_QuestHistoryDailyRequiredMoneyText" relativePoint="RIGHT">
+												<Offset x="10" y="0"/>
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "STATIC");
+											</OnLoad>
+										</Scripts>
+									</Frame>
+									<Frame name="QuestHistoryDailyItemHighlight" hidden="true">
+										<Size x="256" y="64"/>
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+										<Layers>
+											<Layer level="BACKGROUND">
+												<Texture file="Interface\QuestFrame\UI-QuestItemHighlight" alphaMode="ADD">
+													<Size x="256" y="64"/>
+													<Anchors>
+														<Anchor point="TOPLEFT"/>
+													</Anchors>
+												</Texture>
+											</Layer>
+										</Layers>
+										<Scripts>
+											<OnLoad>
+												self:SetFrameLevel(self:GetFrameLevel() + 1);
+											</OnLoad>
+										</Scripts>
+									</Frame>
+									<Frame name="QuestGuru_QuestHistoryDailySpacerFrame">
+										<Size x="5" y="25"/>
+										<Anchors>
+											<Anchor point="TOP">
+												<Offset x="0" y="0"/>
+											</Anchor>
+										</Anchors>
+									</Frame>
+								</Frames>
+							</Frame>
+						</ScrollChild>
+					</ScrollFrame>
+				</Frames>
+				<Scripts>
+					<OnLoad function="QuestGuru_HistoryDaily_OnLoad" />
+					<OnEvent function="QuestGuru_HistoryDaily_OnEvent" />
+				</Scripts>
+			</Frame>
+</Ui>
