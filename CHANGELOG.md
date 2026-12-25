@@ -5,7 +5,7 @@ All notable changes to **AzerothCore Portal** will be documented in this file.
 ## [v1.0.1] - 2026-12-24
 * **SoloCraft & AOE Loot Modules:** Added `mod-solocraft` (proportional dungeon & raid stat scaling based on missing party/raid slots alongside AI Playerbots) and `mod-aoe-loot` (multi-corpse area looting) to the realm module stack and `auto_maintain.sh` update pipeline.
 * **GMQuickPad In-Game Staff Console (`addon/GMQuickPad/`):** Added server-verified (`gmlevel >= 1`) floating GM console and minimap button with target-aware utilities, Playerbot controls, moderation suite, and in-portal overview/download modal.
-* **Login-Page Player QoL Addons (`web/player_addons/`):** Added zero-config `.toc` auto-discovery, recursive `.zip` packaging with automatic `PLAYER_LOGIN` chat confirmation injection, weekly `Questie-335` auto-updates, and starter addons (`ChatHover`, `AutoCompare`, `FastLoot`, `FlightTimer`, `VendorHelper`, and `Questie-335`).
+* **Login-Page Player QoL Addons (`web/player_addons/`):** Added zero-config `.toc` auto-discovery, recursive `.zip` packaging with automatic `PLAYER_LOGIN` chat confirmation injection, and starter addons (`ChatHover`, `AutoCompare`, `FastLoot`, `FlightTimer`, `VendorHelper`).
 
 ## [v1.0.0] - 2026-12-14
 * **Initial Release:** Self-hosted WotLK (3.3.5a) realm control, moderation, and 15-second live telemetry portal built for zero-dependency Docker deployments.
