@@ -59,8 +59,6 @@ Right on the portal login screen, players can browse and download lightweight **
   * **`QuestGuru`:** Replaces the default Quest Log with a wide two-pane reader, completed quest history, and a customizable movable objective tracker (`QuestGuru_Tracker`).
   * **`MovableFrames`:** Unlocks the in-game Calendar and standard Blizzard UI windows so they can be dragged freely and persist across sessions.
   * **`VendorHelper`:** Automatically sells gray-quality trash items and repairs equipped gear at repair-capable merchants.
-* **Auto-Provisioned & Weekly-Updated Upstream Addons (`.gitignore` + `auto_maintain.sh update`):**
-  * **`CartoMapper` ([`Zendevve/CartoMapper`](https://github.com/Zendevve/CartoMapper)):** Unified map enhancement adding fog-of-war clear/tinting, coordinates, group markers, and points of interest.
 * **Adding Future Player Addons (`.toc` Blueprint):** Drop any single-folder addon into `web/player_addons/<AddonName>/`—or drop a multi-folder suite inside a wrapper folder `web/player_addons/<MainAddonName>/`—and the portal automatically publishes it, rewrites outdated `.toc` versions to `## Interface: 30300` on the fly, and injects a `PLAYER_ENTERING_WORLD` login chat confirmation with zero PHP edits.
 
 | Login-Page Addon Selector | Addon Details & Download Modal |
