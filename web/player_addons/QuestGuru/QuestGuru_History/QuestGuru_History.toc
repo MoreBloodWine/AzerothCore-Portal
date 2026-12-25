@@ -1,0 +1,11 @@
+## Interface: 30300
+## Title: QuestGuru History
+## Notes: Quest History addon for QuestGuru
+## Author: MrOBrian
+## Version: 2.1
+## Dependencies: QuestGuru
+## SavedVariablesPerCharacter: QGH_History, QGH_FullHistory
+QGC_Horde.lua
+QGC_Alliance.lua
+QGC_Both.lua
+QuestGuru_History.xml
