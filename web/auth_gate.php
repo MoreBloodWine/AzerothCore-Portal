@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon
         foreach ($zit as $zf) {
             if ($zf->isFile() && strtolower($zf->getExtension()) === 'lua' && strpos($zf->getPathname(), '/Libs/') === false) {
                 $luaTxt = (string)file_get_contents($zf->getPathname());
-                if (preg_match('/PLAYER_LOGIN.*\[' . $tQ . '\]|\[' . $tQ . '\].*PLAYER_LOGIN/s', $luaTxt)) {
+                if (preg_match('/PLAYER_ENTERING_WORLD.*\[' . $tQ . '\]|\[' . $tQ . '\].*PLAYER_ENTERING_WORLD/s', $luaTxt)) {
                     $hasLoginTag = true; break;
                 }
             }
@@ -75,11 +75,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon
             if (!$zf->isFile()) continue;
             $relFn = ltrim(str_replace($addons[$slug]['dir'], '', $zf->getPathname()), '/');
             $rawF = (string)file_get_contents($zf->getPathname());
-            if (!$hasLoginTag && !$injectedTag && strtolower($zf->getExtension()) === 'lua') {
+            if (strtolower($zf->getExtension()) === 'toc') { $rawF = preg_replace('/^##\s*Interface:\s*\d+/mi', '## Interface: 30300', $rawF); }
+            $mainLua = !empty($addons[$slug]['bundle']) ? ($slug . '/' . $slug . '.lua') : ($slug . '.lua'); $hasMainLua = is_file($addons[$slug]['dir'] . '/' . $mainLua); if (!$hasLoginTag && !$injectedTag && strtolower($zf->getExtension()) === 'lua' && (!$hasMainLua || strcasecmp($relFn, $mainLua) === 0)) {
                 $tEsc = addslashes($addons[$slug]['title']);
                 $vEsc = addslashes($addons[$slug]['version']);
                 $nEsc = addslashes($addons[$slug]['notes']);
-                $rawF .= "\nlocal _lg=CreateFrame(\"Frame\");_lg:RegisterEvent(\"PLAYER_LOGIN\");_lg:SetScript(\"OnEvent\",function() DEFAULT_CHAT_FRAME:AddMessage(\"|cff38bdf8[{$tEsc}]|r Loaded v{$vEsc} — {$nEsc}\") end)\n";
+                $rawF .= "\nlocal _lg=CreateFrame(\"Frame\");_lg:RegisterEvent(\"PLAYER_ENTERING_WORLD\");_lg:SetScript(\"OnEvent\",function() DEFAULT_CHAT_FRAME:AddMessage(\"|cff38bdf8[{$tEsc}]|r Loaded v{$vEsc} — {$nEsc}\") end)\n";
                 $injectedTag = true;
             }
             $zipKey = !empty($addons[$slug]['bundle']) ? $relFn : ($slug . '/' . $relFn);
