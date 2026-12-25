@@ -53,7 +53,7 @@ Right on the portal login screen (still GM only), players can browse and downloa
 * **Bundled Player QoL Addons (`web/player_addons/` — Included in Repo):**
   * **`AutoCompare`:** Automatic equipped-gear stat comparison tooltips on hover without holding `Shift`.
   * **`ChatHover`:** Instant cursor-anchored tooltips on hover over chat item, quest, spell, enchant, talent, achievement, and glyph links.
-  * **`FastLoot`:** Zero-delay automatic looting when opening corpses, chests, and containers.
+  * **`FastLoot`:** Zero-delay automatic looting when opening corpses, chests, and containers—paired with server-side **`mod-aoe-loot`**, looting one corpse automatically collects everything from nearby corpses in a single click.
   * **`FlightTimer`:** Zero-config flight path countdown bar that automatically tracks and learns taxi route durations.
   * **`MovableFrames`:** Unlocks the in-game Calendar and standard Blizzard UI windows so they can be dragged freely and persist across sessions.
   * **`VendorHelper`:** Automatically sells gray-quality trash items and repairs equipped gear at repair-capable merchants.
