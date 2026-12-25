@@ -226,7 +226,7 @@ if ($portalVer === '' && preg_match("/define\(\s*'APP_VERSION'\s*,\s*'([^']+)'\s
     <div style="background:#101319;border:1px solid #2a2f3d;border-radius:6px;padding:9px 11px;font-size:.77rem;color:#94a3b8;line-height:1.5;">
       <div><strong style="color:#e2e8f0;">1. Extract:</strong> Unzip and move <code id="qolFolder" style="color:#38bdf8;"></code> into <code>World of Warcraft/Interface/AddOns/</code>.</div>
       <div><strong style="color:#e2e8f0;">2. Enable:</strong> Restart WoW (or <code>/reload</code>) and confirm <span id="qolTocName" style="color:#e2e8f0;"></span> is checked in <em>AddOns</em> on character select.</div>
-      <div style="margin-top:4px;color:#64748b;"><strong>Package Contents:</strong> <span id="qolFiles"></span></div>
+      <div style="margin-top:6px;color:#64748b;max-height:96px;overflow-y:auto;padding-right:4px;word-break:break-word;"><strong>Package Contents:</strong> <span id="qolFiles"></span></div>
     </div>
     <div id="qolInstStatus" style="display:none;margin-top:8px;font-size:.77rem;color:#38bdf8;"></div>
     <div class="m-acts">
