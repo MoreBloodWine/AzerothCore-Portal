@@ -47,9 +47,9 @@ function scanPlayerAddons(string $wowVer = '3.3.5a', int $gameBuild = 12340): ar
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon'])) {
     @ini_set('memory_limit', '512M');
-    $addons = scanPlayerAddons(); $slug = trim((string)($_POST['addon_id'] ?? ''));
-    if (isset($addons[$slug])) {
-        $files = [];
+    $addons = scanPlayerAddons(); $reqIds = []; if (!empty($_POST['addon_ids'])) { $dec = is_array($_POST['addon_ids']) ? $_POST['addon_ids'] : json_decode((string)$_POST['addon_ids'], true); if (is_array($dec)) foreach ($dec as $x) { $x = trim((string)$x); if (isset($addons[$x])) $reqIds[] = $x; } } else { $s1 = trim((string)($_POST['addon_id'] ?? '')); if (isset($addons[$s1])) $reqIds[] = $s1; } $reqIds = array_values(array_unique($reqIds));
+    if (!empty($reqIds)) {
+        $files = []; foreach ($reqIds as $slug) {
         $zit = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($addons[$slug]['dir'], FilesystemIterator::SKIP_DOTS));
         $hasLoginTag = false;
         $tQ = preg_quote($addons[$slug]['title'], '/');
@@ -76,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon
             }
             $files[$slug . '/' . $relFn] = $rawF;
         }
+        }
         if (!empty($files)) {
             $zip = ''; $cd = ''; $off = 0; $cnt = 0;
             foreach ($files as $name => $data) {
@@ -87,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon
             $eocd = "\x50\x4b\x05\x06\x00\x00\x00\x00" . pack('vvVVv', $cnt, $cnt, strlen($cd), $off, 0);
             while (ob_get_level()) ob_end_clean();
             header('Content-Type: application/zip');
-            header('Content-Disposition: attachment; filename="' . $slug . '.zip"');
+            header('Content-Disposition: attachment; filename="' . (count($reqIds) === 1 ? ($reqIds[0] . '.zip') : 'AzerothCore-QoL-Addons.zip') . '"');
             header('Content-Length: ' . (strlen($zip) + strlen($cd) + strlen($eocd)));
             echo $zip . $cd . $eocd; exit;
         }
@@ -202,15 +203,40 @@ if ($portalVer === '' && preg_match("/define\(\s*'APP_VERSION'\s*,\s*'([^']+)'\s
 <?php $pAddons = scanPlayerAddons($wowVer, $gameBuild); if (!empty($pAddons)): ?>
 <div class="qol-wrap" id="qolWrap">
   <div class="qol-lbl"><span>Player QoL Addons (WoW <?= htmlspecialchars($wowVer) ?>)</span><span style="color:#38bdf8;"><?= number_format(count($pAddons)) ?> available</span></div>
-  <button type="button" class="qol-btn" onclick="document.getElementById('qolMenu').classList.toggle('open')">
-    <span>Select a QoL Addon to inspect &amp; download...</span><span style="color:#94a3b8;">&#9662;</span>
+  <button type="button" class="qol-btn" onclick="openQolCatalog()">
+    <span>Browse &amp; Download QoL Addons...</span><span style="color:#38bdf8;font-weight:700;">&#9776;</span>
   </button>
-  <div class="qol-menu" id="qolMenu">
-    <?php foreach ($pAddons as $pa): ?>
-      <div class="qol-item" onclick="openQolModal('<?= htmlspecialchars($pa['id'], ENT_QUOTES) ?>')">
-        <span><?= htmlspecialchars($pa['title']) ?></span><span style="font-size:.73rem;color:#94a3b8;">v<?= htmlspecialchars($pa['version']) ?></span>
+</div>
+<div id="qolCatalogModal" class="m-bg" onclick="if(event.target===this)closeQolCatalog()">
+  <div class="m-box" style="width:540px;max-width:94vw;">
+    <button type="button" class="m-x" onclick="closeQolCatalog()" title="Close">&times;</button>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-right:24px;">
+      <h3 style="margin:0;color:#38bdf8;font-size:1.06rem;">Browse &amp; Download QoL Addons</h3>
+      <span id="qolSelBadge" style="background:rgba(56,189,248,.15);color:#38bdf8;font-size:.73rem;font-weight:700;padding:2px 8px;border-radius:999px;">0 selected</span>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <input type="text" id="qolSearch" placeholder="Search addons by name or feature..." oninput="qolPage=1;renderQolCatalog()" style="margin:0;flex:1;padding:7px 10px;font-size:.8rem;">
+      <button type="button" class="btn-sec" style="padding:6px 10px;font-size:.76rem;white-space:nowrap;" onclick="toggleAllQol(true)">Select All</button>
+      <button type="button" class="btn-sec" style="padding:6px 10px;font-size:.76rem;white-space:nowrap;" onclick="toggleAllQol(false)">Clear</button>
+    </div>
+    <div id="qolCatList" style="display:flex;flex-direction:column;gap:6px;min-height:245px;"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid #262b38;font-size:.76rem;color:#94a3b8;">
+      <span id="qolPageInfo">Page 1 of 1</span>
+      <div style="display:flex;gap:6px;">
+        <button type="button" id="qolPrevBtn" class="btn-sec" style="padding:4px 10px;font-size:.75rem;" onclick="if(qolPage>1){qolPage--;renderQolCatalog();}">Prev</button>
+        <button type="button" id="qolNextBtn" class="btn-sec" style="padding:4px 10px;font-size:.75rem;" onclick="qolPage++;renderQolCatalog()">Next</button>
       </div>
-    <?php endforeach; ?>
+    </div>
+    <div id="qolBatchStatus" style="display:none;margin-top:8px;font-size:.77rem;color:#38bdf8;"></div>
+    <div class="m-acts" style="margin-top:12px;">
+      <button type="button" class="btn-sec" onclick="closeQolCatalog()">Close</button>
+      <button type="button" id="qolBatchInstBtn" class="btn-dl" style="display:none;white-space:nowrap;" onclick="installQolBatch()">Direct Install Selected</button>
+      <form method="post" action="/" id="qolBatchForm" style="margin:0;" onsubmit="return submitQolBatch()">
+        <input type="hidden" name="download_player_addon" value="1">
+        <input type="hidden" name="addon_ids" id="qolBatchIds" value="[]">
+        <button type="submit" id="qolBatchDlBtn" class="btn-dl" disabled>Download Selected (.zip)</button>
+      </form>
+    </div>
   </div>
 </div>
 <div id="qolModal" class="m-bg" onclick="if(event.target===this)closeQolModal()">
@@ -242,7 +268,15 @@ if ($portalVer === '' && preg_match("/define\(\s*'APP_VERSION'\s*,\s*'([^']+)'\s
 </div>
 <script>
 const QOL_DATA = <?= json_encode(array_values($pAddons), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
-document.addEventListener('click', e => { const w = document.getElementById('qolWrap'); if (w && !w.contains(e.target)) document.getElementById('qolMenu').classList.remove('open'); });
+const qolSelected=new Set();let qolPage=1;const QOL_PER_PAGE=5;
+function openQolCatalog(){document.getElementById('qolBatchStatus').style.display='none';document.getElementById('qolBatchInstBtn').style.display=window.showDirectoryPicker?'inline-block':'none';renderQolCatalog();document.getElementById('qolCatalogModal').classList.add('open');}
+function closeQolCatalog(){document.getElementById('qolCatalogModal').classList.remove('open');}
+function toggleQolCheck(id,c){if(c)qolSelected.add(id);else qolSelected.delete(id);updateQolBatchBar();}
+function toggleAllQol(st){const q=(document.getElementById('qolSearch').value||'').trim().toLowerCase();QOL_DATA.forEach(a=>{if(!q||a.title.toLowerCase().includes(q)||a.notes.toLowerCase().includes(q)||a.id.toLowerCase().includes(q)){if(st)qolSelected.add(a.id);else qolSelected.delete(a.id);}});renderQolCatalog();}
+function updateQolBatchBar(){const n=qolSelected.size;document.getElementById('qolSelBadge').textContent=n+' selected';const d=document.getElementById('qolBatchDlBtn'),i=document.getElementById('qolBatchInstBtn');d.disabled=n===0;i.disabled=n===0;d.textContent=n>1?`Download Selected (${n} .zip)`:'Download Selected (.zip)';i.textContent=n>1?`Direct Install (${n})`:'Direct Install Selected';}
+function renderQolCatalog(){const q=(document.getElementById('qolSearch').value||'').trim().toLowerCase();const f=QOL_DATA.filter(a=>!q||a.title.toLowerCase().includes(q)||a.notes.toLowerCase().includes(q)||a.id.toLowerCase().includes(q));const tp=Math.max(1,Math.ceil(f.length/QOL_PER_PAGE));if(qolPage>tp)qolPage=tp;const st=(qolPage-1)*QOL_PER_PAGE,sl=f.slice(st,st+QOL_PER_PAGE),box=document.getElementById('qolCatList');box.innerHTML='';if(!sl.length){box.innerHTML='<div style="text-align:center;color:#64748b;padding:36px 12px;font-size:.82rem;">No matching addons found.</div>';}else{sl.forEach(a=>{const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:10px;background:#101319;border:1px solid #262b38;border-radius:6px;padding:8px 10px;';const chk=document.createElement('input');chk.type='checkbox';chk.checked=qolSelected.has(a.id);chk.style.cssText='width:16px;height:16px;margin:0;cursor:pointer;accent-color:#38bdf8;flex-shrink:0;';chk.onchange=()=>toggleQolCheck(a.id,chk.checked);const inf=document.createElement('div');inf.style.cssText='flex:1;min-width:0;cursor:pointer;';inf.onclick=()=>{chk.checked=!chk.checked;toggleQolCheck(a.id,chk.checked);};const top=document.createElement('div');top.style.cssText='display:flex;align-items:center;gap:6px;';const nm=document.createElement('strong');nm.style.cssText='color:#e2e8f0;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';nm.textContent=a.title;const vr=document.createElement('span');vr.style.cssText='font-size:.7rem;color:#38bdf8;background:rgba(56,189,248,.12);padding:1px 6px;border-radius:4px;flex-shrink:0;';vr.textContent='v'+a.version;top.appendChild(nm);top.appendChild(vr);const dsc=document.createElement('div');dsc.style.cssText='font-size:.75rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;';dsc.textContent=a.notes;inf.appendChild(top);inf.appendChild(dsc);const btn=document.createElement('button');btn.type='button';btn.className='btn-sec';btn.style.cssText='padding:4px 9px;font-size:.74rem;flex-shrink:0;';btn.textContent='Info';btn.onclick=()=>openQolModal(a.id);r.appendChild(chk);r.appendChild(inf);r.appendChild(btn);box.appendChild(r);});}document.getElementById('qolPageInfo').textContent=`Page ${qolPage} of ${tp} (${f.length} addon${f.length===1?'':'s'})`;document.getElementById('qolPrevBtn').disabled=qolPage<=1;document.getElementById('qolNextBtn').disabled=qolPage>=tp;updateQolBatchBar();}
+function submitQolBatch(){if(!qolSelected.size)return false;document.getElementById('qolBatchIds').value=JSON.stringify(Array.from(qolSelected));return true;}
+async function installQolBatch(){const ids=Array.from(qolSelected);if(!ids.length)return;const st=document.getElementById('qolBatchStatus');if(!window.showDirectoryPicker){st.style.display='block';st.style.color='#fbbf24';st.textContent='Direct folder install requires Chrome or Edge.';return;}try{const rootDir=await window.showDirectoryPicker({mode:'readwrite'});st.style.display='block';st.style.color='#38bdf8';st.textContent='Downloading & unpacking '+ids.length+' addon(s)...';const fd=new FormData();fd.append('download_player_addon','1');fd.append('addon_ids',JSON.stringify(ids));const resp=await fetch('/',{method:'POST',body:fd});const buf=new Uint8Array(await resp.arrayBuffer()),dv=new DataView(buf.buffer);let eocd=-1;for(let i=buf.length-22;i>=0;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}if(eocd<0)throw new Error('Invalid zip stream');const total=dv.getUint16(eocd+10,true);let ptr=dv.getUint32(eocd+16,true);const dec=new TextDecoder();for(let n=0;n<total;n++){if(dv.getUint32(ptr,true)!==0x02014b50)break;const cs=dv.getUint32(ptr+20,true),nl=dv.getUint16(ptr+28,true),el=dv.getUint16(ptr+30,true),cl=dv.getUint16(ptr+32,true),lo=dv.getUint32(ptr+42,true),rp=dec.decode(buf.subarray(ptr+46,ptr+46+nl));ptr+=46+nl+el+cl;if(rp.endsWith('/'))continue;const lnl=dv.getUint16(lo+26,true),lel=dv.getUint16(lo+28,true),ds=lo+30+lnl+lel,fb=buf.subarray(ds,ds+cs),pts=rp.split('/');let cur=rootDir;for(let k=0;k<pts.length-1;k++)cur=await cur.getDirectoryHandle(pts[k],{create:true});const fh=await cur.getFileHandle(pts[pts.length-1],{create:true}),wr=await fh.createWritable();await wr.write(fb);await wr.close();}st.style.color='#4ade80';st.textContent='Installed '+ids.length+' addon(s) into '+rootDir.name+'!';}catch(err){if(err&&err.name==='AbortError')return;st.style.display='block';st.style.color='#f87171';st.textContent='Install failed: '+(err.message||err);}}
 
 async function installQolDirect() {
   const id = document.getElementById('qolInput').value;
@@ -307,7 +341,6 @@ async function installQolDirect() {
 }
 
 function openQolModal(id) {
-  document.getElementById('qolMenu').classList.remove('open');
   const a = QOL_DATA.find(x => x.id === id);
   if (!a) return;
   document.getElementById('qolTitle').textContent = a.title;
