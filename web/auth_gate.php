@@ -36,7 +36,12 @@ function scanPlayerAddons(string $wowVer = '3.3.5a', int $gameBuild = 12340): ar
         $toc = $full . '/' . $dir . '.toc';
         if (!is_file($toc)) {
             $subToc = $full . '/' . $dir . '/' . $dir . '.toc';
-            if (!is_file($subToc)) continue;
+            if (!is_file($subToc)) {
+                $cands = glob($full . '/*/*.toc') ?: [];
+                usort($cands, fn($a,$b) => (preg_match('/(_|-)(Core|Advanced)\.toc$/i',$b)?1:0) <=> (preg_match('/(_|-)(Core|Advanced)\.toc$/i',$a)?1:0) ?: strlen(basename($a)) <=> strlen(basename($b)));
+                $subToc = $cands[0] ?? '';
+                if ($subToc === '' || !is_file($subToc)) continue;
+            }
             $toc = $subToc;
             $isBundle = true;
         }
