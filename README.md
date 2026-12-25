@@ -50,7 +50,17 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 ### Public Login-Page `Player QoL Addons` Distribution (`WoW 3.3.5a`)
 Right on the portal login screen (still GM only), players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
 * **Zero-Config Auto-Discovery (`web/player_addons/`):** Automatically scans `web/player_addons/<AddonName>/` for `.toc` metadata (`## Title:`, `## Notes:`, `## Version:`), displays a dynamic dropdown (auto-scrolling at `10+` addons), opens a feature & install overview modal on selection, and packages `<AddonName>.zip` on the fly.
-* **Included Starter Addons:** Ships with `ChatHover` (mouseover tooltips for chat `item`, `quest`, `spell`, `enchant`, `talent`, `achievement`, and `glyph` links), `AutoCompare` (automatic equipped-gear stat comparison tooltips without holding `Shift`), `FastLoot` (instant zero-delay auto-loot), `FlightTimer` (zero-config self-learning taxi flight countdown bar), `VendorHelper` (automatic gray-trash selling and gear repair), plus optional auto-updated `Questie-335` (full map/minimap quest pins & objective tracker).
+* **Bundled Player QoL Addons (`web/player_addons/` — Included in Repo):**
+  * **`AutoCompare`:** Automatic equipped-gear stat comparison tooltips on hover without holding `Shift`.
+  * **`ChatHover`:** Instant cursor-anchored tooltips on hover over chat item, quest, spell, enchant, talent, achievement, and glyph links.
+  * **`FastLoot`:** Zero-delay automatic looting when opening corpses, chests, and containers.
+  * **`FlightTimer`:** Zero-config flight path countdown bar that automatically tracks and learns taxi route durations.
+  * **`MovableFrames`:** Unlocks the in-game Calendar and standard Blizzard UI windows so they can be dragged freely and persist across sessions.
+  * **`VendorHelper`:** Automatically sells gray-quality trash items and repairs equipped gear at repair-capable merchants.
+* **Auto-Provisioned & Weekly-Updated Upstream Addons (`.gitignore` + `auto_maintain.sh update`):**
+  * **`CartoMapper` (`Zendevve/CartoMapper`):** Unified map enhancement adding fog-of-war clear/tinting, coordinates, group markers, and points of interest.
+  * **`Questie-335` (`Logon84/Questie-3.3.5a`):** Full world map/minimap quest giver pins, objective tracking, and quest progress tooltips.
+  * *(Alongside **`GMQuickPad`** in `addon/GMQuickPad/`, all **9** addons are ready out of the box—the 7 custom addons ship directly inside this repo, while `CartoMapper` and `Questie-335` are excluded from Git tracking and automatically downloaded/updated by `./auto_maintain.sh update`.)*
 * **Adding Future Player Addons (`.toc` Blueprint):** Drop any folder into `web/player_addons/<AddonName>/` with standard `.toc` metadata (`## Title:`, `## Version:`, `## Author:`, `## Notes:`, and pipe-separated `## Features: Item 1 | Item 2`) to publish it automatically with zero PHP edits.
 
 | Login-Page Addon Selector | Addon Details & Download Modal |
@@ -178,7 +188,7 @@ Run every 3 hours for backups and watchdog recovery, plus an optional weekly/sch
 * **Rolling Compressed Backups:** Dumps and gzips `acore_auth`, `acore_characters`, and `acore_playerbots` into `./backups/`, retains the newest **750** snapshots (~94 days at 3-hour intervals), and writes `.backup_meta.json` for live portal telemetry.
 * **24-Hour Rolling Log Pruning:** Trims entries older than 24 hours from `Server.log`, `Playerbots.log`, `Errors.log`, and `Auth.log` using copy-truncate (`cat tmp > log`) so open container file descriptors stay intact.
 * **Container & Bot Watchdog:** Restarts `ac-worldserver` automatically if the container stops or if active Playerbots drop to `0` after 40 minutes of uptime.
-* **Hands-Off Core, Module & RBAC Automation (`./auto_maintain.sh` & `./auto_maintain.sh update`):** Continuously enforces the universal 20-second logout timer across all accounts (including GMs) via RBAC and fetches upstream commits across `azerothcore-wotlk`, `mod-playerbots`, `mod-transmog`, `mod-1v1-arena`, and `mod-challenge-modes`—rebuilding containers via `docker compose up -d --build` **only** when new commits exist so the stack stays completely hands-off unless server-side GM intervention is required.
+* **Hands-Off Core, Module & RBAC Automation (`./auto_maintain.sh` & `./auto_maintain.sh update`):** Continuously enforces the universal 20-second logout timer across all accounts (including GMs) via RBAC and fetches upstream commits across `azerothcore-wotlk`, `mod-playerbots`, `mod-transmog`, `mod-1v1-arena`, `mod-challenge-modes`, plus upstream `Questie-335` and `CartoMapper` player QoL addons—rebuilding containers via `docker compose up -d --build` **only** when new commits exist so the stack stays completely hands-off unless server-side GM intervention is required.
 
 ---
 
