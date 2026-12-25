@@ -1,0 +1,9 @@
+## Interface: 40000
+## Title: BasicExperienceBar
+## Version: 1.08
+## Author: ArtureLeCoiffeur, arturelecoiffeur@elitemail.org
+## Notes: Moveable experience bar replacement.
+## SavedVariables: BEBGlobal
+## SavedVariablesPerCharacter: BEBCharSettings
+## OptionalDeps: ImprovedErrorFrame, Titan
+BEB.xml
