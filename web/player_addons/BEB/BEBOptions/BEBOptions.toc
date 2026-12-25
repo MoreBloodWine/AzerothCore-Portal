@@ -1,0 +1,13 @@
+## Interface: 40000
+## Version: 1.08
+## Title: BasicExperienceBarOptions
+## Author: ArtureLeCoiffeur, arturelecoiffeur@elitemail.org
+## Notes: Options menu for BEB.
+## SavedVariables:
+## RequiredDeps: BEB
+## OptionalDeps:
+## LoadOnDemand: 1
+..\..\FrameXML\Fonts.xml
+..\..\FrameXML\UIPanelTemplates.xml
+BEBOptionsTemplates.xml
+BEBOptions.xml
