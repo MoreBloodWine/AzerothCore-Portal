@@ -1,0 +1,1169 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Script file="QuestGuru_History.lua" />
+	<Frame name="QuestGuru_QuestHistoryTitleMenu" inherits="UIDropDownMenuTemplate" id="1">
+		<Scripts>
+			<OnLoad>
+				UIDropDownMenu_Initialize(self, QuestGuru_QuestHistoryTitleMenu_OnLoad, "MENU");
+			</OnLoad>
+		</Scripts>
+	</Frame>
+	<Button name="QuestGuru_QuestHistoryListTitleButtonTemplate" virtual="true">
+		<Size x="546" y="16"/>
+		<Attributes>
+			<Attribute name="qID" type="text" value="" />
+		</Attributes>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<FontString name="$parentTag" inherits="GameFontNormalSmall" justifyH="CENTER">
+					<Size x="60" y="8"/>
+					<Anchors>
+						<Anchor point="LEFT">
+							<Offset x="330" y="0"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="$parentLevel" inherits="GameFontNormalSmall" justifyH="CENTER">
+					<Size x="32" y="8"/>
+					<Anchors>
+						<Anchor point="LEFT">
+							<Offset x="2" y="0"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="$parentStart" inherits="GameFontNormal" justifyH="LEFT">
+					<Size x="152" y="12"/>
+					<Anchors>
+						<Anchor point="LEFT" relativePoint="RIGHT" relativeTo="$parentTag">
+							<Offset x="4" y="0"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnEnter function="QuestGuru_HistoryListTitleButton_OnEnter" />
+			<OnClick function="QuestGuru_HistoryListTitleButton_OnClick" />
+			<OnLeave>
+				if (self:GetID() ~= (QuestGuru_currHistoryList - FauxScrollFrame_GetOffset(QuestGuru_HistoryListListScrollFrame))) then
+					getglobal(self:GetName().."Tag"):SetTextColor(self.r, self.g, self.b);
+					getglobal(self:GetName().."Level"):SetTextColor(self.r, self.g, self.b);
+					getglobal(self:GetName().."Start"):SetTextColor(self.r, self.g, self.b);
+				end
+				GameTooltip:Hide();
+			</OnLeave>
+		</Scripts>
+		<NormalTexture file="Interface\Buttons\UI-MinusButton-UP">
+			<Size x="16" y="16"/>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset x="3" y="0"/>
+				</Anchor>
+			</Anchors>
+		</NormalTexture>
+		<HighlightTexture name="$parentHighlight" file="Interface\Buttons\UI-PlusButton-Hilight" alphaMode="ADD">
+			<Size x="16" y="16"/>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset x="3" y="0"/>
+				</Anchor>
+			</Anchors>
+		</HighlightTexture>
+		<ButtonText name="$parentNormalText" nonspacewrap="true">
+			<Size x="288" y="10"/>
+			<Anchors>
+				<Anchor point="LEFT">
+					<Offset x="38" y="0"/>
+				</Anchor>
+			</Anchors> 
+		</ButtonText>
+		<NormalFont style="GameFontNormalLeft" />
+		<HighlightFont style="GameFontHighlightLeft" />
+		<DisabledFont style="GameFontHighlightLeft" />
+	</Button>
+
+			<Frame name="QuestGuru_TabPage2" hidden="true" parent="QuestGuru_QuestLogFrame">
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+						<Offset x="19" y="-55" />
+					</Anchor>
+				</Anchors>
+				<Layers>
+					<Layer level="ARTWORK">
+						<FontString name="QuestGuru_QuestHistorySearchText" inherits="GameFontHighlight" text="QG_SEARCH" justifyH="LEFT">
+							<Size x="54" y="14"/>
+							<Anchors>
+								<Anchor point="BOTTOMLEFT" relativeTo="QuestGuru_QuestLogFrame">
+									<Offset x="20" y="24"/>
+								</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+				<Frames>
+					<EditBox name="QuestGuru_QuestHistorySearch" inherits="InputBoxTemplate">
+						<Size x="120" y="20" />
+						<Anchors>
+							<Anchor point="LEFT" relativeTo="QuestGuru_QuestHistorySearchText" relativePoint="RIGHT">
+								<Offset x="4" y="1" />
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnLoad>
+								self:SetAutoFocus(false);
+							</OnLoad>
+							<OnTextChanged function="QuestGuru_UpdateHistory" />
+							<OnEscapePressed>
+								if (strlen(self:GetText())==0) then
+									self:ClearFocus();
+								else
+									self:SetText("");
+								end
+							</OnEscapePressed>
+						</Scripts>
+					</EditBox>
+					<Button name="QuestGuru_HistoryListFrameShowButton" inherits="UIPanelButtonTemplate" text="QG_SHOWHISTORYLIST">
+						<Size x="120" y="22"/>
+						<Anchors>
+							<Anchor point="LEFT" relativeTo="QuestGuru_QuestHistorySearch" relativePoint="RIGHT">
+								<Offset x="20" y="0"/>
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnClick>
+								QuestGuru_HistoryListFrame:Show();
+							</OnClick>
+						</Scripts>
+					</Button>					
+					<Frame name="QuestGuru_QuestHistoryHighlightFrame" hidden="true">
+						<Size x="293" y="16"/>
+						<Anchors>
+							<Anchor point="TOPLEFT"/>
+						</Anchors>
+						<Layers>
+							<Layer level="ARTWORK">
+								<Texture name="QuestGuru_QuestHistorySkillHighlight" file="Interface\QuestFrame\UI-QuestLogTitleHighlight" alphaMode="ADD"/>
+							</Layer>
+						</Layers>
+					</Frame>
+					<Button name="QuestGuru_QuestHistoryTitle1" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="1" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_TabPage1">
+								<Offset x="0" y="0"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle2" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="2" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle1" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle3" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="3" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle2" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle4" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="4" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle3" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle5" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="5" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle4" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle6" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="6" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle5" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle7" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="7" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle6" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle8" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="8" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle7" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle9" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="9" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle8" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle10" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="10" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle9" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle11" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="11" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle10" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle12" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="12" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle11" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle13" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="13" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle12" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle14" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="14" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle13" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle15" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="15" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle14" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle16" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="16" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle15" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle17" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="17" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle16" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle18" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="18" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle17" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle19" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="19" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle18" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle20" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="20" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle19" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle21" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="21" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle20" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle22" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="22" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle21" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle23" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="23" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle22" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle24" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="24" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle23" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle25" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="25" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle24" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle26" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="26" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle25" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_QuestHistoryTitle27" inherits="QuestGuru_QuestHistoryTitleButtonTemplate" id="27" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTitle26" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<ScrollFrame name="QuestGuru_QuestHistoryListScrollFrame" inherits="FauxScrollFrameTemplate">
+						<Size x="300" y="412"/>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestLogFrame">
+								<Offset x="19" y="-53"/>
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnVerticalScroll>
+								FauxScrollFrame_OnVerticalScroll(self, offset, QUESTLOG_QUEST_HEIGHT, QuestGuru_UpdateHistory);
+							</OnVerticalScroll>
+						</Scripts>
+					</ScrollFrame>
+					<ScrollFrame name="QuestGuru_QuestHistoryDetailScrollFrame" inherits="UIPanelScrollFrameTemplate">
+						<Size x="300" y="411"/>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryListScrollFrame" relativePoint="TOPRIGHT">
+								<Offset x="32" y="0"/>
+							</Anchor>
+						</Anchors>
+						<Layers>
+							<Layer level="BACKGROUND">
+								<Texture file="Interface\Stationery\StationeryTest1">
+									<Size x="300" y="412"/>
+									<Anchors>
+										<Anchor point="TOPLEFT"/>
+									</Anchors>
+								</Texture>
+							</Layer>
+						</Layers>
+						<ScrollChild>
+							<Frame name="QuestGuru_QuestHistoryDetailScrollChildFrame">
+								<Size x="300" y="412"/>
+								<Layers>
+									<Layer level="BACKGROUND">
+										<FontString name="QuestGuru_QuestHistoryQuestTitle" inherits="QuestTitleFont" justifyH="LEFT">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT">
+													<Offset x="5" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjectivesText" inherits="QuestFont" justifyH="LEFT">
+											<Size x="275" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryQuestTitle" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryTimerText" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjectivesText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective1" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryTimerText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective2" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective1" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective3" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective2" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective4" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective3" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective5" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective4" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective6" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective5" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective7" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective6" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective8" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective7" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective9" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective8" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryObjective10" inherits="QuestFontNormalSmall" justifyH="LEFT" hidden="true">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective9" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-2"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryRequiredMoneyText" inherits="QuestFontNormalSmall" text="REQUIRED_MONEY">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistorySuggestedGroupNum" inherits="QuestFont">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryDescriptionTitle" inherits="QuestTitleFont" justifyH="LEFT" text="QUEST_DESCRIPTION">
+											<Size x="285" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryObjective10" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-10"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryQuestDescription" inherits="QuestFont" justifyH="LEFT">
+											<Size x="270" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryDescriptionTitle" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryRewardTitleText" inherits="QuestTitleFont" text="QUEST_REWARDS" justifyH="LEFT">
+											<Size x="300" y="18"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryQuestDescription" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-15"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryItemChooseText" inherits="QuestFont" text="REWARD_CHOICES" hidden="true" justifyH="LEFT">
+											<Size x="295" y="0"/>
+											<Anchors>
+												<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryRewardTitleText" relativePoint="BOTTOMLEFT">
+													<Offset x="0" y="-5"/>
+												</Anchor>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryItemReceiveText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistorySpellLearnText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryPlayerTitleText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryXPText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+										<FontString name="QuestGuru_QuestHistoryRepText" inherits="QuestFont" hidden="true" justifyH="LEFT">
+											<Anchors>
+												<Anchor point="TOPLEFT"/>
+											</Anchors>
+										</FontString>
+									</Layer>
+								</Layers>
+								<Frames>
+									<Button name="QuestGuru_QuestHistoryStart" inherits="QuestGuru_QuestLogStartFinishTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryQuestTitle" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="-4" />
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												getglobal(self:GetName().."Label"):SetText(QG_QSTART_NPC);
+											</OnLoad>
+											<OnClick function="QuestGuru_QuestHistoryStart_OnClick" />
+											<OnEnter function="QuestGuru_QuestHistoryStart_OnEnter" />
+										</Scripts>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryFinish" inherits="QuestGuru_QuestLogStartFinishTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryStart" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="0" />
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												getglobal(self:GetName().."Label"):SetText(QG_QFINISH_NPC);
+											</OnLoad>
+											<OnClick function="QuestGuru_QuestHistoryFinish_OnClick" />
+											<OnEnter function="QuestGuru_QuestHistoryFinish_OnEnter" />
+										</Scripts>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem1" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem2" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem3" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem4" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem5" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem6" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem7" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem8" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem9" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryItem10" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem1" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem2" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem3" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem4" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem5" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem6" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem7" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem8" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem9" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Button name="QuestGuru_QuestHistoryObjectiveItem10" inherits="QuestLogObjectiveItemTemplate" hidden="true">
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+									</Button>
+									<Frame name="QuestGuru_QuestHistoryMoneyFrame" inherits="MoneyFrameTemplate">
+										<Anchors>
+											<Anchor point="LEFT" relativeTo="QuestGuru_QuestHistoryItemReceiveText" relativePoint="RIGHT">
+												<Offset x="15" y="0"/>
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												MoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "STATIC");
+											</OnLoad>
+										</Scripts>
+									</Frame>
+									<Frame name="QuestGuru_QuestHistoryTalentFrame" inherits="QuestTalentFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryItemReceiveText" relativePoint="BOTTOMLEFT">
+											 	<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame> 
+									<Frame name="QuestGuru_QuestHistoryPlayerTitleFrame" inherits="QuestPlayerTitleFrameTemplate">
+										<Anchors>
+											<Anchor point="TOPLEFT" relativeTo="QuestGuru_QuestHistoryItemReceiveText" relativePoint="BOTTOMLEFT">
+												<Offset x="0" y="-5"/>
+											</Anchor>
+										</Anchors>
+									</Frame>
+									<Frame name="QuestGuru_QuestHistoryRequiredMoneyFrame" inherits="MoneyFrameTemplate">
+										<Anchors>
+											<Anchor point="LEFT" relativeTo="QuestGuru_QuestHistoryRequiredMoneyText" relativePoint="RIGHT">
+												<Offset x="10" y="0"/>
+											</Anchor>
+										</Anchors>
+										<Scripts>
+											<OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "STATIC");
+											</OnLoad>
+										</Scripts>
+									</Frame>
+									<Frame name="QuestHistoryItemHighlight" hidden="true">
+										<Size x="256" y="64"/>
+										<Anchors>
+											<Anchor point="TOPLEFT"/>
+										</Anchors>
+										<Layers>
+											<Layer level="BACKGROUND">
+												<Texture file="Interface\QuestFrame\UI-QuestItemHighlight" alphaMode="ADD">
+													<Size x="256" y="64"/>
+													<Anchors>
+														<Anchor point="TOPLEFT"/>
+													</Anchors>
+												</Texture>
+											</Layer>
+										</Layers>
+										<Scripts>
+											<OnLoad>
+												self:SetFrameLevel(self:GetFrameLevel() + 1);
+											</OnLoad>
+										</Scripts>
+									</Frame>
+									<Frame name="QuestGuru_QuestHistorySpacerFrame">
+										<Size x="5" y="25"/>
+										<Anchors>
+											<Anchor point="TOP">
+												<Offset x="0" y="0"/>
+											</Anchor>
+										</Anchors>
+									</Frame>
+								</Frames>
+							</Frame>
+						</ScrollChild>
+					</ScrollFrame>
+				</Frames>
+				<Scripts>
+					<OnLoad function="QuestGuru_History_OnLoad" />
+					<OnEvent function="QuestGuru_History_OnEvent" />
+				</Scripts>
+			</Frame>
+			
+	<Frame name="QuestGuru_HistoryListFrame" frameStrata="MEDIUM" enableMouse="true" movable="true" toplevel="true" parent="UIParent" hidden="true" clampedToScreen="true">
+		<TitleRegion setAllPoints="true" />
+		<Size x="640" y="512"/>
+		<Anchors>
+			<Anchor point="TOPLEFT">
+				<Offset x="0" y="-104"/>
+			</Anchor>
+		</Anchors>
+		<HitRectInsets>
+			<AbsInset left="0" right="42" top="0" bottom="12"/>
+		</HitRectInsets>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<FontString name="QuestGuru_HistoryListDummyText" inherits="GameFontNormal" hidden="true">
+					<Size x="0" y="13"/>
+				</FontString>
+				<Texture file="Interface\helpframe\helpframe-topleft">
+					<Size x="256" y="256"/>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="0" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-botleft">
+					<Size x="256" y="256"/>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT">
+							<Offset x="0" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-topright">
+					<Size x="128" y="256"/>
+					<Anchors>
+						<Anchor point="TOPRIGHT">
+							<Offset x="0" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-botright">
+					<Size x="128" y="256"/>
+					<Anchors>
+						<Anchor point="BOTTOMRIGHT">
+							<Offset x="0" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-top">
+					<Size x="256" y="256"/>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="256" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\helpframe\helpframe-bottom">
+					<Size x="256" y="256"/>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT">
+							<Offset x="256" y="0"/>
+						</Anchor>
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="ARTWORK">
+				<FontString name="QuestGuru_HistoryListTitleText" inherits="GameFontHighlight" text="QuestGuru History List">
+					<Size x="300" y="14"/>
+					<Anchors>
+						<Anchor point="TOP" relativeTo="QuestGuru_HistoryListFrame" relativePoint="TOP">
+							<Offset x="0" y="-12"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="QuestGuru_HistoryListSearchText" inherits="GameFontHighlight" text="QG_SEARCH" justifyH="LEFT">
+					<Size x="54" y="14"/>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT" relativeTo="QuestGuru_HistoryListFrame">
+							<Offset x="20" y="24"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="QuestGuru_HistoryListColLevelText" inherits="GameFontHighlight" text="QG_COLLEVEL" justifyH="LEFT">
+					<Size x="54" y="14"/>
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListFrame">
+							<Offset x="19" y="-32"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="QuestGuru_HistoryListColTitleText" inherits="GameFontHighlight" text="QG_COLTITLE" justifyH="LEFT">
+					<Size x="54" y="14"/>
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListFrame">
+							<Offset x="90" y="-32"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="QuestGuru_HistoryListColStatusText" inherits="GameFontHighlight" text="QG_COLSTATUS" justifyH="LEFT">
+					<Size x="60" y="14"/>
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListFrame">
+							<Offset x="347" y="-32"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+				<FontString name="QuestGuru_HistoryListColStartText" inherits="GameFontHighlight" text="QG_COLSTART" justifyH="LEFT">
+					<Size x="100" y="14"/>
+					<Anchors>
+						<Anchor point="LEFT" relativePoint="RIGHT" relativeTo="QuestGuru_HistoryListColStatusText">
+							<Offset x="8" y="0"/>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Frames>
+			<EditBox name="QuestGuru_HistoryListSearch" inherits="InputBoxTemplate">
+				<Size x="120" y="20" />
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="QuestGuru_HistoryListSearchText" relativePoint="RIGHT">
+						<Offset x="4" y="1" />
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnLoad>
+						self:SetAutoFocus(false);
+					</OnLoad>
+					<OnTextChanged function="QuestGuru_HistoryList_Update" />
+					<OnEscapePressed>
+						if (strlen(self:GetText())==0) then
+							self:ClearFocus();
+						else
+							self:SetText("");
+						end
+					</OnEscapePressed>
+				</Scripts>
+			</EditBox>
+			<Button name="QuestGuru_HistoryListFrameExpandCollapseButton" inherits="UIPanelButtonTemplate" text="+">
+				<Size x="16" y="16"/>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListFrame" relativePoint="TOPLEFT">
+						<Offset x="16" y="-16"/>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick function="QuestGuru_HistoryListExpandCollapse" />
+					<OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(QG_EXPAND_HEADERS);
+					</OnEnter>
+					<OnLeave function="GameTooltip_Hide" />
+				</Scripts>
+			</Button>
+			<Button name="QuestGuru_HistoryListFrameCloseButton" inherits="UIPanelCloseButton">
+				<Anchors>
+					<Anchor point="TOPRIGHT" relativeTo="QuestGuru_HistoryListFrame" relativePoint="TOPRIGHT">
+						<Offset x="-42" y="-3"/>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="QuestGuru_HistoryListFrameExitButton" inherits="UIPanelButtonTemplate" text="EXIT">
+				<Size x="77" y="21"/>
+				<Anchors>
+					<Anchor point="BOTTOMRIGHT" relativeTo="QuestGuru_HistoryListFrame" relativePoint="BOTTOMRIGHT">
+						<Offset x="-54" y="22"/>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						HideUIPanel(QuestGuru_HistoryListFrame);
+					</OnClick>
+				</Scripts>
+			</Button>
+			<Frame name="QuestGuru_HistoryListPage1" hidden="false">
+				<Size x="546" y="440"/>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListFrame">
+						<Offset x="17" y="-55" />
+					</Anchor>
+				</Anchors>
+				<Frames>
+					<Frame name="QuestGuru_HistoryListHighlightFrame" hidden="true">
+						<Size x="539" y="16"/>
+						<Anchors>
+							<Anchor point="TOPLEFT"/>
+						</Anchors>
+						<Layers>
+							<Layer level="ARTWORK">
+								<Texture name="QuestGuru_HistoryListSkillHighlight" file="Interface\QuestFrame\UI-QuestLogTitleHighlight" alphaMode="ADD"/>
+							</Layer>
+						</Layers>
+					</Frame>
+					<Button name="QuestGuru_HistoryListTitle1" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="1" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListPage1">
+								<Offset x="0" y="0"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle2" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="2" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle1" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle3" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="3" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle2" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle4" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="4" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle3" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle5" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="5" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle4" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle6" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="6" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle5" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle7" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="7" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle6" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle8" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="8" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle7" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle9" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="9" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle8" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle10" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="10" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle9" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle11" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="11" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle10" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle12" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="12" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle11" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle13" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="13" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle12" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle14" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="14" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle13" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle15" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="15" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle14" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle16" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="16" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle15" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle17" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="17" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle16" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle18" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="18" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle17" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle19" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="19" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle18" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle20" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="20" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle19" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle21" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="21" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle20" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle22" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="22" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle21" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle23" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="23" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle22" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle24" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="24" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle23" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle25" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="25" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle24" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle26" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="26" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle25" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<Button name="QuestGuru_HistoryListTitle27" inherits="QuestGuru_QuestHistoryListTitleButtonTemplate" id="27" hidden="true">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListTitle26" relativePoint="BOTTOMLEFT">
+								<Offset x="0" y="1"/>
+							</Anchor>
+						</Anchors>
+					</Button>
+					<ScrollFrame name="QuestGuru_HistoryListListScrollFrame" inherits="FauxScrollFrameTemplate">
+						<Size x="546" y="412"/>
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="QuestGuru_HistoryListFrame">
+								<Offset x="19" y="-53"/>
+							</Anchor>
+						</Anchors>
+						<Scripts>
+							<OnVerticalScroll>
+								FauxScrollFrame_OnVerticalScroll(self, offset, 16, QuestGuru_HistoryList_Update);
+							</OnVerticalScroll>
+						</Scripts>
+					</ScrollFrame>
+				</Frames>
+			</Frame>
+		</Frames>
+		<Scripts>
+			<OnMouseWheel>
+				return;
+			</OnMouseWheel>
+			<OnDragStart>
+				self:StartMoving();
+				self.isMoving = true;
+			</OnDragStart>
+			<OnDragStop>
+				self:StopMovingOrSizing();
+				self.isMoving = false;
+			</OnDragStop>
+			<OnShow function="QuestGuru_HistoryListFrame_OnShow" />
+		</Scripts>
+	</Frame>
+</Ui>
