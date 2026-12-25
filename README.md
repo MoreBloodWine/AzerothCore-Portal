@@ -55,6 +55,8 @@ Right on the portal login screen (still GM only), players can browse and downloa
   * **`ChatHover`:** Instant cursor-anchored tooltips on hover over chat item, quest, spell, enchant, talent, achievement, and glyph links.
   * **`FastLoot`:** Zero-delay automatic looting when opening corpses, chests, and containers—paired with server-side **`mod-aoe-loot`**, looting one corpse automatically collects everything from nearby corpses in a single click.
   * **`FlightTimer`:** Zero-config flight path countdown bar that automatically tracks and learns taxi route durations.
+  * **`LightHeaded`:** Attaches an in-game Wowhead quest guide panel beside the Quest Log with quest chains, NPC links, coordinates, and player tips.
+  * **`QuestGuru`:** Replaces the default Quest Log with a wide two-pane reader, completed quest history, and a customizable movable objective tracker (`QuestGuru_Tracker`).
   * **`MovableFrames`:** Unlocks the in-game Calendar and standard Blizzard UI windows so they can be dragged freely and persist across sessions.
   * **`VendorHelper`:** Automatically sells gray-quality trash items and repairs equipped gear at repair-capable merchants.
 * **Auto-Provisioned & Weekly-Updated Upstream Addons (`.gitignore` + `auto_maintain.sh update`):**
