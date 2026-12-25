@@ -1,0 +1,97 @@
+QuestGuru_Tracker ChangeLog
+===========================
+
+Version 1.5
+-----------
+* Added ability to sort watched quests by proximity (may not work exactly right...)
+* Shift-L Key Binding is now saved properly
+* Bug fixes
+* Updates to better support Cataclysm
+
+
+Version 1.4.4
+-------------
+* Fixes for Blizzard's new chat frame
+
+
+Version 1.4.3
+-------------
+* Added option to hide tracker(s) during combat
+
+
+Version 1.4.2
+-------------
+* More minor bug fixes
+
+
+Version 1.4.1
+-------------
+* Minor bug fix
+
+
+Version 1.4
+-----------
+* Updated for patch 3.3
+* Minor bug fixes
+
+
+Version 1.3
+-----------
+* Updated to be compatible with WoW 3.2
+
+
+Version 1.2.3
+-------------
+* Achievements no longer auto-track, this feature was too buggy and annoying
+* Shift-clicking an achievement in the tracker will now untrack the achievement
+* Fixed tooltip display issues
+* Added Russian localization
+
+
+Version 1.2.2
+-------------
+* Added quest timers in the tracker
+* Achievement tracker should now update properly on achievement progress
+* In the Achievement tracker, shift-clicking an achievement will now add a link to the chat frame
+* Auto-tracking of achievements in chains when one step is completed has been added
+* As always, more bug fixes
+
+
+Version 1.2.1
+-------------
+* Bug fixes
+
+
+Version 1.2
+-----------
+* Added button to toggle Quest and Achievement trackers with option to show both
+* Some more bug fixes
+
+
+Version 1.1.1
+-------------
+* A bunch of bug fixes
+
+
+Version 1.1
+-----------
+* Added Achievement tracking
+* Bug fix with quest item icon size
+
+
+Version 1.0.2
+-------------
+* Added quest item icons
+* Added option to pin tracker
+* Fixed shift-right-click menu for quest titles
+* More bug fixes
+
+
+Version 1.0.1
+-------------
+* Bug fixes
+
+
+Version 1.0
+-----------
+* First release as a separate addon
