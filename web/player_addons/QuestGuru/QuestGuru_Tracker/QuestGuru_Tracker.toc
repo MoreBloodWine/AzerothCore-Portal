@@ -1,0 +1,13 @@
+## Interface: 30300
+## Title: QuestGuru Tracker
+## Notes: Quest Tracker replacement
+## Author: MrOBrian
+## Version: 1.4.4
+## SavedVariablesPerCharacter: QGT_WatchList, QGT_WatchHeaders, QGT_WatchQuests, QGT_WatchAchievements, QGT_Settings
+localization.lua
+localization.DE.lua
+localization.FR.lua
+localization.RU.lua
+localization.TW.lua
+QuestGuru_Tracker_Templates.xml
+QuestGuru_Tracker.xml
