@@ -49,7 +49,7 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 
 ### Public Login-Page `Player QoL Addons` Distribution (`WoW 3.3.5a`)
 Right on the portal login screen (still GM only), players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
-* **Zero-Config Auto-Discovery (`web/player_addons/`):** Automatically scans `web/player_addons/<AddonName>/` for `.toc` metadata (`## Title:`, `## Notes:`, `## Version:`), displays a dynamic dropdown (auto-scrolling at `10+` addons), opens a feature & install overview modal on selection, and packages `<AddonName>.zip` on the fly.
+* **Zero-Config Auto-Discovery (`web/player_addons/`):** Automatically scans `web/player_addons/<AddonName>/` for `.toc` metadata (`## Title:`, `## Notes:`, `## Version:`), opens a searchable, paginated **Browse & Download** catalog modal (`5` per page) with individual `.toc` feature/install `Info` previews, multi-select batch `.zip` packaging (`AzerothCore-QoL-Addons.zip`), and Chrome/Edge direct-to-`AddOns/` folder installation.
 * **Bundled Player QoL Addons (`web/player_addons/` — Included in Repo):**
   * **`AutoCompare`:** Automatic equipped-gear stat comparison tooltips on hover without holding `Shift`.
   * **`ChatHover`:** Instant cursor-anchored tooltips on hover over chat item, quest, spell, enchant, talent, achievement, and glyph links.
