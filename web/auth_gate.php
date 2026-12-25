@@ -30,8 +30,16 @@ function scanPlayerAddons(string $wowVer = '3.3.5a', int $gameBuild = 12340): ar
     $out = [];
     foreach (scandir($base) ?: [] as $dir) {
         if ($dir === '.' || $dir === '..' || !preg_match('/^[A-Za-z0-9_-]+$/', $dir)) continue;
-        $full = $base . '/' . $dir; $toc = $full . '/' . $dir . '.toc';
-        if (!is_dir($full) || !is_file($toc)) continue;
+        $full = $base . '/' . $dir;
+        if (!is_dir($full)) continue;
+        $isBundle = false;
+        $toc = $full . '/' . $dir . '.toc';
+        if (!is_file($toc)) {
+            $subToc = $full . '/' . $dir . '/' . $dir . '.toc';
+            if (!is_file($subToc)) continue;
+            $toc = $subToc;
+            $isBundle = true;
+        }
         $raw = (string)@file_get_contents($toc);
         $title = $dir; $notes = "WoW {$wowVer} ({$gameBuild}) Quality-of-Life Addon."; $ver = '1.0.0'; $author = 'Realm Staff'; $feats = [];
         if (preg_match('/^##\s*Title:\s*(.+)$/mi', $raw, $m)) $title = trim(preg_replace('/\|c[0-9A-Fa-f]{8}|\|r/', '', $m[1]));
@@ -40,8 +48,8 @@ function scanPlayerAddons(string $wowVer = '3.3.5a', int $gameBuild = 12340): ar
         if (preg_match('/^##\s*Author:\s*(.+)$/mi', $raw, $m)) $author = trim($m[1]);
         if (preg_match('/^##\s*Features:\s*(.+)$/mi', $raw, $m)) $feats = array_values(array_filter(array_map(fn($x) => str_replace(['3.3.5a (12340)', '3.3.5a'], ["{$wowVer} ({$gameBuild})", $wowVer], trim($x)), explode('|', $m[1]))));
         $pkgFiles = [];
-        $rit = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($full, FilesystemIterator::SKIP_DOTS)); foreach ($rit as $rf) { if ($rf->isFile()) $pkgFiles[] = $dir . '/' . ltrim(str_replace($full, '', $rf->getPathname()), '/'); }
-        $out[$dir] = ['id' => $dir, 'title' => $title, 'notes' => $notes, 'version' => $ver, 'author' => $author, 'features' => $feats, 'files' => $pkgFiles, 'dir' => $full];
+        $rit = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($full, FilesystemIterator::SKIP_DOTS)); foreach ($rit as $rf) { if ($rf->isFile()) { $rel = ltrim(str_replace($full, '', $rf->getPathname()), '/'); $pkgFiles[] = $isBundle ? $rel : ($dir . '/' . $rel); } }
+        $out[$dir] = ['id' => $dir, 'title' => $title, 'notes' => $notes, 'version' => $ver, 'author' => $author, 'features' => $feats, 'files' => $pkgFiles, 'dir' => $full, 'bundle' => $isBundle];
     }
     ksort($out); return $out;
 }
@@ -74,7 +82,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['download_player_addon
                 $rawF .= "\nlocal _lg=CreateFrame(\"Frame\");_lg:RegisterEvent(\"PLAYER_LOGIN\");_lg:SetScript(\"OnEvent\",function() DEFAULT_CHAT_FRAME:AddMessage(\"|cff38bdf8[{$tEsc}]|r Loaded v{$vEsc} — {$nEsc}\") end)\n";
                 $injectedTag = true;
             }
-            $files[$slug . '/' . $relFn] = $rawF;
+            $zipKey = !empty($addons[$slug]['bundle']) ? $relFn : ($slug . '/' . $relFn);
+            $files[$zipKey] = $rawF;
         }
         }
         if (!empty($files)) {
