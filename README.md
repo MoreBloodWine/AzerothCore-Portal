@@ -48,7 +48,7 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 | ![GMQuickPad Minimap Button](screenshots/gmquickpad-minimap.png) | ![GMQuickPad Floating Console](screenshots/gmquickpad-panel.png) |
 
 ### Public Login-Page `Player QoL Addons` Distribution (`WoW 3.3.5a`)
-Right on the portal login screen (still GM only), players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
+Right on the portal login screen, players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
 * **Zero-Config Auto-Discovery (`web/player_addons/`):** Automatically scans `web/player_addons/<AddonName>/` for `.toc` metadata (`## Title:`, `## Notes:`, `## Version:`), opens a searchable, paginated **Browse & Download** catalog modal (`5` per page) with individual `.toc` feature/install `Info` previews, multi-select batch `.zip` packaging (`AzerothCore-QoL-Addons.zip`), and Chrome/Edge direct-to-`AddOns/` folder installation.
 * **Bundled Player QoL Addons (`web/player_addons/` — Included in Repo):**
   * **`AutoCompare`:** Automatic equipped-gear stat comparison tooltips on hover without holding `Shift`.
@@ -61,7 +61,7 @@ Right on the portal login screen (still GM only), players can browse and downloa
   * **`VendorHelper`:** Automatically sells gray-quality trash items and repairs equipped gear at repair-capable merchants.
 * **Auto-Provisioned & Weekly-Updated Upstream Addons (`.gitignore` + `auto_maintain.sh update`):**
   * **`CartoMapper` ([`Zendevve/CartoMapper`](https://github.com/Zendevve/CartoMapper)):** Unified map enhancement adding fog-of-war clear/tinting, coordinates, group markers, and points of interest.
-* **Adding Future Player Addons (`.toc` Blueprint):** Drop any folder into `web/player_addons/<AddonName>/` with standard `.toc` metadata (`## Title:`, `## Version:`, `## Author:`, `## Notes:`, and pipe-separated `## Features: Item 1 | Item 2`) to publish it automatically with zero PHP edits.
+* **Adding Future Player Addons (`.toc` Blueprint):** Drop any single-folder addon into `web/player_addons/<AddonName>/`—or drop a multi-folder suite inside a wrapper folder `web/player_addons/<MainAddonName>/`—and the portal automatically publishes it, rewrites outdated `.toc` versions to `## Interface: 30300` on the fly, and injects a `PLAYER_ENTERING_WORLD` login chat confirmation with zero PHP edits.
 
 | Login-Page Addon Selector | Addon Details & Download Modal |
 | :---: | :---: |
