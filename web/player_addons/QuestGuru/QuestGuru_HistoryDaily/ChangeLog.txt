@@ -1,0 +1,6 @@
+QuestGuru_HistoryDaily ChangeLog
+===========================
+
+Version 1.0
+-----------
+* First release
