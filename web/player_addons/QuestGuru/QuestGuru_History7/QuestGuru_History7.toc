@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: QuestGuru History 7
+## Notes: Quest History Levels 60-69
+## Author: MrOBrian
+## Version: 1.1
+## Dependencies: QuestGuru_History
+## SavedVariablesPerCharacter: QuestGuru_History7
+## LoadOnDemand: 1
