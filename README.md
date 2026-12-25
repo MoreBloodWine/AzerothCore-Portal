@@ -59,7 +59,7 @@ Right on the portal login screen (still GM only), players can browse and downloa
   * **`VendorHelper`:** Automatically sells gray-quality trash items and repairs equipped gear at repair-capable merchants.
 * **Auto-Provisioned & Weekly-Updated Upstream Addons (`.gitignore` + `auto_maintain.sh update`):**
   * **`CartoMapper` ([`Zendevve/CartoMapper`](https://github.com/Zendevve/CartoMapper)):** Unified map enhancement adding fog-of-war clear/tinting, coordinates, group markers, and points of interest.
-  * **`Questie-335` ([`Logon84/Questie-3.3.5a`](https://github.com/Logon84/Questie-3.3.5a)):** Full world map/minimap quest giver pins, objective tracking, and quest progress tooltips.
+  * **`Questie-335` ([`widxwer/Questie`](https://github.com/widxwer/Questie)):** Full world map/minimap quest giver pins, objective tracking, and quest progress tooltips.
   * *(Alongside **`GMQuickPad`** in `addon/GMQuickPad/`, all **9** addons are ready out of the box—the 7 custom addons ship directly inside this repo, while `CartoMapper` and `Questie-335` are excluded from Git tracking and automatically downloaded/updated by `./auto_maintain.sh update`.)*
 * **Adding Future Player Addons (`.toc` Blueprint):** Drop any folder into `web/player_addons/<AddonName>/` with standard `.toc` metadata (`## Title:`, `## Version:`, `## Author:`, `## Notes:`, and pipe-separated `## Features: Item 1 | Item 2`) to publish it automatically with zero PHP edits.
 
