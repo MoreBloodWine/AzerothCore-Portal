@@ -1,0 +1,285 @@
+<!--
+
+	BottomBar: Adds two twelve button bars to the bottom of the screen
+		copyright 2004 by Telo
+
+	- There are hotkey bindings for each of the added buttons
+
+-->
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Script file="BottomBar.lua"/>
+	<CheckButton name="BottomBarButtonTemplate" inherits="SecureActionButtonTemplate, ActionButtonTemplate" virtual="true">
+		<Scripts>
+			<OnLoad>
+				BottomBarButton_OnLoad();
+			</OnLoad>
+			<OnEvent>
+				BottomBarButton_OnEvent(event);
+			</OnEvent>
+			<PostClick>
+				BottomBarButton_UpdateState();
+			</PostClick>
+			<OnDragStart>
+				if( LOCK_ACTIONBAR ~= "1" or IsModifiedClick("PICKUPACTION") ) then
+					PickupAction(this:GetID());
+					BottomBarButton_UpdateState();
+					BottomBarButton_UpdateFlash();
+				end
+			</OnDragStart>
+			<OnReceiveDrag>
+				PlaceAction(this:GetID());
+				BottomBarButton_UpdateState();
+				BottomBarButton_UpdateFlash();
+			</OnReceiveDrag>
+			<OnEnter>
+				BottomBarButton_SetTooltip(self);
+			</OnEnter>
+			<OnLeave>
+				GameTooltip:Hide();
+			</OnLeave>
+			<OnUpdate>
+				BottomBarButton_OnUpdate(arg1);
+			</OnUpdate>
+		</Scripts>
+	</CheckButton>
+	<Frame name="BottomBar" toplevel="true" frameStrata="HIGH" enableMouse="true" parent="UIParent">
+		<Size>
+			<AbsDimension x="1010" y="41"/>
+		</Size>
+		<Anchors>
+			<Anchor point="BOTTOMLEFT" relativeTo="ActionButton1" relativePoint="TOPLEFT">
+				<Offset>
+					<AbsDimension x="0" y="17"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+		<Scripts>
+			<OnLoad>
+				BottomBar_OnLoad();
+			</OnLoad>
+			<OnShow>
+				BottomBar_OnShow();
+			</OnShow>
+			<OnEvent>
+				BottomBar_OnEvent();
+			</OnEvent>
+		</Scripts>
+	</Frame>
+	<CheckButton name="BottomBarButton1" inherits="BottomBarButtonTemplate" parent="BottomBar" id="97">
+		<Anchors>
+			<Anchor point="BOTTOMLEFT">
+				<Offset>
+					<AbsDimension x="0" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton2" inherits="BottomBarButtonTemplate" parent="BottomBar" id="98">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton1" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton3" inherits="BottomBarButtonTemplate" parent="BottomBar" id="99">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton2" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton4" inherits="BottomBarButtonTemplate" parent="BottomBar" id="100">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton3" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton5" inherits="BottomBarButtonTemplate" parent="BottomBar" id="101">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton4" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton6" inherits="BottomBarButtonTemplate" parent="BottomBar" id="102">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton5" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton7" inherits="BottomBarButtonTemplate" parent="BottomBar" id="103">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton6" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton8" inherits="BottomBarButtonTemplate" parent="BottomBar" id="104">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton7" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton9" inherits="BottomBarButtonTemplate" parent="BottomBar" id="105">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton8" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton10" inherits="BottomBarButtonTemplate" parent="BottomBar" id="106">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton9" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton11" inherits="BottomBarButtonTemplate" parent="BottomBar" id="107">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton10" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton12" inherits="BottomBarButtonTemplate" parent="BottomBar" id="108">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="BottomBarButton11" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton24" inherits="BottomBarButtonTemplate" parent="BottomBar" id="120">
+		<Anchors>
+			<Anchor point="BOTTOMRIGHT">
+				<Offset>
+					<AbsDimension x="0" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton23" inherits="BottomBarButtonTemplate" parent="BottomBar" id="119">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton24" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton22" inherits="BottomBarButtonTemplate" parent="BottomBar" id="118">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton23" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton21" inherits="BottomBarButtonTemplate" parent="BottomBar" id="117">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton22" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton20" inherits="BottomBarButtonTemplate" parent="BottomBar" id="116">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton21" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton19" inherits="BottomBarButtonTemplate" parent="BottomBar" id="115">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton20" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton18" inherits="BottomBarButtonTemplate" parent="BottomBar" id="114">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton19" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton17" inherits="BottomBarButtonTemplate" parent="BottomBar" id="113">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton18" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton16" inherits="BottomBarButtonTemplate" parent="BottomBar" id="112">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton17" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton15" inherits="BottomBarButtonTemplate" parent="BottomBar" id="111">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton16" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton14" inherits="BottomBarButtonTemplate" parent="BottomBar" id="110">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton15" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="BottomBarButton13" inherits="BottomBarButtonTemplate" parent="BottomBar" id="109">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="BottomBarButton14" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+</Ui>

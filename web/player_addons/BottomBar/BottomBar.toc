@@ -1,0 +1,6 @@
+## Interface: 30200
+## Title: Telo's BottomBar
+## Notes: Adds a twenty-four button bar to the bottom of the screen, above the experience bar.  Use << /bb help >> or << /bottombar help >> for a helpful list of commands.
+## OptionalDeps: SideBar
+## SavedVariables: BottomBarState
+BottomBar.xml

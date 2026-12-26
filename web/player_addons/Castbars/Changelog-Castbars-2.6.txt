@@ -1,0 +1,116 @@
+------------------------------------------------------------------------
+r28 | xbeeps | 2009-08-05 20:56:13 +0000 (Wed, 05 Aug 2009) | 1 line
+Changed paths:
+   A /tags/2.6 (from /trunk:27)
+
+Tagging as 2.6
+------------------------------------------------------------------------
+r27 | xbeeps | 2009-08-05 20:53:49 +0000 (Wed, 05 Aug 2009) | 1 line
+Changed paths:
+   M /trunk/Castbars.toc
+
+Update TOC to 3.2
+------------------------------------------------------------------------
+r25 | xbeeps | 2009-07-30 19:25:01 +0000 (Thu, 30 Jul 2009) | 2 lines
+Changed paths:
+   M /trunk/Castbars.lua
+
+Fixed a bug that caused the Vehicle Castbar to use it's own settings on startup even if it is merged with the Player Castbar.
+Some minor optimisations.
+------------------------------------------------------------------------
+r23 | xbeeps | 2009-07-26 17:21:56 +0000 (Sun, 26 Jul 2009) | 1 line
+Changed paths:
+   M /trunk/Castbars.lua
+
+Add option to change font size
+------------------------------------------------------------------------
+r21 | xbeeps | 2009-07-25 15:21:44 +0000 (Sat, 25 Jul 2009) | 4 lines
+Changed paths:
+   M /trunk/Castbars.lua
+
+Add option to select font for all castbars (Friz Quadrata TT by default).
+Add option to select whether the font should be outlined (on by default).
+Adjust the text position slightly so it appears more centered (up by one click), and move the timer closer to the edge.
+Change the default design of the Player Castbar and the Mirror Timer Bars to use the Blizzard Tooltip border with 20% border brightness.
+------------------------------------------------------------------------
+r19 | xbeeps | 2009-07-20 21:30:42 +0000 (Mon, 20 Jul 2009) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/Castbars.toc
+
+Add missing AceDBOptions-3.0
+------------------------------------------------------------------------
+r18 | xbeeps | 2009-07-19 20:18:08 +0000 (Sun, 19 Jul 2009) | 2 lines
+Changed paths:
+   M /trunk/Castbars.lua
+
+Hold the FrameLayoutRestore until PLAYER_ENTERING_WORLD event is received.
+Discard FrameCustomizeAll function after use.
+------------------------------------------------------------------------
+r16 | xbeeps | 2009-07-18 21:05:50 +0000 (Sat, 18 Jul 2009) | 2 lines
+Changed paths:
+   M /trunk/Castbars.lua
+
+Add support for customizing the Vehicle Castbar (also known as PetCastingBarFrame), including the ability to merge it with the Player Castbar, to simplify configuration (enabled by default).
+Quantize all sliders to make it easier to get the same settings for multiple bars.
+------------------------------------------------------------------------
+r14 | xbeeps | 2009-07-17 19:10:40 +0000 (Fri, 17 Jul 2009) | 1 line
+Changed paths:
+   M /trunk/Castbars.lua
+
+Implement profile switching support. This will wipe your settings from previous versions because the internal options layout has been restructured to better accommodate addition of new bars in the future.
+------------------------------------------------------------------------
+r12 | xbeeps | 2009-07-16 17:47:15 +0000 (Thu, 16 Jul 2009) | 1 line
+Changed paths:
+   M /trunk/Castbars.lua
+
+Add option to show/hide icon for castbars
+------------------------------------------------------------------------
+r10 | xbeeps | 2009-07-15 06:46:46 +0000 (Wed, 15 Jul 2009) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+
+Add missing AceConfig-3.0 to .pkgmeta
+------------------------------------------------------------------------
+r8 | xbeeps | 2009-07-13 16:27:30 +0000 (Mon, 13 Jul 2009) | 1 line
+Changed paths:
+   M /trunk/Castbars.lua
+
+Listen to LibSharedMedia-3.0 callbacks
+------------------------------------------------------------------------
+r6 | xbeeps | 2009-07-12 21:14:13 +0000 (Sun, 12 Jul 2009) | 1 line
+Changed paths:
+   M /trunk/Castbars.lua
+
+Add Mirror Bar support
+------------------------------------------------------------------------
+r4 | xbeeps | 2009-07-07 20:08:16 +0000 (Tue, 07 Jul 2009) | 2 lines
+Changed paths:
+   M /trunk/Castbars.lua
+
+- Prevent the UIParent from moving the CastingBarFrame around.
+- Move the timer text inside the bar.
+------------------------------------------------------------------------
+r3 | xbeeps | 2009-07-07 19:45:22 +0000 (Tue, 07 Jul 2009) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/Castbars.toc
+
+Add the missing libraries
+------------------------------------------------------------------------
+r2 | xbeeps | 2009-07-07 15:55:04 +0000 (Tue, 07 Jul 2009) | 1 line
+Changed paths:
+   A /trunk/.pkgmeta
+   A /trunk/Castbars.lua
+   A /trunk/Castbars.toc
+
+Import
+------------------------------------------------------------------------
+r1 | root | 2009-07-07 15:39:10 +0000 (Tue, 07 Jul 2009) | 1 line
+Changed paths:
+   A /branches
+   A /tags
+   A /trunk
+
+"castbars/mainline: Initial Import"
+------------------------------------------------------------------------

@@ -1,0 +1,11 @@
+## Interface: 30200
+## Title: CooldownBars
+## Author: Feyde
+## Version: 2.0.5
+## Notes: Creates bars that count down how long you have left until the Cooldown finishes.
+## DefaultState: Enabled
+## LoadOnDemand: 0
+## SavedVariables: cdbvars
+CooldownBars.xml
+CooldownBarsForm.xml
+CooldownBarsGroupsForm.xml
