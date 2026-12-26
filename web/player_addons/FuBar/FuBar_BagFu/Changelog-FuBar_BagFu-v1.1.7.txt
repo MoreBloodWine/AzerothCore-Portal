@@ -1,0 +1,12 @@
+tag v1.1.7
+ce5ed8187f5f7f8df4e1f32399f83e96019d0a4c
+phyber <phyber@wowace>
+2009-12-22 16:37:18 +0000
+
+Tagging as v1.1.7
+
+
+--------------------
+
+phyber:
+	- Update TOC for 3.3

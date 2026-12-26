@@ -1,0 +1,113 @@
+------------------------------------------------------------------------
+r21 | ckknight | 2009-04-14 09:02:38 +0000 (Tue, 14 Apr 2009) | 1 line
+Changed paths:
+   A /tags/v3.5.8 (from /trunk:20)
+
+Tagging as v3.5.8
+------------------------------------------------------------------------
+r20 | ckknight | 2009-04-14 09:02:15 +0000 (Tue, 14 Apr 2009) | 1 line
+Changed paths:
+   M /trunk/FuBar.toc
+
+Bump toc to 30100
+------------------------------------------------------------------------
+r18 | arrowmaster | 2009-01-30 16:02:21 +0000 (Fri, 30 Jan 2009) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+
+Add LibRock-1.0 to .pkgmeta required-dependencies to attempt to get the CurseClient to install it to work around its broken upgrading
+------------------------------------------------------------------------
+r17 | swix | 2008-12-27 21:37:05 +0000 (Sat, 27 Dec 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar-Locale-ruRU.lua
+   M /trunk/FuBar.toc
+
+Updating ruRU
+------------------------------------------------------------------------
+r16 | StingerSoft | 2008-12-13 09:41:07 +0000 (Sat, 13 Dec 2008) | 1 line
+Changed paths:
+   A /trunk/FuBar-Locale-ruRU.lua
+   M /trunk/FuBar.toc
+
+added ruRU
+------------------------------------------------------------------------
+r12 | arrowmaster | 2008-11-05 07:20:42 +0000 (Wed, 05 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar.lua
+
+Fix LibJostle-3.0 usage, I think somebody deRock'd LibJostle-3.0 in the past but forgot to update stuff that used it
+------------------------------------------------------------------------
+r10 | rabbit | 2008-10-18 05:27:19 +0000 (Sat, 18 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/FuBar.toc
+
+Add AceLibrary, Tablet and Dewdrop.
+------------------------------------------------------------------------
+r7 | arrowmaster | 2008-10-17 21:53:35 +0000 (Fri, 17 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar.toc
+
+Correct CallbackHandler-1.0 path
+------------------------------------------------------------------------
+r6 | arrowmaster | 2008-10-17 21:49:37 +0000 (Fri, 17 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/FuBar.toc
+   D /trunk/embeds.xml
+
+Embed LibFuBarPlugin-3.0 and add Broker2FuBar as an 'optional dependancy' in .pkgmeta
+------------------------------------------------------------------------
+r4 | stanzilla | 2008-10-14 16:22:08 +0000 (Tue, 14 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar.toc
+
+Update TOC for WotLK
+------------------------------------------------------------------------
+r3 | arrowmaster | 2008-10-14 07:59:25 +0000 (Tue, 14 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/FuBar-Locale-deDE.lua
+   M /trunk/FuBar-Locale-enUS.lua
+   M /trunk/FuBar-Locale-esES.lua
+   M /trunk/FuBar-Locale-frFR.lua
+   M /trunk/FuBar-Locale-koKR.lua
+   M /trunk/FuBar-Locale-zhCN.lua
+   M /trunk/FuBar-Locale-zhTW.lua
+   M /trunk/FuBar.lua
+   M /trunk/FuBar.toc
+   M /trunk/FuBar_Panel.lua
+   M /trunk/LICENSE.txt
+   M /trunk/embeds.xml
+   D /trunk/libs
+
+Fix .pkgmeta, svn:keywords, and other minor properties
+------------------------------------------------------------------------
+r2 | root | 2008-09-29 22:13:59 +0000 (Mon, 29 Sep 2008) | 1 line
+Changed paths:
+   A /trunk/.pkgmeta
+
+Facilitate WowAce-on-CurseForge transition
+------------------------------------------------------------------------
+r1 | root | 2008-09-29 21:18:54 +0000 (Mon, 29 Sep 2008) | 1 line
+Changed paths:
+   A /branches
+   A /tags
+   A /trunk
+   A /trunk/FuBar-Locale-deDE.lua
+   A /trunk/FuBar-Locale-enUS.lua
+   A /trunk/FuBar-Locale-esES.lua
+   A /trunk/FuBar-Locale-frFR.lua
+   A /trunk/FuBar-Locale-koKR.lua
+   A /trunk/FuBar-Locale-zhCN.lua
+   A /trunk/FuBar-Locale-zhTW.lua
+   A /trunk/FuBar.lua
+   A /trunk/FuBar.toc
+   A /trunk/FuBar_Panel.lua
+   A /trunk/LICENSE.txt
+   A /trunk/background.tga
+   A /trunk/embeds.xml
+   A /trunk/libs
+
+Initial import of HEAD
+------------------------------------------------------------------------

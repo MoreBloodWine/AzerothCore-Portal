@@ -1,0 +1,29 @@
+------------------------------------------------------------------------
+r80780 | Swix | 2008-08-21 21:19:48 -0400 (Thu, 21 Aug 2008) | 2 lines
+Changed paths:
+   M /trunk/FuBar_ClockFu/ClockFuLocale-ruRU.lua
+
+FuBar_ClockFu:
+-fix ruRU
+------------------------------------------------------------------------
+r80779 | Swix | 2008-08-21 21:10:28 -0400 (Thu, 21 Aug 2008) | 2 lines
+Changed paths:
+   A /trunk/FuBar_ClockFu/ClockFuLocale-ruRU.lua
+   M /trunk/FuBar_ClockFu/FuBar_ClockFu.toc
+
+FuBar_ClockFu: 
+-Added ruRU localization
+------------------------------------------------------------------------
+r78902 | orionshock | 2008-07-22 03:26:45 -0400 (Tue, 22 Jul 2008) | 2 lines
+Changed paths:
+   M /trunk/FuBar_ClockFu/ClockFuLocale-zhTW.lua
+
+FuBar_ClockFu: fix typo in zhTW translation. 
+~lart ottokang
+------------------------------------------------------------------------
+r78894 | ottokang | 2008-07-22 01:32:37 -0400 (Tue, 22 Jul 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_ClockFu/ClockFuLocale-zhTW.lua
+
+FuBar_ClockFu: zhTW Update
+------------------------------------------------------------------------

@@ -1,0 +1,29 @@
+﻿## Interface: 30300
+## Title: FuBar - |cffffffffBag|r|cff00ff00Fu|r
+## Title-koKR: |CFF99FF99F|CFFFFFFFFu|CFF99FF99B|CFFFFFFFFar - |cffffffffBag|r|cff00ff00Fu|r
+## Notes: Keeps track of space left in your bags.
+## Notes-deDE: \195\156berwacht die Taschenpl\195\164tze.
+## Notes-frFR: Surveille et affiche la place disponible dans vos sacs.
+## Notes-koKR: 가방의 남은 빈 슬롯의 수를 표시합니다.
+## Notes-zhTW: 顯示背包的剩餘空格數量。
+## Notes-esES: Informa sobre el espacio restante en tus bolsas.
+## Notes-ruRU: Отслеживает оставшееся свободное место в ваших сумках.
+## Author: phyber
+## Dependencies: FuBar
+## OptionalDeps: Ace2, DewdropLib, TabletLib, FuBarPlugin-2.0, LibCrayon-3.0
+## SavedVariables: BagFuDB
+## Version: v1.1.7
+## X-Category: Inventory
+## LoadOnDemand: 1
+## X-Curse-Packaged-Version: v1.1.7
+## X-Curse-Project-Name: FuBar_BagFu
+## X-Curse-Project-ID: fubar_bagfu
+## X-Curse-Repository-ID: wow/fubar_bagfu/mainline
+
+#@no-lib-strip@
+embeds.xml
+#@no-lib-strip@
+
+Locales\locales.xml
+
+BagFu.lua

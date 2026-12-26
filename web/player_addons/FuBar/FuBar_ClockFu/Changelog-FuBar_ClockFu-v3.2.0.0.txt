@@ -1,0 +1,28 @@
+------------------------------------------------------------------------
+r93 | shefki | 2009-08-06 21:57:43 +0000 (Thu, 06 Aug 2009) | 2 lines
+Changed paths:
+   A /tags/v3.2.0.0 (from /trunk:92)
+
+Tag v3.2.0.0
+
+------------------------------------------------------------------------
+r92 | shefki | 2009-08-06 21:57:28 +0000 (Thu, 06 Aug 2009) | 2 lines
+Changed paths:
+   M /trunk/FuBar_ClockFu.toc
+
+Bump the TOC to 3.2, wow hadn't been bumped since 2.4
+
+------------------------------------------------------------------------
+r91 | shefki | 2009-08-06 21:56:11 +0000 (Thu, 06 Aug 2009) | 2 lines
+Changed paths:
+   M /trunk/FuBar_ClockFu.toc
+
+Add LibFuBarPlugin-3.0 to the OptionalDeps because LoadAddon is borked.
+
+------------------------------------------------------------------------
+r90 | root | 2008-09-30 15:51:42 +0000 (Tue, 30 Sep 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+
+Hopefully fix .pkgmeta
+------------------------------------------------------------------------

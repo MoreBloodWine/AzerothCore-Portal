@@ -1,0 +1,26 @@
+## Interface: 30200
+## Title: FuBar - |cffffffffAmmo|r|cff00ff00Fu|r
+## Notes: Keeps track of you ammunition, be it with thrown weapons or with bullets/arrows.
+## Notes-zhTW: 顯示彈藥/投擲武器/箭的數量。
+## Notes-esES: Informa sobre tu municion, ya sean armas arrojadizas o balas/flechas.
+## Author: ckknight
+## X-eMail: ckknight AT gmail DOT com
+## X-Donate: PayPal:ckknight AT gmail DOT com
+## X-Website: http://www.wowace.com/
+## X-Category: Inventory
+## Dependencies: FuBar
+## OptionalDeps: Ace2
+## SavedVariables: AmmoFuDB
+## Version: 2.0
+## LoadOnDemand: 1
+
+embeds.xml
+
+AmmoFuLocale-enUS.lua
+AmmoFuLocale-deDE.lua
+AmmoFuLocale-frFR.lua
+AmmoFuLocale-koKR.lua
+AmmoFuLocale-zhCN.lua
+AmmoFuLocale-zhTW.lua
+AmmoFuLocale-esES.lua
+AmmoFu.lua

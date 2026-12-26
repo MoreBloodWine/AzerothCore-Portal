@@ -1,0 +1,22 @@
+------------------------------------------------------------------------
+r33 | arrowmaster | 2009-12-10 11:43:48 +0000 (Thu, 10 Dec 2009) | 1 line
+Changed paths:
+   A /tags/v3.6.5 (from /trunk:32)
+
+Tagging as v3.6.5
+------------------------------------------------------------------------
+r31 | arrowmaster | 2009-12-10 10:03:36 +0000 (Thu, 10 Dec 2009) | 2 lines
+Changed paths:
+   M /trunk/FuBar.toc
+
+Stupid TOC....
+
+------------------------------------------------------------------------
+r30 | arrowmaster | 2009-12-10 10:01:58 +0000 (Thu, 10 Dec 2009) | 3 lines
+Changed paths:
+   M /trunk/FuBar.lua
+
+frame:GetFrameType() => frame:GetObjectType()
+Somebody better be padding my (not ckknight's) PayPal account for this since FuBar is DEAD!
+
+------------------------------------------------------------------------

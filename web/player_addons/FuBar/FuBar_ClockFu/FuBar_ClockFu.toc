@@ -1,0 +1,35 @@
+﻿## Interface: 30200
+## Title: FuBar - |cffffffffClock|r|cff00ff00Fu|r 3.0
+## Title-koKR: |CFF99FF99F|CFFFFFFFFu|CFF99FF99B|CFFFFFFFFar - |cffffffffClock|r|cff00ff00Fu|r 3.0
+## Notes: A simplistic clock.
+## Notes-koKR: 간단한 시계 애드온
+## Notes-zhTW: 顯示時間的 Fubar 模組。
+## Notes-esES: Un reloj sencillito.
+## Notes-ruRU: Простейшие часы.
+## Author: ckknight
+## X-eMail: ckknight AT gmail DOT com
+## X-Donate: PayPal:ckknight AT gmail DOT com
+## X-Website: http://www.wowace.com/
+## X-Category: Interface Enhancements
+## Dependencies: FuBar
+## OptionalDeps: LibRock-1.0, LibFuBarPlugin-3.0
+## X-Embeds: LibRock-1.0, LibRockTimer-1.0, LibRockDB-1.0, LibRockLocale-1.0, LibFuBarPlugin-3.0, Ace2, TabletLib
+## SavedVariables: ClockFuDB
+## Version: 3.0
+## LoadOnDemand: 1
+## X-Curse-Packaged-Version: v3.2.0.0
+## X-Curse-Project-Name: FuBar_ClockFu
+## X-Curse-Project-ID: fubar_clockfu
+## X-Curse-Repository-ID: wow/fubar_clockfu/mainline
+
+embeds.xml
+
+ClockFuLocale-enUS.lua
+ClockFuLocale-deDE.lua
+ClockFuLocale-frFR.lua
+ClockFuLocale-koKR.lua
+ClockFuLocale-zhCN.lua
+ClockFuLocale-zhTW.lua
+ClockFuLocale-esES.lua
+ClockFuLocale-ruRU.lua
+ClockFu.lua
