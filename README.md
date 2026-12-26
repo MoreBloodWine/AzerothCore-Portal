@@ -50,15 +50,12 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 ### Public Login-Page `Player QoL Addons` Distribution (`WoW 3.3.5a`)
 Right on the portal login screen, players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
 * **Zero-Config Auto-Discovery (`web/player_addons/`):** Automatically scans `web/player_addons/<AddonName>/` for `.toc` metadata (`## Title:`, `## Notes:`, `## Version:`), opens a searchable, paginated **Browse & Download** catalog modal (`5` per page) with individual `.toc` feature/install `Info` previews, multi-select batch `.zip` packaging (`AzerothCore-QoL-Addons.zip`), and Chrome/Edge direct-to-`AddOns/` folder installation.
-* **Bundled Player QoL Addons (`web/player_addons/` — Included in Repo):**
-  * **`AutoCompare`:** Automatic equipped-gear stat comparison tooltips on hover without holding `Shift`.
-  * **`ChatHover`:** Instant cursor-anchored tooltips on hover over chat item, quest, spell, enchant, talent, achievement, and glyph links.
-  * **`FastLoot`:** Zero-delay automatic looting when opening corpses, chests, and containers—paired with server-side **`mod-aoe-loot`**, looting one corpse automatically collects everything from nearby corpses in a single click.
-  * **`FlightTimer`:** Zero-config flight path countdown bar that automatically tracks and learns taxi route durations.
-  * **`LightHeaded`:** Attaches an in-game Wowhead quest guide panel beside the Quest Log with quest chains, NPC links, coordinates, and player tips.
-  * **`QuestGuru`:** Replaces the default Quest Log with a wide two-pane reader, completed quest history, and a customizable movable objective tracker (`QuestGuru_Tracker`).
-  * **`MovableFrames`:** Unlocks the in-game Calendar and standard Blizzard UI windows so they can be dragged freely and persist across sessions.
-  * **`VendorHelper`:** Automatically sells gray-quality trash items and repairs equipped gear at repair-capable merchants.
+* **Bundled Player QoL Addons (`web/player_addons/` — 30+ Addons Included in Repo):**
+  * **Questing & Tracking:** `_NPCScan`, `FlightTimer`, `LibRareSpawns`, `LightHeaded`, `QuestGuru`, `SavedInstances`, `TomTom`.
+  * **UI & Action Bars:** `ActionPetbar`, `AutoCompare`, `BEB`, `BottomBar`, `Castbars`, `ChatHover`, `CooldownBars`, `MovableFrames`, `oGlow`, `PetXPBar`, `SecondBottomBar`.
+  * **Combat & Raid:** `DBM`, `Decursive`, `Recount`.
+  * **Economy, Bags & Professions:** `AckisRecipeList`, `AtlasLoot`, `Auctioneer`, `Bagnon`, `CurrencyTracker`, `DoubleWideProfession`, `FastLoot`, `JebusMail`, `ReagentRestocker`, `RecipeKnown`, `TradeTabs`, `TrainerSkills`, `VendorHelper`, `XLoot`.
+  * **Social & Minimap:** `FuBar`, `HideBlizzard`, `WIM`.
 * **Adding Future Player Addons (`.toc` Blueprint):** Drop any single-folder addon into `web/player_addons/<AddonName>/`—or drop a multi-folder suite inside a wrapper folder `web/player_addons/<MainAddonName>/`—and the portal automatically publishes it, rewrites outdated `.toc` versions to `## Interface: 30300` on the fly, and injects a `PLAYER_ENTERING_WORLD` login chat confirmation with zero PHP edits.
 
 | Login-Page Addon Selector | Addon Details & Download Modal |

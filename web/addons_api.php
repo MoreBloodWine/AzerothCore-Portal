@@ -88,4 +88,4 @@ $out = [];
 foreach ($addons as $a) {
     $out[] = ['name' => $a['name'], 'notes' => $a['notes']];
 }
-echo json_encode(['addons' => $out], JSON_UNESCAPED_SLASHES);
+echo json_encode(['addons' => $out], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);

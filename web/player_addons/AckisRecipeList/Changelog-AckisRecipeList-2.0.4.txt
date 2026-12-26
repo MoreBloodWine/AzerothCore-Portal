@@ -1,0 +1,13 @@
+tag 2.0.4
+7e0a37b402702295c80c6b422e3cb0ffd6954c2a
+James D. Callahan III <darkenelf@gmail.com>
+2010-10-14 02:52:38 -0400
+
+Tagging new release.
+
+
+--------------------
+
+James D. Callahan III:
+	- Removed the following Glyphs: Last Stand, Taunt, Dark Command, Icebound Fortitude, Siphon Life, Fire Blast, Possessed Strength, Fire Ward, Disease, Unholy Blight, Survival Instincts, Rapid Rejuvenation.
+	- Ensure that recipe entries have a name, so ARL doesn't die screaming when Blizzard removes spells.
