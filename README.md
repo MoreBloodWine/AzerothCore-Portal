@@ -65,6 +65,13 @@ Right on the portal login screen, players can browse and download lightweight **
 | :---: | :---: |
 | ![Login-Page Addon Selector](screenshots/login-qol-dropdown.png) | ![Addon Details & Download Modal](screenshots/login-qol-modal.png) |
 
+### `AzerothCore-AddonManager.exe` Desktop Addon Manager (`Windows`)
+For players using browsers without File System Access API support (such as Firefox) or anyone who prefers a standalone desktop utility, **[`dist/AzerothCore-AddonManager.exe`](dist/AzerothCore-AddonManager.exe)** syncs your realm's `Player QoL Addons` directly into your local **WoW `3.3.5a (12340)`** client:
+* **Zero-Config WoW Folder Placement:** Drop `AzerothCore-AddonManager.exe` directly into your root **World of Warcraft `3.3.5a`** directory (alongside `Wow.exe` and `Interface/`).
+* **One-Click Portal Sync (`web/addons_api.php`):** Connects directly to your portal's `addons_api.php` endpoint to fetch the live addon catalog, install or update selected addons straight into `Interface/AddOns/`, and keep client addons matched with the server without manual `.zip` extraction.
+
+![AzerothCore Addon Manager](screenshots/addon-installer.png)
+
 ### Database Backups & Atomic Restore
 ![Database Backups](screenshots/backups.png)
 
@@ -195,7 +202,7 @@ All staff tiers (`GM 1+`) automatically bypass the configured realm player queue
 
 | Capability / Action | Player (0) | Mod (1) | GM (2) | Admin (3) | Owner |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Login-Page Player QoL Addons | Yes | Yes | Yes | Yes | Yes |
+| Login-Page Player QoL Addons & Desktop Addon Manager | Yes | Yes | Yes | Yes | Yes |
 | In-Game Queue Bypass | No | Yes | Yes | Yes | Yes |
 | Web Portal Login & Live Telemetry | No | Yes | Yes | Yes | Yes |
 | Create Player Accounts & Reset Passwords | No | Yes | Yes | Yes | Yes |
