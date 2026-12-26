@@ -217,6 +217,9 @@ if ($portalVer === '' && preg_match("/define\(\s*'APP_VERSION'\s*,\s*'([^']+)'\s
 <?php endif; ?>
 <?php $pAddons = scanPlayerAddons($wowVer, $gameBuild); if (!empty($pAddons)): ?>
 <div class="qol-wrap" id="qolWrap">
+<?php if (is_file(__DIR__ . "/dist/AzerothCore-AddonManager.exe")): ?>
+  <div class="qol-lbl" style="margin-bottom:8px;"><span>Windows Addon Manager</span><a href="dist/AzerothCore-AddonManager.exe" download="AzerothCore-AddonManager.exe" style="color:#38bdf8;text-decoration:none;font-weight:600;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">-&gt; Desktop Client &lt;-</a></div>
+<?php endif; ?>
   <div class="qol-lbl"><span>Player QoL Addons (WoW <?= htmlspecialchars($wowVer) ?>)</span><span style="color:#38bdf8;"><?= number_format(count($pAddons)) ?> available</span></div>
   <button type="button" class="qol-btn" onclick="openQolCatalog()">
     <span>Browse &amp; Download QoL Addons...</span><span style="color:#38bdf8;font-weight:700;">&#9776;</span>
