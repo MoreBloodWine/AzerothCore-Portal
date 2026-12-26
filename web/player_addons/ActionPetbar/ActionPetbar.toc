@@ -1,0 +1,7 @@
+## Interface: 30200
+## Title: ActionPetbar
+## Author: DrWiggly
+## Version: 6
+## SavedVariables: ACTIONPETBAR_SavedVars
+## Notes: Makes another pet bar that can be dragged, positioned and scaled.
+ActionPetbar.lua
