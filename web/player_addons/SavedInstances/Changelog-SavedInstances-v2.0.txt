@@ -1,0 +1,6 @@
+2009-01-30  JokeyRhyme  <jokeyrhyme@gmail.com>
+
+	* Locales/enUS.lua, SavedInstances.lua:
+	- added method for seeing instance IDs and time-left
+	[9527265d987d] [v2.0]
+

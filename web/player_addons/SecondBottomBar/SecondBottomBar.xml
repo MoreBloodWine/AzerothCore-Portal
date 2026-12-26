@@ -1,0 +1,286 @@
+﻿<!--
+
+	SecondBottomBar: Adds two twelve button bars to the bottom of the screen above Telo's BottomBar
+		Bottombar copyright: 2004 by Telo, Second Bottombar v1.8 and up maintained by Aganim
+
+	- There are hotkey bindings for each of the added buttons
+
+-->
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Script file="SecondBottomBar.lua"/>
+	<CheckButton name="SecondBottomBarButtonTemplate" inherits="SecureActionButtonTemplate, ActionButtonTemplate" virtual="true">
+		<Scripts>
+			<OnLoad>
+				SecondBottomBarButton_OnLoad();
+			</OnLoad>
+			<OnEvent>
+				SecondBottomBarButton_OnEvent(event);
+			</OnEvent>
+			<PostClick>
+				SecondBottomBarButton_UpdateState();
+			</PostClick>
+			<OnDragStart>
+				if( LOCK_ACTIONBAR ~= "1" or IsModifiedClick("PICKUPACTION") ) then
+					PickupAction(this:GetID());
+					SecondBottomBarButton_UpdateState();
+					SecondBottomBarButton_UpdateFlash();
+				end
+			</OnDragStart>
+			<OnReceiveDrag>
+				PlaceAction(this:GetID());
+				SecondBottomBarButton_UpdateState();
+				SecondBottomBarButton_UpdateFlash();
+			</OnReceiveDrag>
+			<OnEnter>
+				SecondBottomBarButton_SetTooltip(self);
+			</OnEnter>
+			<OnLeave>
+				GameTooltip:Hide();
+			</OnLeave>
+			<OnUpdate>
+				SecondBottomBarButton_OnUpdate(arg1);
+			</OnUpdate>
+		</Scripts>
+	</CheckButton>
+	<Frame name="SecondBottomBar" toplevel="true" frameStrata="LOW" enableMouse="true" parent="BottomBar">
+		<Size>
+			<AbsDimension x="1010" y="41"/>
+		</Size>
+		<Anchors>
+			<Anchor point="BOTTOMLEFT" relativePoint="TOPLEFT">
+				<Offset>
+					<!-- Change how far SBB hovers above BB with y="x", I personally like a 1px space between them, but not everybody shares that opinion.. =)  -->
+					<AbsDimension x="0" y="1"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+		<Scripts>
+			<OnLoad>
+				SecondBottomBar_OnLoad();
+			</OnLoad>
+			<OnShow>
+				SecondBottomBar_OnShow();
+			</OnShow>
+			<OnEvent>
+				SecondBottomBar_OnEvent();
+			</OnEvent>
+		</Scripts>
+	</Frame>
+	<CheckButton name="SecondBottomBarButton1" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="13">
+		<Anchors>
+			<Anchor point="BOTTOMLEFT">
+				<Offset>
+					<AbsDimension x="0" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton2" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="14">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton1" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton3" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="15">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton2" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton4" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="16">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton3" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton5" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="17">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton4" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton6" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="18">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton5" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton7" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="19">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton6" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton8" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="20">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton7" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton9" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="21">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton8" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton10" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="22">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton9" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton11" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="23">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton10" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton12" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="24">
+		<Anchors>
+			<Anchor point="LEFT" relativeTo="SecondBottomBarButton11" relativePoint="RIGHT">
+				<Offset>
+					<AbsDimension x="6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton24" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="36">
+		<Anchors>
+			<Anchor point="BOTTOMRIGHT">
+				<Offset>
+					<AbsDimension x="0" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton23" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="35">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton24" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton22" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="34">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton23" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton21" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="33">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton22" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton20" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="32">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton21" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton19" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="31">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton20" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton18" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="30">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton19" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton17" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="29">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton18" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton16" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="28">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton17" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton15" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="27">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton16" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton14" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="26">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton15" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+	<CheckButton name="SecondBottomBarButton13" inherits="SecondBottomBarButtonTemplate" parent="SecondBottomBar" id="25">
+		<Anchors>
+			<Anchor point="RIGHT" relativeTo="SecondBottomBarButton14" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="-6" y="0"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+	</CheckButton>
+</Ui>

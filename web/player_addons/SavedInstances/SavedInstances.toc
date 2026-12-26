@@ -1,0 +1,40 @@
+## Interface: 30200
+## Title: SavedInstances
+## Notes: Keeps track of the raid IDs saved against your characters.
+## Author: JokeyRhyme <jokeyrhyme@gmail.com>
+## Version: v2.0 (r16)
+## X-AceForum: 14896
+## X-License: BSD
+## X-Category: Raid
+## OptionalDeps: Ace3, FuBar, FuBar2Broker, LibDataBroker-1.1, LibDBIcon-1.0, LibQTip-1.0, LibStub
+#@no-lib-strip@
+## X-Embeds: Ace3, LibDataBroker-1.1, LibDBIcon-1.0, LibQTip-1.0, LibStub
+#@end-no-lib-strip@ 
+## SavedVariables: SavedInstancesDB
+## LoadOnDemand: 0
+## X-Curse-Packaged-Version: v2.0
+## X-Curse-Project-Name: SavedInstances
+## X-Curse-Project-ID: fu-bar_raid-save-fu
+## X-Curse-Repository-ID: wow/fu-bar_raid-save-fu/mainline
+
+#@no-lib-strip@
+libs\LibStub\LibStub.lua
+libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+libs\AceAddon-3.0\AceAddon-3.0.xml
+libs\AceEvent-3.0\AceEvent-3.0.xml
+libs\AceGUI-3.0\AceGUI-3.0.xml
+libs\AceConfig-3.0\AceConfig-3.0.xml
+libs\AceLocale-3.0\AceLocale-3.0.xml
+libs\LibQTip-1.0\LibQTip-1.0.lua
+#@end-no-lib-strip@ 
+
+libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+
+#@no-lib-strip@
+libs\LibDBIcon-1.0\LibDBIcon.lua
+#@end-no-lib-strip@ 
+
+Locales\enUS.lua
+
+SavedInstances.lua
+

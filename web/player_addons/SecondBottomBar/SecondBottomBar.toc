@@ -1,0 +1,9 @@
+## Interface: 30200
+## Title: SecondBottomBar(Continued)
+## Version: 2.2b
+## Author: Aganim, Telo (BottomBar)
+## Notes: Adds a second twenty-four button bar to the bottom of the screen, above Telo´s Bottombar. Please mind Telo has nothing to do with SecondBB, this is merely an addon for his Bottombar.
+## RequiredDeps: BottomBar
+## OptionalDeps: SideBar
+## SavedVariables: SecondBottomBarState
+SecondBottomBar.xml

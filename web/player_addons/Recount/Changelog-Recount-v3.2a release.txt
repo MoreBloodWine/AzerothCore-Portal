@@ -1,0 +1,35 @@
+------------------------------------------------------------------------
+r1064 | elsia | 2009-08-05 04:11:56 +0000 (Wed, 05 Aug 2009) | 1 line
+Changed paths:
+   A /tags/v3.2a release (from /trunk:1063)
+
+Tagging as v3.2a release
+------------------------------------------------------------------------
+r1063 | elsia | 2009-08-05 04:09:51 +0000 (Wed, 05 Aug 2009) | 1 line
+Changed paths:
+   M /trunk/Recount.toc
+
+- Bumpity toc.
+------------------------------------------------------------------------
+r1062 | elsia | 2009-08-03 00:53:57 +0000 (Mon, 03 Aug 2009) | 2 lines
+Changed paths:
+   M /trunk/Recount.lua
+
+- Resize grips will now properly update when a profile change happens.
+
+------------------------------------------------------------------------
+r1061 | elsia | 2009-07-05 13:07:54 +0000 (Sun, 05 Jul 2009) | 3 lines
+Changed paths:
+   M /trunk/Tracker.lua
+
+- 3.1->3.2 compatibility. Now should handle crits correctly on both build types. Absorb field is implemented but not yet fully handled. Also implements the UNIT_DISSIPATES event.
+- Removed some idle commented stuff.
+
+------------------------------------------------------------------------
+r1060 | elsia | 2009-07-03 17:31:15 +0000 (Fri, 03 Jul 2009) | 2 lines
+Changed paths:
+   M /trunk/Recount.lua
+
+- Changed handling of greater elementals. Now these are detected via cascaded (inherited) SPELL_SUMMON.
+
+------------------------------------------------------------------------

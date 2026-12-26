@@ -1,0 +1,170 @@
+<Bindings>
+	<Binding name="SECONDBOTTOMACTIONBUTTON1" runOnUp="true" header="SECONDBOTTOMBAR">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(1);
+		else
+			SecondBottomBarButtonUp(1);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON2" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(2);
+		else
+			SecondBottomBarButtonUp(2);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON3" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(3);
+		else
+			SecondBottomBarButtonUp(3);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON4" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(4);
+		else
+			SecondBottomBarButtonUp(4);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON5" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(5);
+		else
+			SecondBottomBarButtonUp(5);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON6" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(6);
+		else
+			SecondBottomBarButtonUp(6);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON7" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(7);
+		else
+			SecondBottomBarButtonUp(7);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON8" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(8);
+		else
+			SecondBottomBarButtonUp(8);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON9" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(9);
+		else
+			SecondBottomBarButtonUp(9);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON10" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(10);
+		else
+			SecondBottomBarButtonUp(10);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON11" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(11);
+		else
+			SecondBottomBarButtonUp(11);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON12" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(12);
+		else
+			SecondBottomBarButtonUp(12);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON13" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(13);
+		else
+			SecondBottomBarButtonUp(13);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON14" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(14);
+		else
+			SecondBottomBarButtonUp(14);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON15" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(15);
+		else
+			SecondBottomBarButtonUp(15);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON16" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(16);
+		else
+			SecondBottomBarButtonUp(16);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON17" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(17);
+		else
+			SecondBottomBarButtonUp(17);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON18" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(18);
+		else
+			SecondBottomBarButtonUp(18);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON19" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(19);
+		else
+			SecondBottomBarButtonUp(19);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON20" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(20);
+		else
+			SecondBottomBarButtonUp(20);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON21" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(21);
+		else
+			SecondBottomBarButtonUp(21);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON22" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(22);
+		else
+			SecondBottomBarButtonUp(22);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON23" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(23);
+		else
+			SecondBottomBarButtonUp(23);
+		end
+	</Binding>
+	<Binding name="SECONDBOTTOMACTIONBUTTON24" runOnUp="true">
+		if ( keystate == "down" ) then
+			SecondBottomBarButtonDown(24);
+		else
+			SecondBottomBarButtonUp(24);
+		end
+	</Binding>
+</Bindings>
