@@ -1,0 +1,184 @@
+------------------------------------------------------------------------
+r231 | pazza | 2009-10-27 05:46:45 +0000 (Tue, 27 Oct 2009) | 1 line
+Changed paths:
+   A /tags/3.2.2 (from /trunk:230)
+
+Tagging as 3.2.2
+------------------------------------------------------------------------
+r230 | pazza | 2009-10-27 05:45:21 +0000 (Tue, 27 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Modules/ClickControl.lua
+   M /trunk/WIM.lua
+   M /trunk/WIM.toc
+
+ready to tag
+------------------------------------------------------------------------
+r229 | pazza | 2009-10-21 21:25:39 +0000 (Wed, 21 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Modules/ClickControl.lua
+   M /trunk/Sources/Options/OptionsTookKit.lua
+
+added scroll bars to WIM's option menus.
+------------------------------------------------------------------------
+r228 | pazza | 2009-10-21 03:17:58 +0000 (Wed, 21 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Modules/ClickControl.lua
+   M /trunk/Modules/Includes.xml
+   M /trunk/Modules/Negotiate.lua
+   M /trunk/Modules/W2W.lua
+   A /trunk/Modules/W2Wv2.lua
+   M /trunk/Sources/Includes.xml
+   A /trunk/Sources/OpCodes.lua
+   M /trunk/Sources/Socket.lua
+   M /trunk/WIM.lua
+
+Implementing new W2W protocol with the goal to reduce addon traffic and to increase efficiency.
+------------------------------------------------------------------------
+r226 | pazza | 2009-10-19 18:08:48 +0000 (Mon, 19 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+
+curseforge tagging not working? trying again.
+------------------------------------------------------------------------
+r225 | pazza | 2009-10-19 17:39:46 +0000 (Mon, 19 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Localization/ruRU.lua
+
+Prep for release.
+------------------------------------------------------------------------
+r224 | 01satkins | 2009-10-19 06:47:50 +0000 (Mon, 19 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/WIM.lua
+
+Prepare for release. Now you HAVE to release it tomorrow :P
+------------------------------------------------------------------------
+r223 | pazza | 2009-10-19 05:53:49 +0000 (Mon, 19 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Modules/WhisperEngine.lua
+
+*Modified replyTellTarget hook's behavior (Thank you Stewart)
+------------------------------------------------------------------------
+r222 | pazza | 2009-10-13 18:01:48 +0000 (Tue, 13 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/Localization/enUS.lua
+   M /trunk/Modules/W2W.lua
+   M /trunk/Sources/Socket.lua
+   M /trunk/WIM.lua
+
+last one I swear...
+------------------------------------------------------------------------
+r221 | pazza | 2009-10-13 17:44:41 +0000 (Tue, 13 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/Sources/Socket.lua
+
+logic mismatch in last revision.
+------------------------------------------------------------------------
+r220 | pazza | 2009-10-13 17:27:49 +0000 (Tue, 13 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Localization/enUS.lua
+   M /trunk/Modules/W2W.lua
+   M /trunk/Sources/Socket.lua
+
+-Removed isPrivateServer restriction from W2W (/wim addon_messages)
+------------------------------------------------------------------------
+r219 | pazza | 2009-10-13 17:09:18 +0000 (Tue, 13 Oct 2009) | 2 lines
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Sources/Options/CoreOptions.lua
+   M /trunk/Sources/WindowHandler.lua
+   M /trunk/WIM.lua
+   M /trunk/WIM.toc
+
++Added Message Format option 'Bracket names.'.
+*Upped version to 3.2.x
+------------------------------------------------------------------------
+r218 | pazza | 2009-10-13 01:19:02 +0000 (Tue, 13 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Localization/enUS.lua
+   M /trunk/Sources/Constants.lua
+   M /trunk/Sources/Options/CoreOptions.lua
+   M /trunk/Sources/WindowHandler.lua
+   M /trunk/WIM.lua
+
++Added Name/Class colorizing to names in chat.
+------------------------------------------------------------------------
+r217 | pazza | 2009-10-12 06:33:08 +0000 (Mon, 12 Oct 2009) | 2 lines
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Modules/ChatEngine.lua
+   M /trunk/Modules/Filters.lua
+   M /trunk/Modules/WhisperEngine.lua
+   M /trunk/WIM.lua
+
+    *Fixed bug when editing filters. Changes saved even though user clicked 'Cancel'.
+    *Fixed bug -- Wasn't updating args from message event filters.
+------------------------------------------------------------------------
+r216 | pazza | 2009-10-11 07:11:30 +0000 (Sun, 11 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/Modules/Filters.lua
+
+Fixed an issue with new level/class filter. (Stewart please test. apparently I can't dual box on a mac :-/)
+------------------------------------------------------------------------
+r215 | pazza | 2009-10-11 04:52:23 +0000 (Sun, 11 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Localization/enUS.lua
+   M /trunk/Modules/ClickControl.lua
+   M /trunk/Sources/Options/CoreOptions.lua
+
++Added World Frame Click Detection. You can now click out of a WIM window.
+------------------------------------------------------------------------
+r214 | pazza | 2009-10-08 22:28:57 +0000 (Thu, 08 Oct 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   A /trunk/Modules/ClickControl.lua
+   M /trunk/Modules/Expose.lua
+   M /trunk/Modules/Includes.xml
+   M /trunk/Sources/Options/CoreOptions.lua
+
+Added new Module. (Experimental) Adds click detection to World Frame
+------------------------------------------------------------------------
+r213 | pazza | 2009-10-08 19:56:40 +0000 (Thu, 08 Oct 2009) | 3 lines
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Localization/enUS.lua
+   M /trunk/Modules/ChatEngine.lua
+   M /trunk/Modules/Filters.lua
+   M /trunk/Modules/Sounds.lua
+   M /trunk/Sources/Constants.lua
+
+    +Added option to World & Custom channels to disable sounds.
+    *Fixed bug in History Viewer when viewing blocked users.
+    +Added class selection to level filter.
+------------------------------------------------------------------------
+r212 | pazza | 2009-10-08 17:29:21 +0000 (Thu, 08 Oct 2009) | 2 lines
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Localization/enUS.lua
+   M /trunk/Modules/ChatEngine.lua
+   M /trunk/Modules/URLHandler.lua
+   M /trunk/Modules/WhisperEngine.lua
+   M /trunk/Sources/Options/CoreOptions.lua
+   M /trunk/Sources/TabHandler.lua
+   M /trunk/Sources/WindowHandler.lua
+   M /trunk/WIM.lua
+
+    +Added option '<Tab> to advance tell target.' (Thank you Nathan)
+    +Added WIM API RegisterPreSendFilterText(function).
+------------------------------------------------------------------------
+r211 | pazza | 2009-09-21 19:15:35 +0000 (Mon, 21 Sep 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Localization/frFR.lua
+   M /trunk/WIM.lua
+
+Updated french translations and set new versioning for 3.1.4 beta.
+------------------------------------------------------------------------

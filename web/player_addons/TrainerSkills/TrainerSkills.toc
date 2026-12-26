@@ -1,0 +1,12 @@
+## Interface: 30200
+## Title: TrainerSkills
+## Author: Razzer (Gandalf501 Mod) (Hergonan 2.4 fix)
+## Version: 3.11c
+## Notes: Shows the trainer frame from anywhere
+## URL: http://wow.pchjaelp.dk (Original)
+## OptionalDeps: myAddOns,Titan Panel,Reagent Data
+## DefaultState: Enabled
+## LoadOnDemand: 0
+## SavedVariables: TrainerSkillsDB,TrainerSkillsVar,TrainerSkillsTrainerTypes
+TrainerSkills.xml
+TrainerSkillsConfig.xml

@@ -1,0 +1,137 @@
+------------------------------------------------------------------------
+r250 | pazza | 2010-02-23 15:11:10 +0000 (Tue, 23 Feb 2010) | 6 lines
+Changed paths:
+   A /tags/3.3.3 (from /trunk:249)
+
+Tagging as 3.3.3
+
+    *Animation system now part of WIM namespace preventing local/global confusion.
+    *libChatHandler-1.0 no longer hooks the Default ChatFrame reducing tainted objects.
+    *Created API to handle custom SetItemRef calls - Eliminated large cause of taint plaguing.
+    *Includes a revised version of libWho-2.0. Eliminates tainting of FriendsFrame.
+------------------------------------------------------------------------
+r249 | pazza | 2010-02-23 15:09:10 +0000 (Tue, 23 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/WIM.lua
+   M /trunk/WIM.toc
+
+prep for tagging
+------------------------------------------------------------------------
+r248 | pazza | 2010-02-21 16:31:51 +0000 (Sun, 21 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+
+updated changelog notes.
+------------------------------------------------------------------------
+r247 | pazza | 2010-02-19 06:36:51 +0000 (Fri, 19 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Modules/Filters.lua
+   M /trunk/Modules/URLHandler.lua
+
+taint removal
+------------------------------------------------------------------------
+r246 | pazza | 2010-02-19 06:35:53 +0000 (Fri, 19 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/Sources/Hooks.lua
+
+continued effort to fend off the taint plague.
+------------------------------------------------------------------------
+r245 | pazza | 2010-02-18 21:09:39 +0000 (Thu, 18 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Sources/Animations.lua
+   M /trunk/WIM.lua
+
+Beta - People with taint issues please try this.
+------------------------------------------------------------------------
+r243 | pazza | 2010-02-16 16:55:07 +0000 (Tue, 16 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/WIM.lua
+   M /trunk/WIM.toc
+
+prep for release
+------------------------------------------------------------------------
+r242 | pazza | 2010-02-16 16:54:09 +0000 (Tue, 16 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Sources/WindowHandler.lua
+
+Fixed bug in the OffScreenTracker Module
+------------------------------------------------------------------------
+r240 | pazza | 2010-02-16 05:19:55 +0000 (Tue, 16 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/WIM.lua
+
+prep for tagging.
+------------------------------------------------------------------------
+r239 | pazza | 2010-02-15 18:42:58 +0000 (Mon, 15 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Localization/enUS.lua
+   M /trunk/Modules/OffScreenTracker.lua
+   M /trunk/Sources/WindowHandler.lua
+
+Added OffScreenTracker Module - Monitors windows when dragged off the screen.
+------------------------------------------------------------------------
+r238 | pazza | 2010-02-13 01:44:57 +0000 (Sat, 13 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Localization/enUS.lua
+   M /trunk/Modules/Includes.xml
+   A /trunk/Modules/OffScreenTracker.lua
+   M /trunk/Modules/Tutorials.lua
+   M /trunk/Sources/Options/CoreOptions.lua
+   M /trunk/Sources/WindowHandler.lua
+
+Added place holder for new WIM module and added a couple Module API events.
+------------------------------------------------------------------------
+r237 | pazza | 2010-02-12 22:48:10 +0000 (Fri, 12 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Modules/Tutorials.lua
+   M /trunk/WIM.lua
+   M /trunk/WIM.toc
+
+deleted some unused calls and updated some versioning.
+------------------------------------------------------------------------
+r236 | pazza | 2010-02-12 22:33:26 +0000 (Fri, 12 Feb 2010) | 1 line
+Changed paths:
+   D /trunk/Modules/Textures/tutorial.tga
+   M /trunk/Modules/Tutorials.lua
+
+Updated new image -- added tga compression.
+------------------------------------------------------------------------
+r235 | pazza | 2010-02-12 22:30:52 +0000 (Fri, 12 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/Modules/Textures/UI-TUTORIAL-FRAME.tga
+
+Updated new image -- added tga compression.
+------------------------------------------------------------------------
+r234 | pazza | 2010-02-12 22:22:32 +0000 (Fri, 12 Feb 2010) | 1 line
+Changed paths:
+   A /trunk/Modules/Textures/UI-TUTORIAL-FRAME.tga
+
+Updated WIM's Tutorial System to utilize Blizzard's new Tutorials.
+------------------------------------------------------------------------
+r233 | pazza | 2010-02-11 22:51:34 +0000 (Thu, 11 Feb 2010) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Modules/ChatEngine.lua
+   M /trunk/Modules/Sounds.lua
+   M /trunk/Modules/Tutorials.lua
+   M /trunk/Sources/WindowHandler.lua
+
+Wiping away some cobwebs....
+------------------------------------------------------------------------
+r232 | pazza | 2009-12-12 07:57:46 +0000 (Sat, 12 Dec 2009) | 1 line
+Changed paths:
+   M /trunk/ChangeLog.lua
+   M /trunk/Modules/ChatEngine.lua
+   M /trunk/WIM.lua
+   M /trunk/WIM.toc
+
+Added event handing for CHAT_MSG_PARTY_LEADER
+------------------------------------------------------------------------
