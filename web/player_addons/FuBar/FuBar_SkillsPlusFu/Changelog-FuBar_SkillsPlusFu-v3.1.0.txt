@@ -1,0 +1,24 @@
+------------------------------------------------------------------------
+r131 | jaydehawk | 2009-05-16 09:29:59 +0000 (Sat, 16 May 2009) | 1 line
+Changed paths:
+   A /tags/v3.1.0 (from /trunk:130)
+
+Tagging as v3.1.0
+------------------------------------------------------------------------
+r130 | jaydehawk | 2009-05-15 07:56:15 +0000 (Fri, 15 May 2009) | 2 lines
+Changed paths:
+   M /trunk/FuBar_SkillsPlusFu.toc
+   M /trunk/SkillsPlusFu-readme.txt
+
+FuBar_SkillsPlusFu:
+- 3.1.0 - updated TOC
+------------------------------------------------------------------------
+r129 | jaydehawk | 2009-02-11 10:02:26 +0000 (Wed, 11 Feb 2009) | 2 lines
+Changed paths:
+   M /trunk/FuBar_SkillsPlusFu.toc
+   M /trunk/SkillsPlusFu-readme.txt
+   M /trunk/SkillsPlusFu.lua
+
+FuBar_SkillsPlusFu:
+- 3.0.6 - added cooldowns for Mooshroud, Ebonweave, Spellweave and Icy Prism (serious2)
+------------------------------------------------------------------------

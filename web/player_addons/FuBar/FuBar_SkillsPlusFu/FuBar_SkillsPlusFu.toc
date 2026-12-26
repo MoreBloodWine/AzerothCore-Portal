@@ -1,0 +1,35 @@
+﻿## Interface: 30300
+## Title: FuBar - |cffffffffSkillsPlus|r|cff00ff00Fu|r
+## Notes: Shows skills in a tooltip and allow them to be used. Also keeps track of Cooldowns.
+## Notes-zhTW: 顯示交易技能/冷卻資訊。
+## Version: 3.3.1
+## Author: Jayhawk
+## X-Category: Interface Enhancements
+## X-Date: 2010.03.31
+## X-eMail: jayhawk@demon.eyrie.nl
+## X-Website: http://jayhawk.wowinterface.com/portal.php
+## Dependencies: 
+## OptionalDeps: FuBar, Ace2, LibCrayon-3.0
+## SavedVariables: SkillsPlusFuDB
+## LoadOnDemand: 0
+## X-Curse-Packaged-Version: v3.0.1
+## X-Curse-Packaged-Version: r122
+## X-Curse-Packaged-Version: v3.0.4
+## X-Curse-Project-Name: FuBar_SkillsPlusFu
+## X-Curse-Project-ID: fu-bar_skills-plus-fu
+## X-Curse-Repository-ID: wow/fu-bar_skills-plus-fu/mainline
+## X-Curse-Packaged-Version: v3.3.1
+## X-Curse-Project-Name: FuBar_SkillsPlusFu
+## X-Curse-Project-ID: fu-bar_skills-plus-fu
+## X-Curse-Repository-ID: wow/fu-bar_skills-plus-fu/mainline
+
+embeds.xml
+
+SkillsPlusFuLocals-enUS.lua
+SkillsPlusFuLocals-deDE.lua
+SkillsPlusFuLocals-frFR.lua
+SkillsPlusFuLocals-zhTW.lua
+SkillsPlusFuLocals-koKR.lua
+SkillsPlusFu.lua
+
+

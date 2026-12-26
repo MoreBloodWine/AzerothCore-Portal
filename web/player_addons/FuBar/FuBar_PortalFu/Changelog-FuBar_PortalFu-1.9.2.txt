@@ -1,0 +1,222 @@
+------------------------------------------------------------------------
+r43 | crazybenny | 2008-11-15 19:20:47 +0000 (Sat, 15 Nov 2008) | 1 line
+Changed paths:
+   A /tags/1.9.2 (from /trunk:42)
+
+Tagging as 1.9.2
+------------------------------------------------------------------------
+r42 | crazybenny | 2008-11-15 19:19:47 +0000 (Sat, 15 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+
+so long AddonLoader and thx for all the fish!
+------------------------------------------------------------------------
+r40 | crazybenny | 2008-11-15 16:23:15 +0000 (Sat, 15 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+
+damn DKs!
+------------------------------------------------------------------------
+r38 | crazybenny | 2008-11-15 09:55:52 +0000 (Sat, 15 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+   M /trunk/locales.lua
+
+added support for durids, DKs and shamans
+------------------------------------------------------------------------
+r37 | crazybenny | 2008-11-03 15:17:09 +0000 (Mon, 03 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/PortalFu.lua
+
+added spell icon to dropdown
+------------------------------------------------------------------------
+r35 | crazybenny | 2008-11-01 10:21:26 +0000 (Sat, 01 Nov 2008) | 2 lines
+Changed paths:
+   M /trunk/PortalFu.lua
+   M /trunk/locales.lua
+
+- added deDE locale by a_m
+- now registering right event, how could I miss that?
+------------------------------------------------------------------------
+r34 | crazybenny | 2008-10-28 23:32:13 +0000 (Tue, 28 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/PortalFu.lua
+
+minor change
+------------------------------------------------------------------------
+r33 | crazybenny | 2008-10-27 13:22:52 +0000 (Mon, 27 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+
+using no-lib-strip
+------------------------------------------------------------------------
+r32 | crazybenny | 2008-10-27 12:26:55 +0000 (Mon, 27 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/PortalFu.lua
+
+added dalaran portals
+------------------------------------------------------------------------
+r31 | crazybenny | 2008-10-27 12:20:33 +0000 (Mon, 27 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   D /trunk/embeds.xml
+
+remove embeds.xml, I never liked it anyway!
+------------------------------------------------------------------------
+r30 | crazybenny | 2008-10-22 19:08:21 +0000 (Wed, 22 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+
+small changes in toc
+------------------------------------------------------------------------
+r28 | crazybenny | 2008-10-21 16:21:35 +0000 (Tue, 21 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/locales.lua
+
+fixed typo
+------------------------------------------------------------------------
+r26 | crazybenny | 2008-10-21 12:51:17 +0000 (Tue, 21 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+   M /trunk/locales.lua
+
+added russian translation by synchrophazer
+------------------------------------------------------------------------
+r24 | crazybenny | 2008-10-21 09:26:07 +0000 (Tue, 21 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/PortalFu.lua
+
+fixed error: PortalFu.lua:25: bad argument #2 to 'sort' (function expected, got table)
+------------------------------------------------------------------------
+r22 | crazybenny | 2008-10-18 17:19:42 +0000 (Sat, 18 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+
+added command "/fubar" to turn on minimap button
+------------------------------------------------------------------------
+r20 | crazybenny | 2008-10-18 13:09:46 +0000 (Sat, 18 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+
+fix minimap button again
+------------------------------------------------------------------------
+r19 | crazybenny | 2008-10-18 13:00:02 +0000 (Sat, 18 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/PortalFu.lua
+
+moved minimap position
+------------------------------------------------------------------------
+r17 | crazybenny | 2008-10-15 21:01:12 +0000 (Wed, 15 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+
+bump toc for 3.0.2
+------------------------------------------------------------------------
+r16 | crazybenny | 2008-10-14 11:45:34 +0000 (Tue, 14 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+
+pointing externals to new wowace repos
+------------------------------------------------------------------------
+r15 | crazybenny | 2008-09-16 06:37:53 +0000 (Tue, 16 Sep 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+
+tweaked .toc
+------------------------------------------------------------------------
+r14 | crazybenny | 2008-09-10 08:44:10 +0000 (Wed, 10 Sep 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+
+added AddonLoader .toc field
+------------------------------------------------------------------------
+r13 | crazybenny | 2008-09-04 12:23:39 +0000 (Thu, 04 Sep 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+
+added AddonLoader .toc field
+------------------------------------------------------------------------
+r11 | crazybenny | 2008-08-28 14:29:39 +0000 (Thu, 28 Aug 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+
+forgot few modifications in previous commit...noob
+------------------------------------------------------------------------
+r10 | crazybenny | 2008-08-28 14:25:08 +0000 (Thu, 28 Aug 2008) | 1 line
+Changed paths:
+   M /trunk/PortalFu.lua
+   M /trunk/locales.lua
+
+Added support for Hearthstone
+------------------------------------------------------------------------
+r9 | crazybenny | 2008-08-20 13:49:15 +0000 (Wed, 20 Aug 2008) | 1 line
+Changed paths:
+   M /trunk/PortalFu.lua
+
+small optimization
+------------------------------------------------------------------------
+r8 | crazybenny | 2008-08-15 14:03:35 +0000 (Fri, 15 Aug 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+   M /trunk/locales.lua
+
+another code cleanup
+------------------------------------------------------------------------
+r6 | crazybenny | 2008-08-13 23:20:01 +0000 (Wed, 13 Aug 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/embeds.xml
+
+version 1.0
+------------------------------------------------------------------------
+r5 | crazybenny | 2008-08-13 22:42:16 +0000 (Wed, 13 Aug 2008) | 1 line
+Changed paths:
+   A /trunk/.pkgmeta
+
+added .pkgmeta
+------------------------------------------------------------------------
+r4 | crazybenny | 2008-08-13 22:30:37 +0000 (Wed, 13 Aug 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+   M /trunk/embeds.xml
+   M /trunk/locales.lua
+
+cleared up some code
+------------------------------------------------------------------------
+r3 | crazybenny | 2008-08-13 21:53:52 +0000 (Wed, 13 Aug 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_PortalFu.toc
+   M /trunk/PortalFu.lua
+   M /trunk/embeds.xml
+   D /trunk/locale_enUS.lua
+   A /trunk/locales.lua (from /trunk/locale_enUS.lua:2)
+
+first working version, need to clear up the code
+------------------------------------------------------------------------
+r2 | crazybenny | 2008-08-13 16:10:13 +0000 (Wed, 13 Aug 2008) | 1 line
+Changed paths:
+   A /trunk/FuBar_PortalFu.toc
+   A /trunk/PortalFu.lua
+   A /trunk/embeds.xml
+   A /trunk/locale_enUS.lua
+
+initial commit
+------------------------------------------------------------------------
+r1 | root | 2008-08-13 15:14:14 +0000 (Wed, 13 Aug 2008) | 1 line
+Changed paths:
+   A /branches
+   A /tags
+   A /trunk
+
+"portalfu/mainline: Initial Import"
+------------------------------------------------------------------------

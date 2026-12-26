@@ -1,0 +1,25 @@
+## Interface: 30200
+## Name: FuBar_RecountFu
+## Title: FuBar - |cffffffffRecount|r|cff00ff00Fu|r
+## Notes: A FuBar plugin to show Recount.
+## Notes-deDE: FuBar Plugin für Recount.
+## Notes-zhCN: ?? FuBar plugin ???? Recount
+## Notes-zhTW: ?? FuBar plugin ???? Recount
+## Notes-ruRU: FuBar-?????? ??? Recount.
+## Version: 3.6
+## X-Category: Combat
+## X-Date: 2008-10-18
+## X-eMail: broliant@converge-dh.com
+## X-Website: http://www.converge-dh.com/
+## Author: Broliant
+## Dependencies: Recount, FuBar
+## SavedVariables: RecountFuDB
+## LoadOnDemand: 1
+
+## X-Localizations: enUS, enGB, deDE, zhCN, zhTW, koKR, ruRU
+## X-CompatibleLocales: enUS, enGB, deDE, frFR, esES, esMX, zhCN, zhTW, koKR, ruRU
+
+embeds.xml
+
+RecountFu.lua
+RecountFu_Options.lua

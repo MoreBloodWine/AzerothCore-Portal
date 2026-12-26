@@ -1,0 +1,8 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Script file="Viewer.lua"/>
+	<Script file="text\changelog.lua"/>
+	<Script file="text\help.lua"/>
+	<Script file="text\upgrade.lua"/>
+	<Script file="text\welcome.lua"/>
+</Ui>

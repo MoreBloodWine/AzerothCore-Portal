@@ -1,0 +1,395 @@
+------------------------------------------------------------------------
+r70 | broliant | 2008-10-18 11:15:18 +0000 (Sat, 18 Oct 2008) | 2 lines
+Changed paths:
+   A /tags/v3.6.1-release (from /trunk:69)
+
+FuBar_RecountFu: Tagging this as a proper release.
+
+------------------------------------------------------------------------
+r69 | broliant | 2008-10-18 11:14:02 +0000 (Sat, 18 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/changelog.txt
+   M /trunk/embeds.xml
+
+FuBar_RecountFu: Updated the embeds.xml reference to Crayon-2.0 library.
+------------------------------------------------------------------------
+r67 | broliant | 2008-10-18 01:13:57 +0000 (Sat, 18 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_RecountFu.toc
+   M /trunk/changelog.txt
+
+FuBar_RecountFu: ToC updated to mark this addon as compatible with the 3.0.2. patch so users do not have to enable the "load out of date addons" option.
+------------------------------------------------------------------------
+r66 | broliant | 2008-10-18 01:09:36 +0000 (Sat, 18 Oct 2008) | 1 line
+Changed paths:
+   M /trunk
+   M /trunk/.pkgmeta
+
+FuBar_RecountFu: Project properties ('externals') removed and .pkgmeta updated to reflect the correct location of all libraries under the new SVN repository structures.
+------------------------------------------------------------------------
+r65 | swix | 2008-10-14 04:45:24 +0000 (Tue, 14 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_RecountFu.toc
+   M /trunk/RecountFu.lua
+   M /trunk/RecountFu_Options.lua
+
+Added ruRU locale
+------------------------------------------------------------------------
+r64 | root | 2008-09-30 15:54:52 +0000 (Tue, 30 Sep 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+
+Hopefully fix .pkgmeta
+------------------------------------------------------------------------
+r63 | root | 2008-09-29 21:35:17 +0000 (Mon, 29 Sep 2008) | 1 line
+Changed paths:
+   M /trunk
+   A /trunk/.pkgmeta
+
+Facilitate WowAce-on-CurseForge transition
+------------------------------------------------------------------------
+r61 | root | 2008-09-29 20:58:01 +0000 (Mon, 29 Sep 2008) | 1 line
+Changed paths:
+   D /tmp/trunk/FuBar_RecountFu
+   A /trunk (from /tmp/trunk/FuBar_RecountFu:60)
+
+Importing old repo data under /trunk
+------------------------------------------------------------------------
+r58 | cremor | 2008-06-16 11:45:25 +0000 (Mon, 16 Jun 2008) | 4 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+   A /tmp/trunk/FuBar_RecountFu/embeds.xml
+   D /tmp/trunk/FuBar_RecountFu/libs
+
+FuBar_RecountFu:
+- Fixed foldername of Dewdrop-2.0 external
+- Added embeds.xml
+- Removed empty libs folder because svn:externals creates it anyway
+------------------------------------------------------------------------
+r56 | 7destiny | 2008-04-17 06:59:17 +0000 (Thu, 17 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- koKR Update
+------------------------------------------------------------------------
+r55 | scorpio0920 | 2008-04-14 15:20:48 +0000 (Mon, 14 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- Update zhTW & zhCN localization.
+------------------------------------------------------------------------
+r54 | kunda | 2008-04-14 14:39:17 +0000 (Mon, 14 Apr 2008) | 8 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- added order to option menu
+- little cleanup (removed some spaces and so)
+- removed show/hide option: we have a toggle option, that's enough, or? and show/hide is in recount console options too
+- use ShowReset instead of ResetData in Reset option to have the confirm window
+- localized some strings
+- removed unused locales strings ("Unknown Spells")
+- deDE update
+------------------------------------------------------------------------
+r53 | scorpio0920 | 2008-04-13 21:45:06 +0000 (Sun, 13 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+
+FuBar_RecountFu:
+- Added Notes-zhTW and Notes-zhCN.
+------------------------------------------------------------------------
+r52 | elsia | 2008-04-12 21:25:51 +0000 (Sat, 12 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu:
+- Proper order for main window refreshing.
+------------------------------------------------------------------------
+r51 | darkclaw | 2008-04-12 19:08:57 +0000 (Sat, 12 Apr 2008) | 3 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- Tweaked the Fubar Text Options menu in RecountFu_Options.lua
+- fixed and added some default in RecountFu.lua
+------------------------------------------------------------------------
+r50 | elsia | 2008-04-12 17:27:15 +0000 (Sat, 12 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu:
+- Properly refresh main window when showing it.
+------------------------------------------------------------------------
+r49 | elsia | 2008-04-11 13:40:48 +0000 (Fri, 11 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu:
+- No longer adds ungrouped pets to raid dps calculation.
+------------------------------------------------------------------------
+r48 | elsia | 2008-04-11 10:15:31 +0000 (Fri, 11 Apr 2008) | 3 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- Using Recount's new MergedPetDamageDPS call to get matching merge pet damage/dps readings.
+- Fixed bug where solo DPS wasn't used when overall data was selected.
+------------------------------------------------------------------------
+r47 | elsia | 2008-04-10 13:58:07 +0000 (Thu, 10 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- Removed "Unknown Spells" as it's no longer needed or supported by Recount.
+------------------------------------------------------------------------
+r46 | scorpio0920 | 2008-04-08 01:46:45 +0000 (Tue, 08 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu:
+- Update zhTW localization.
+------------------------------------------------------------------------
+r45 | yleaf | 2008-04-07 10:46:36 +0000 (Mon, 07 Apr 2008) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu: zhCN & zhTW recheck
+------------------------------------------------------------------------
+r44 | elsia | 2008-04-06 21:07:26 +0000 (Sun, 06 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu:
+- Changed to new combat data storage format.
+------------------------------------------------------------------------
+r43 | 7destiny | 2008-04-06 16:07:23 +0000 (Sun, 06 Apr 2008) | 3 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- Removed some duplicated locale strings
+- add koKR locale
+------------------------------------------------------------------------
+r42 | scorpio0920 | 2008-04-06 08:58:41 +0000 (Sun, 06 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- Update zhTW localization.
+------------------------------------------------------------------------
+r41 | yleaf | 2008-04-06 08:06:06 +0000 (Sun, 06 Apr 2008) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu: add more locals. now it can be localized completely.
+------------------------------------------------------------------------
+r40 | yleaf | 2008-03-28 09:18:35 +0000 (Fri, 28 Mar 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu:
+- add zhCN locale
+------------------------------------------------------------------------
+r39 | elsia | 2008-03-26 12:40:28 +0000 (Wed, 26 Mar 2008) | 3 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- Fixed for new Recount db/SVPC handling.
+- Made main window mode selection option flexible, by creating it from Recount's table. This will keep this working even if Recount allows optional modes (like Threat etc).
+------------------------------------------------------------------------
+r38 | broliant | 2008-03-26 09:46:28 +0000 (Wed, 26 Mar 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+
+FuBar_RecountFu: Updated ToC file for patch 2.4.
+
+------------------------------------------------------------------------
+r36 | prudence | 2008-03-20 12:50:36 +0000 (Thu, 20 Mar 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu:
+- a little optimization for Raid DPS
+------------------------------------------------------------------------
+r35 | prudence | 2008-03-19 12:40:21 +0000 (Wed, 19 Mar 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- ADD Show Self/Raid DPS in the Fubar Toolbar option
+------------------------------------------------------------------------
+r34 | ackis | 2008-01-19 01:02:57 +0000 (Sat, 19 Jan 2008) | 3 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- Typo fix for Unknown spells
+- Set logtemplate property
+------------------------------------------------------------------------
+r33 | elsia | 2008-01-16 22:06:56 +0000 (Wed, 16 Jan 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+
+FuBar_RecountFu:
+- Fixed error when trying to report versions for unsync'd recount
+------------------------------------------------------------------------
+r32 | broliant | 2007-11-14 23:54:07 +0000 (Wed, 14 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+   M /tmp/trunk/FuBar_RecountFu/changelog.txt
+
+FuBar_RecountFu: Updated TOC file "Interface" value to 20300 for the release of the 2.3 client patch.
+------------------------------------------------------------------------
+r31 | scorpio0920 | 2007-11-12 10:48:57 +0000 (Mon, 12 Nov 2007) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu:
+- Added zhTW translation.
+------------------------------------------------------------------------
+r30 | broliant | 2007-11-06 07:01:38 +0000 (Tue, 06 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/changelog.txt
+
+FuBar_RecountFu: Updated tooltip options and added "time spent in last battle" functions submitted by T.I.
+------------------------------------------------------------------------
+r29 | schelli | 2007-10-24 22:31:17 +0000 (Wed, 24 Oct 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+
+FuBar_RecountFu : added alt click to reset option
+------------------------------------------------------------------------
+r28 | broliant | 2007-10-07 22:42:03 +0000 (Sun, 07 Oct 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   A /tmp/trunk/FuBar_RecountFu/RecountFu_Options.lua
+   M /tmp/trunk/FuBar_RecountFu/changelog.txt
+
+FuBar_RecountFu: Added the DPS tooltip display code submitted by T.I.
+------------------------------------------------------------------------
+r27 | broliant | 2007-09-26 06:31:38 +0000 (Wed, 26 Sep 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+   M /tmp/trunk/FuBar_RecountFu/changelog.txt
+
+FuBar_RecountFu: Updated TOC file "Interface" value to 20200 for the release of the 2.2 client patch.
+------------------------------------------------------------------------
+r26 | broliant | 2007-09-22 09:35:32 +0000 (Sat, 22 Sep 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+   M /tmp/trunk/FuBar_RecountFu/RecountFu.lua
+   M /tmp/trunk/FuBar_RecountFu/changelog.txt
+
+FuBar_RecountFu: Updated right-click menu options and added German text localisations for the tooltip.
+------------------------------------------------------------------------
+r25 | broliant | 2007-07-28 17:43:17 +0000 (Sat, 28 Jul 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+
+FuBar_RecountFu: ToC file change - incorrect author attribution.
+------------------------------------------------------------------------
+r24 | broliant | 2007-07-28 17:36:11 +0000 (Sat, 28 Jul 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_RecountFu/FuBar_RecountFu.toc
+
+FuBar_RecountFu: Updated TOC file with required fields.
+------------------------------------------------------------------------
+r23 | broliant | 2007-07-28 17:32:17 +0000 (Sat, 28 Jul 2007) | 1 line
+Changed paths:
+   A /tmp/trunk/FuBar_RecountFu (from /tmp/trunk/Fubar_RecountFu:22)
+   D /tmp/trunk/Fubar_RecountFu
+
+FuBar_RecountFu: Renamed remotely
+------------------------------------------------------------------------
+r22 | broliant | 2007-07-28 17:17:20 +0000 (Sat, 28 Jul 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/Fubar_RecountFu/FuBar_RecountFu.toc
+
+Fubar_RecountFu: Toc-file updated for current game version.
+------------------------------------------------------------------------
+r21 | broliant | 2007-07-28 16:28:28 +0000 (Sat, 28 Jul 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/Fubar_RecountFu
+
+Fubar_RecountFu: Updated svn:externals property to correct a mistake in the declaration of the FuBarPlugin-2.0 library.
+------------------------------------------------------------------------
+r20 | broliant | 2007-07-28 16:26:19 +0000 (Sat, 28 Jul 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/Fubar_RecountFu
+
+Fubar_RecountFu: Updated svn:externals property to correct a mistake in the declaration of the FubarPlugin-2.0 library.
+------------------------------------------------------------------------
+r19 | broliant | 2007-07-28 16:22:17 +0000 (Sat, 28 Jul 2007) | 1 line
+Changed paths:
+   D /tmp/trunk/Fubar_RecountFu/libs/AceAddon-2.0
+   D /tmp/trunk/Fubar_RecountFu/libs/AceConsole-2.0
+   D /tmp/trunk/Fubar_RecountFu/libs/AceDB-2.0
+   D /tmp/trunk/Fubar_RecountFu/libs/AceEvent-2.0
+   D /tmp/trunk/Fubar_RecountFu/libs/AceLibrary
+   D /tmp/trunk/Fubar_RecountFu/libs/AceLocale-2.2
+   D /tmp/trunk/Fubar_RecountFu/libs/AceOO-2.0
+   D /tmp/trunk/Fubar_RecountFu/libs/Crayon-2.0
+   D /tmp/trunk/Fubar_RecountFu/libs/Dewdrop-2.0
+   D /tmp/trunk/Fubar_RecountFu/libs/FuBarPlugin-2.0
+   D /tmp/trunk/Fubar_RecountFu/libs/Tablet-2.0
+
+Fubar_RecountFu: Removed svn:externals folders.
+------------------------------------------------------------------------
+r18 | broliant | 2007-07-28 16:20:32 +0000 (Sat, 28 Jul 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/Fubar_RecountFu
+
+Fubar_RecountFu: Removed externals which should now be provided via the svn:externals directive.
+------------------------------------------------------------------------
+r17 | broliant | 2007-07-28 15:41:48 +0000 (Sat, 28 Jul 2007) | 3 lines
+Changed paths:
+   A /tmp/trunk/Fubar_RecountFu
+   A /tmp/trunk/Fubar_RecountFu/FuBar_RecountFu.toc
+   A /tmp/trunk/Fubar_RecountFu/RecountFu.lua
+   A /tmp/trunk/Fubar_RecountFu/changelog.txt
+   A /tmp/trunk/Fubar_RecountFu/icon.tga
+   A /tmp/trunk/Fubar_RecountFu/libs
+   A /tmp/trunk/Fubar_RecountFu/libs/AceAddon-2.0
+   A /tmp/trunk/Fubar_RecountFu/libs/AceAddon-2.0/AceAddon-2.0.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/AceConsole-2.0
+   A /tmp/trunk/Fubar_RecountFu/libs/AceConsole-2.0/AceConsole-2.0.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/AceDB-2.0
+   A /tmp/trunk/Fubar_RecountFu/libs/AceDB-2.0/AceDB-2.0.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/AceEvent-2.0
+   A /tmp/trunk/Fubar_RecountFu/libs/AceEvent-2.0/AceEvent-2.0.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/AceLibrary
+   A /tmp/trunk/Fubar_RecountFu/libs/AceLibrary/AceLibrary.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/AceLocale-2.2
+   A /tmp/trunk/Fubar_RecountFu/libs/AceLocale-2.2/AceLocale-2.2.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/AceOO-2.0
+   A /tmp/trunk/Fubar_RecountFu/libs/AceOO-2.0/AceOO-2.0.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/Crayon-2.0
+   A /tmp/trunk/Fubar_RecountFu/libs/Crayon-2.0/Crayon-2.0.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/Dewdrop-2.0
+   A /tmp/trunk/Fubar_RecountFu/libs/Dewdrop-2.0/Dewdrop-2.0.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/FuBarPlugin-2.0
+   A /tmp/trunk/Fubar_RecountFu/libs/FuBarPlugin-2.0/FuBarPlugin-2.0.lua
+   A /tmp/trunk/Fubar_RecountFu/libs/Tablet-2.0
+   A /tmp/trunk/Fubar_RecountFu/libs/Tablet-2.0/Tablet-2.0.lua
+
+Fubar_RecountFu: Initial commit.
+Provides a Fubar icon to show/hide Recount and to access the Recount command menu options.
+
+------------------------------------------------------------------------

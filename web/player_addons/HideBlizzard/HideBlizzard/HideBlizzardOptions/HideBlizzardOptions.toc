@@ -1,0 +1,13 @@
+## Interface: 30200
+## Title: HideBlizzard [Options]
+## Notes: Options for HideBlizzard
+## RequiredDeps: HideBlizzard
+## LoadOnDemand: 1
+
+#@no-lib-strip@
+Libs\LibStub\LibStub.lua
+Libs\AceGUI-3.0\AceGUI-3.0.xml
+Libs\AceConfig-3.0\AceConfig-3.0.xml
+#@end-no-lib-strip@
+
+Options.lua
