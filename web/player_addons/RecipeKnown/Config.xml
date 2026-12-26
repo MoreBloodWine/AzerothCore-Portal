@@ -1,0 +1,358 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Script file="Config.lua"/>
+	<CheckButton name="RecipeKnownModeButtonTemplate" inherits="UIRadioButtonTemplate" virtual="true">
+		<Scripts>
+			<OnClick>
+				RecipeKnown_SetMode_OnClick(self:GetID());
+				PlaySound("igMainMenuOptionCheckBoxOn")
+			</OnClick>
+		</Scripts>
+	</CheckButton>
+	<Button name="RecipeKnownColoring1Template" inherits="ItemButtonTemplate" virtual="true">
+		<Size>
+			<AbsDimension x="37" y="37"/>
+		</Size>
+		<Layers>
+			<Layer level="BORDER">
+				<Texture file="Interface\Icons\INV_Scroll_03"/>
+			</Layer>
+		</Layers>
+		<NormalTexture file="Interface\Icons\INV_Scroll_03"/>
+	</Button>
+	<Button name="RecipeKnownColoring2Template" inherits="ItemButtonTemplate" virtual="true">
+		<Size>
+			<AbsDimension x="37" y="37"/>
+		</Size>
+		<Layers>
+			<Layer level="BORDER">
+				<Texture file="Interface\Icons\INV_Scroll_06"/>
+			</Layer>
+		</Layers>
+		<NormalTexture file="Interface\Icons\INV_Scroll_06"/>
+	</Button>
+	<Button name="RecipeKnownColorButton" inherits="ItemButtonTemplate" virtual="true">
+		<Size>
+			<AbsDimension x="37" y="37"/>
+		</Size>
+		<Layers>
+			<Layer level="BORDER">
+				<Texture file="Interface\AddOns\RecipeKnown\images\RK-Color"/>
+			</Layer>
+		</Layers>
+		<NormalTexture file="Interface\AddOns\RecipeKnown\images\RK-Color"/>
+		<Scripts>
+			<OnClick>
+				RecipeKnown_ChangeColor_OnClick(self:GetID());
+				PlaySound("igMainMenuOptionCheckBoxOn")
+			</OnClick>
+		</Scripts>
+	</Button>
+
+	<Frame name="RecipeKnown3Buttons" virtual="true">
+		<Frames>
+			<Button name="$parentTestButton1" inherits="RecipeKnownColoring1Template">
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="$parentTitle" relativePoint="BOTTOMLEFT">
+						<Offset>
+							<AbsDimension x="0" y="-5"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentTestButton2" inherits="RecipeKnownColoring2Template">
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="$parentTestButton1" relativePoint="TOPRIGHT">
+						<Offset>
+							<AbsDimension x="3" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<Button name="$parentColorButton" inherits="RecipeKnownColorButton">
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="$parentTestButton2" relativePoint="TOPRIGHT">
+						<Offset>
+							<AbsDimension x="20" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+		</Frames>
+	</Frame>
+
+	<Frame name="RecipeKnownConfigFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true">
+		<Size>
+			<AbsDimension x="640" y="512"/>
+		</Size>
+		<Anchors>
+			<Anchor point="TOPLEFT">
+			        <Offset>
+					<AbsDimension x="0" y="-104"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+		<HitRectInsets>
+			<AbsInset left="0" right="34" top="0" bottom="75"/>
+		</HitRectInsets>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<!-- INV_Scroll_03 = Scroll Recipe -->
+				<!-- INV_Scroll_06 = Green Recipe -->
+				<Texture name="$parentIcon" file="Interface\AddOns\RecipeKnown\images\RK-Icon">
+					<Size>
+						<AbsDimension x="64" y="64"/>
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset>
+								<AbsDimension x="5" y="-5"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="BORDER">
+				<Texture file="Interface\AddOns\RecipeKnown\images\RK-Body-TLeft">
+					<Size>
+						<AbsDimension x="256" y="256"/>
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT"/>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\AddOns\RecipeKnown\images\RK-Body-TMid">
+					<Size>
+						<AbsDimension x="256" y="256"/>
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset>
+								<AbsDimension x="256" y="0"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\AddOns\RecipeKnown\images\RK-Body-TRight">
+					<Size>
+						<AbsDimension x="128" y="256"/>
+					</Size>
+					<Anchors>
+						<Anchor point="TOPRIGHT"/>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\AddOns\RecipeKnown\images\RK-Body-BLeft">
+					<Size>
+						<AbsDimension x="256" y="256"/>
+					</Size>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT"/>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\AddOns\RecipeKnown\images\RK-Body-BMid">
+					<Size>
+						<AbsDimension x="256" y="256"/>
+					</Size>
+					<Anchors>
+						<Anchor point="BOTTOMLEFT">
+							<Offset>
+								<AbsDimension x="256" y="0"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+				<Texture file="Interface\AddOns\RecipeKnown\images\RK-Body-BRight">
+					<Size>
+						<AbsDimension x="128" y="256"/>
+					</Size>
+					<Anchors>
+						<Anchor point="BOTTOMRIGHT"/>
+					</Anchors>
+				</Texture>
+				<FontString name="$parentTitle" inherits="GameFontNormal">
+					<Anchors>
+						<Anchor point="TOP" relativeTo="RecipeKnownConfigFrame" relativePoint="TOP">
+							<Offset>
+								<AbsDimension x="0" y="-18"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Frames>
+			<Button name="$parentCloseButton" inherits="UIPanelCloseButton">
+				<Anchors>
+					<Anchor point="TOPRIGHT" relativeTo="RecipeKnownConfigFrame" relativePoint="TOPRIGHT">
+						<Offset>
+							<AbsDimension x="-7" y="-8"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+			<CheckButton name="$parentModeSimple" inherits="RecipeKnownModeButtonTemplate" id="1">
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="RecipeKnownConfigFrame" relativePoint="TOPLEFT">
+						<Offset>
+							<AbsDimension x="100" y="-50"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</CheckButton>
+			<Frame>
+				<Layers>
+					<Layer level="ARTWORK">
+						<FontString name="$parentModeNameSimple" inherits="GameFontNormal">
+							<Anchors>
+								<Anchor point="TOPLEFT" relativeTo="$parentModeSimple" relativePoint="TOPRIGHT">
+									<Offset>
+										<AbsDimension x="2" y="0"/>
+									</Offset>
+								</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+			</Frame>
+
+			<CheckButton name="$parentModeAdvanced" inherits="RecipeKnownModeButtonTemplate" id="2">
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="$parentModeNameSimple" relativePoint="TOPRIGHT">
+						<Offset>
+							<AbsDimension x="20" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</CheckButton>
+			<Frame>
+				<Layers>
+					<Layer level="ARTWORK">
+						<FontString name="$parentModeNameAdvanced" inherits="GameFontNormal">
+							<Anchors>
+								<Anchor point="TOPLEFT" relativeTo="$parentModeAdvanced" relativePoint="TOPRIGHT">
+									<Offset>
+										<AbsDimension x="2" y="0"/>
+									</Offset>
+									</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+			</Frame>
+
+			<CheckButton name="$parentModeSelfish" inherits="RecipeKnownModeButtonTemplate" id="3">
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="$parentModeNameAdvanced" relativePoint="TOPRIGHT">
+						<Offset>
+							<AbsDimension x="20" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</CheckButton>
+			<Frame>
+				<Layers>
+					<Layer level="ARTWORK">
+						<FontString name="$parentModeNameSelfish" inherits="GameFontNormal">
+							<Anchors>
+								<Anchor point="TOPLEFT" relativeTo="$parentModeSelfish" relativePoint="TOPRIGHT">
+									<Offset>
+											<AbsDimension x="2" y="0"/>
+									</Offset>
+								</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+			</Frame>
+
+			<Frame name="$parentSimple">
+				<Size>
+					<AbsDimension x="597" y="354"/>
+				</Size>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeTo="RecipeKnownConfigFrame" relativePoint="TOPLEFT">
+						<Offset>
+							<AbsDimension x="21" y="-75"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+
+
+				<Layers>
+					<Layer level="BACKGROUND">
+						<FontString name="$parentPlayerTitle" inherits="GameFontNormal" text="RECIPEKNOWN_PLAYER">
+							<Anchors>
+								<Anchor point="TOPLEFT">
+									<Offset>
+										<AbsDimension x="4" y="-2"/>
+									</Offset>
+								</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+				<Frames>
+					<Frame name="$parentPlayer" inherits="RecipeKnown3Buttons">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="$parentPlayerTitle" relativePoint="BOTTOMLEFT">
+								<Offset>
+									<AbsDimension x="0" y="-2"/>
+								</Offset>
+							</Anchor>
+						</Anchors>
+					</Frame>
+				</Frames>
+
+				<Layers>
+					<Layer level="BACKGROUND">
+						<FontString name="$parentAltsTitle" inherits="GameFontNormal" text="RECIPEKNOWN_ALTS">
+							<Anchors>
+								<Anchor point="TOPLEFT" relativeTo="$parentPlayerTitle" relativePoint="BOTTOMLEFT">
+									<Offset>
+										<AbsDimension x="0" y="-52"/>
+									</Offset>
+								</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+				<Frames>
+					<Frame name="$parentAlts" inherits="RecipeKnown3Buttons">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativeTo="$parentAltsTitle" relativePoint="BOTTOMLEFT">
+								<Offset>
+									<AbsDimension x="0" y="-2"/>
+								</Offset>
+							</Anchor>
+						</Anchors>
+					</Frame>
+				</Frames>
+			</Frame>
+		</Frames>
+		<Scripts>
+			<Onload>
+				RecipeKnown_Config_Open();
+				self:RegisterForDrag("LeftButton");
+			</Onload>
+			<OnShow>
+				PlaySound("igCharacterInfoOpen");
+				RecipeKnown_Config_Show();
+			</OnShow>
+			<OnHide>
+				PlaySound("igCharacterInfoClose");
+			</OnHide>
+			<OnDragStart>
+				 self:StartMoving();
+				 self.isMoving = true;
+			</OnDragStart>
+			<OnDragStop>
+				self:StopMovingOrSizing();
+				self.isMoving = false;
+			</OnDragStop>
+			<OnMouseUp>
+				self:StopMovingOrSizing();
+				self.isMoving = false;
+			</OnMouseUp>
+		</Scripts>
+	</Frame>
+</Ui>

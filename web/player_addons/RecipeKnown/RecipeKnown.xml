@@ -1,0 +1,19 @@
+﻿<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Frame name = "RecipeKnownFrame" hidden="true">
+		<Scripts>
+			<OnLoad>RecipeKnown_Load(self);</OnLoad>
+			<OnEvent>RecipeKnown_EventScan(self,event,arg1);</OnEvent>
+		</Scripts>
+	</Frame>
+	<GameTooltip name="RecipeKnownTooltip" inherits="GameTooltipTemplate">
+		<Scripts>
+			<OnLoad>self:SetOwner(UIParent, "ANCHOR_NONE");</OnLoad>
+		</Scripts>
+	</GameTooltip>
+	<GameTooltip name="RecipeKnownItemTooltip" inherits="GameTooltipTemplate">
+		<Scripts>
+			<OnLoad>self:SetOwner(UIParent, "ANCHOR_NONE");</OnLoad>
+		</Scripts>
+	</GameTooltip>
+</Ui>

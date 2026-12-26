@@ -1,0 +1,32 @@
+------------------------------------------------------------------------
+r65 | jebus905 | 2009-12-10 20:30:20 +0000 (Thu, 10 Dec 2009) | 3 lines
+Changed paths:
+   A /tags/v3.30a (from /trunk:64)
+
+JebusMail:
+- Updated TOC for WoW v3.3
+- Updated Russian localization (Thanks: Cactus2000)
+------------------------------------------------------------------------
+r64 | jebus905 | 2009-12-10 20:29:24 +0000 (Thu, 10 Dec 2009) | 2 lines
+Changed paths:
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- version update
+------------------------------------------------------------------------
+r63 | jebus905 | 2009-12-10 20:20:03 +0000 (Thu, 10 Dec 2009) | 3 lines
+Changed paths:
+   M /trunk/JebusMail.toc
+   M /trunk/localization.lua
+
+JebusMail:
+- Updated TOC for WoW v3.3
+- Updated Russian localization (Thanks: Cactus2000)
+------------------------------------------------------------------------
+r62 | StingerSoft | 2009-10-30 21:03:53 +0000 (Fri, 30 Oct 2009) | 2 lines
+Changed paths:
+   M /trunk/localization.lua
+
+JebusMail:
+- ruRU update
+------------------------------------------------------------------------

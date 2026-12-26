@@ -1,0 +1,18 @@
+* Added 'Druid Mana Bar' option to the Player module
+* Fixed Action Bar, Player, and Target module options
+
+==========================================================
+
+* Added 'Vehicle Menu Bar' option to the Vehicle module
+* Removed non-working welcome box, replaced with message rather
+* Removed old version checking, everyone should be up-to-date by now
+* Fixed error when trying to open options with slash command
+* Fixed a part of the vehicle frame showing when enabling the Vehicle module
+* XPBar option is now disabled if player is the highest level
+* Minor text cleanups
+* Updated Ace3 libs
+* Cleaned up toc
+
+* Known issue: If you watch a faction and hide the rep bar. Then you stop watching the faction and disable the rep bar option, it will show the rep bar still.
+* Known issue: Enabling the 'Buttons' module for the first time will show buttons that are hidden.
+* Known issue: Text viewer gets bigger each time you open it.

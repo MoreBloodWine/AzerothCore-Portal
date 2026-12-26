@@ -1,0 +1,187 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Script file="localization.lua"/>
+	<Script file="PetXPBar.lua"/>
+	<GameTooltip name="PetXPBar_Tooltip" inherits="GameTooltipTemplate" frameStrata="TOOLTIP" hidden="true" parent="UIParent" />
+	<Frame name="PetXPBar_Exp" parent="UIParent" enableMouse="true" movable="true" toplevel="true">
+		<Size>
+			<AbsDimension x="120" y="18"/>
+		</Size>
+		<Anchors>
+			<Anchor point="TOPLEFT" relativeTo="UIParent" relativePoint="CENTER">
+				<Offset>
+					<RelDimension x="0" y="-0.5"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+		<Scripts>
+			<OnLoad>
+				PetXPBar_OnLoad();
+			</OnLoad>
+			<OnEvent>
+				PetXPBar_OnEvent( event );
+			</OnEvent>
+			<OnDragStart>
+				PetXPBar_OnDragStart();
+			</OnDragStart>
+			<OnDragStop>
+				PetXPBar_OnDragStop();
+			</OnDragStop>
+			<OnMouseUp>
+				PetXPBar_OnDragStop();
+			</OnMouseUp>			
+		</Scripts>
+		<Backdrop edgeFile="Interface\DialogFrame\UI-DialogBox-Border" bgFile="Interface\CharacterFrame\BarHighlight" tile="true">
+			<EdgeSize>
+				<AbsValue val="16"/>
+			</EdgeSize>
+			<TileSize>
+				<AbsValue val="16"/>
+			</TileSize>
+			<BackgroundInsets>
+				<AbsInset left="5" right="5" top="5" bottom="5"/>
+			</BackgroundInsets>
+		</Backdrop>
+		<Frames>
+			<StatusBar name="PetXPBar_Status" parent="PetXPBar_Exp" drawLayer="BACKGROUND" minValue="0" maxValue="100" defaultValue="0">
+				<Size>
+					<AbsDimension x="108" y="6"/>
+				</Size>
+				<Anchors>
+					<Anchor point="CENTER" relativeTo="PetXPBar_Exp">
+						<Offset>
+							<AbsDimension x="0" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<BarTexture file="Interface\TargetingFrame\UI-StatusBar"/>
+				<BarColor r="0.00" g="1.00" b="1.00"/>
+		<Scripts>	
+			<OnEnter>
+				PetXPBar_OnEnter_Exp();
+			</OnEnter>
+			<OnLeave>
+				PetXPBar_OnLeave_Exp();
+			</OnLeave>
+			<OnDragStart>
+				PetXPBar_OnDragStart();
+			</OnDragStart>
+			<OnDragStop>
+				PetXPBar_OnDragStop();
+			</OnDragStop>
+			<OnMouseUp>
+				PetXPBar_OnDragStop();
+			</OnMouseUp>			
+		</Scripts>
+				<Layers>
+					<Layer level="OVERLAY">
+						<FontString name="PetXPBar_Text" inherits="GameFontNormalSmall" text="Loading..." hidden="true">
+							<Anchors>
+								<Anchor point="CENTER" relativeTo="PetXPBar_Exp">
+									<Offset>
+										<AbsDimension x="0" y="1"/>
+									</Offset>
+								</Anchor>
+							</Anchors>
+							<Size>
+								<AbsDimension x="134" y="8"/>
+							</Size>
+							<Color r="1" g="1" b="1"/>
+						</FontString>
+					</Layer>
+			<Layer level="ARTWORK">
+				<Texture name="PetXPBar_PetIcon" hidden="true">
+					<Size>
+						<AbsDimension x="14" y="14"/>
+					</Size>
+					<Anchors>
+						<Anchor point="LEFT" relativePoint="LEFT">
+							<Offset>
+								<AbsDimension x="-27" y="0"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</Texture>
+		</Layer>
+			</Layers>
+			</StatusBar>
+		</Frames>
+	</Frame>
+	<Frame name="PetXPBar_Level" parent="PetFrame" movable="false" alpha="100" frameStrata="MEDIUM" toplevel="true">
+		<Size>
+			<AbsDimension x="20" y="20"/>
+		</Size>
+		<Anchors>
+			<Anchor point="TOP" relativeTo="PetFrame" relativePoint="LEFT">
+				<Offset>
+					<AbsDimension x="4" y="-1"/>
+				</Offset>
+			</Anchor>
+		</Anchors>
+		<Scripts>
+			<OnEvent>
+				PetXPBar_OnEvent( event );
+			</OnEvent>
+			<OnEnter>
+				PetXPBar_OnEnter_Level();
+			</OnEnter>
+			<OnClick>
+				PetXPBar_Clicked();
+			</OnClick>
+			<OnLeave>
+				PetXPBar_OnLeave_Level();
+			</OnLeave>
+		</Scripts>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture name="Interface\Tooltips\UI-Tooltip-Background">
+					<Size>
+						<AbsDimension x="16" y="16"/>
+					</Size>
+					<Anchors>
+						<Anchor point="LEFT">
+							<Offset>
+								<AbsDimension x="5" y="-5"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+					<Color r="0" g="0" b="0" a="0.65"/>
+				</Texture>			
+			</Layer>
+			<Layer level="BORDER">					
+				<Texture file="Interface\Minimap\MiniMap-TrackingBorder">
+					<Size>
+						<AbsDimension x="48" y="48"/>
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT"/>
+					</Anchors>
+				</Texture>			
+				<FontString name="PetXPBar_LevelText" inherits="GameFontNormalSmall" text="??">
+					<Anchors>
+						<Anchor point="CENTER" relativeTo="PetXPBar_Level" relativePoint="CENTER">
+							<Offset>
+								<AbsDimension x="4" y="-3"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>		
+			<Layer level="ARTWORK">				
+				<Texture name="PetXPBar_AttackIcon" file="Interface\CharacterFrame\UI-StateIcon" hidden="true">
+					<Size>
+						<AbsDimension x="32" y="32"/>
+					</Size>
+					<Anchors>
+						<Anchor point="CENTER" relativeTo="PetXPBar_Level" relativePoint="CENTER">
+						<Offset>
+							<AbsDimension x="4" y="-3"/>
+						</Offset>
+						</Anchor>
+					</Anchors>
+					<TexCoords left="0.5" right="1.0" top="0" bottom="0.5"/>
+				</Texture>			
+			</Layer>
+		</Layers>
+	</Frame>
+</Ui>

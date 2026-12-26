@@ -1,0 +1,9 @@
+## Interface: 30200
+## Title: LibRareSpawns |c0000FF00(v1.0.30100)|r
+## Author: Keith Gabryelski (ag@suramar)
+## Version: 1.0.30100
+## Notes: Shareable information about Rare Spawns.  By Keith Gabryelski (ag@suramar)
+## X-Date: June 8, 2009
+## X-Email: ag@gabryelski.com
+# 
+LibRareSpawns.lua

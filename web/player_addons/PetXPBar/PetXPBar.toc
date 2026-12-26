@@ -1,0 +1,9 @@
+## Interface: 30300
+## Title: PetXPBar|cff7fff7f 2|r
+## Version: 3.3
+## Notes: Adds an XP Bar to the screen for your Pet.
+## Author: Mark Murray (With additions by Black Nova) updated by Sithehenn
+## SavedVariablesPerCharacter: PetXPBar_Config, PetXPBar_stabledPets, PXB_position
+## OptionalDeps:
+## Dependencies: 
+PetXPBar.xml

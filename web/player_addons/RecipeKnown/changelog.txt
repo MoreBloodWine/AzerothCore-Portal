@@ -1,0 +1,188 @@
+-=RecipeKnown Changelog=-
+
+v0.112
+ - Heroic Keys will now be colored if you already have them. Note: Heroic keys MUST be in your keyring to register! (Why you would have them anywhere else is beyond me...)
+ - Merchant and Auction House windows will now automatically recolor themselves when you learn a recipe, or buy a Heroic key!
+ - A tooltip will now show up when you mouse over a recipe that you or one of your alts know. It will list all the characters that currently know this recipe.
+ - Fixed a bug where some class books wouldn't color if you knew a higher-ranked version.
+ - Added a lot of Level 60 class books to the list to be colored.
+
+
+v0.111e
+ - Fixed a bug I created in the last patch for non-warlocks.
+
+v0.111d
+ - Updated the TOC to patch 2.3.0. (Which I've been forgetting to do... ^_^')
+ - Fixed a bug that would occur if a warlock's pet's spell had no rank.
+
+v0.111c
+ - Class books (books that teach you things like "Prayer of Fortitude", "Gift of the Wild 3", etc) will now color! Note: Not all books will color right now, as I need the itemids to make them visible to RecipeKnown. Download ItemID to get the IDs for missing books!
+ - Added many Jewelcrafting Figurine recipes to the english list to be translated. These should now color. If you find one that doesn't color, please tell me which recipe!
+ - Fixed a bug with foreign clients.
+
+v0.111b
+ - Fixed a bug that causes an error when your mailbox is opened.
+
+v0.111a
+ - Fixed a bug that confused the gnomes so they wouldn't know what to color.
+
+v0.111
+ - Updated to patch 2.2.0!
+ - Added more German Recipe Translations. (Thanks Ayradyss!)
+ - Warlocks rejoice, as RecipeKnown now colors Grimoires! (German clients should work too!)
+ - Fixed an error that would occur while scanning the Auction House.
+
+
+v0.110
+ - Updated WoW version numbers.
+ - Finally fixed the Book coloring code! All the level-up books now color correctly.
+ - Added an option to override other addons that may try to take over RecipeKnown's functionality.
+ - Added RecipeBook to the addons RecipeKnown can override.
+
+v0.109a
+ - Added Recipe: Mithril Head Trout to the list of recipes to be translated. It will now properly color in English. 
+
+v0.109
+ - Added Compatibility with AuctionFilterPlus Emerald
+ - Added support for the Master level books.
+ - Fixed an error where the user's level would not be properly recorded when first registering it.
+ - Fixed a bug where an error message would appear when Hunters open their Beast Training window.
+
+
+v0.108
+ - Complete French Localization for the core functions!
+ - Added a Selfish Mode! Now you can have recipes only for your current character show! (No alt support at ALL!)
+ - Massively expanded the localization file to include Command-Line localizations, a few things needed for the new GUI, and a few things that will be needed later on down the development line. Anyone who want to translate this to French and German, please do so. I'm also looking for people who want to translate RecipeKnown into Spanish, Korean, Traditional Chinese and Simplified Chinese.
+ - Added a GUI. Simply type /rk to get it. Only supports switching modes for right now. More functionality to come!
+ - Added Transmutes to the English Localization file. These should now color!
+
+
+v0.107
+ - Changed the localization files to be more efficent.
+ - Added a derived values file to take the localization and build the arrays RecipeKnown needs.
+ - Added near-total French localization. (I need the offical words for UNKNOWN and Jewelcrafting.)
+ - Fixed a bug that caused only 1 person to be detected per book that ups your Tradeskill level.
+ - Restructured the internal detection array to take up less memory.
+ - Correctly changed the default Alt-Known color.
+ - Added functionality to color an item known by you, AND at least 1 of your alts.
+ - Added a Simple/Advanced mode. Simple mode will only color recipes you know, and that your alts know. Advanced mode gets more in-depth, displaying more colors with more meanings. RecipeKnown defaults to Simple Mode.
+
+
+v0.106a
+ - Fixed a bug where all the command-lines commands would reset the colors to the defaults.
+
+v0.106
+ - Fixed a bug where many recipes wouldn't color.
+ - Added a new list that will translate recipe names. This means if a recipe says "Gnomish Alarm-O-Bot", but the skill window says "Alarm-O-Bot", it can be entered into this list, and it will be converted over before checking for that recipe.
+ - Fixed the bug where books that up your level wouldn't color!
+ - Made a Change-Log file. Older changes will now be listed in there.
+ - Finally fleshed out the Readme file.
+
+
+v0.105
+ - Fixed a bug where only 1 person would be found for any particular recipe.
+ - Fixed a bug where the green for alts wouldn't become part of the color. This gives the old alt-color a bit more of a teal look. You can change this back by typing "/rk color alt 95ff00" or "/rk color default" to reset all your colors to the defaults.
+ - Changed the Alt Known default color to "95FF00".
+ - Removed dependancy on "PriceEach". It turns out that I needed to make the "Blizzard_AuctionUI" a dependancy. Anything with a "Blizzard_AuctionUI" would allow the auction house to color.
+ - Worked a bit on coloring recipes in the Trade window. The backgrounds will color.
+ + Bug Known: Known recipes placed in the trading window will turn that slot's background green until the window is closed.
+ + Bug Known: Recipe books that up your max level won't color.
+ + Bug Known: The following items don't color:
+	"Formula: Enchant Gloves - Fishing"
+	"Schematic: Snowmaster 9000"
+
+
+v0.102.20003
+ - Updated TOC for 20003
+ - Discovered Auction House Dependancy. Please download "PriceEach" for the auction house to color. This dependancy will be removed soon.
+
+v0.102
+ - Bugfix to keep RecipeKnown from scanning skills when opening Beast Training.
+
+
+v0.101
+ - Created a new layout for the Database information. PLEASE DELETE YOUR OLD VARIABLES! This won't cause any problems, but not doing so will take up memory.
+ - RecipeKnown now seperates characters by faction. This means recipes your Horde Tailor needs won't show up on your Alliance Enchanter. (I honestly don't know why I didn't think about this before...)
+ + Bug Known: Recipe books that up your max level won't color.
+ + Bug Known: The color for recipes that your alts know, will over-ride recipes that you know, on certian characters. This is a detection bug.
+ + Bug Known: The following items don't color:
+	"Formula: Enchant Gloves - Fishing"
+	"Schematic: Snowmaster 9000"
+
+
+v0.100a
+ - Full German Localization added! It should work perfectly with deDE/German clients now!
+ - Added books that up your level to the localization files.
+ - Moved the localization files to their own directory.
+ + Bug Known: "Formula: Enchant Gloves - Fishing" won't color.
+ + Bug Known: Recipe books that up your max level won't color.
+ + Bug Known: switching what recipes you're looking at (IE: Searching Tailoring, then switching to search Enchating) will cause your recipes not to color correctly until you scroll the window.
+
+v0.100
+ - Auction House will now color!!!
+ - Seperated out the detection code from the coloring code. This'll make things use less memory.
+ - Fixed a bug where recipes with levels (IE: Enchant Chest - Lesser Spirit) wouldn't color.
+ - Localization has been added.
+ - Partial German localization has been added.
+ + Bug Known: Recipe books that up your max level will no longer color.
+
+
+v0.085
+ - Rewrote the code that detects what trade/craft skills you have.
+ - Added support for Fishing!
+ - Added support for Enchanting!
+ - Added a function that will scan for levels of all your skills when you open your tradeskills/craftskill windows!
+ - Rewrote (yet again) the coloring script. Broke it into 3 chunks: Scan for the item, determine the colors, then color!
+
+
+v0.081
+ - Added support for myAddons
+ - Created a list of jobs not to scan for.
+ - Added a function for the scanning program to avoid scanning jobs in the list.
+ - Added skill level info back in. This will be useful for books used by cooking, fishing, and first aid.
+ - Added "Manual" to the list of items to look for. This is used by First Aid.
+ - Rewrote the coloring code, yet again!
+ - RecipeKnown now knows if you've used a book to get your Cooking or First Aid past level 150!
+
+
+v0.080
+ - Once again rewrote the entire coloring code, this time seperating the method of detection from the coloring system.
+ - Added prelim support for Rogue Manuals.
+ - Cut out old/unnessicary code for a public release.
+ - Disabled the auction house code.
+
+
+v0.075
+ - Even more hacking up of the code.
+ - Removed previous inventory coloring code.
+ - Worked on Auction house code.
+ - Changed the coloring function to use SetVertexColor, rather than several of the "predefined" vertex coloring systems used before.
+ - Items to be colored are now listed in arrays. This will make it easier to color items using completely different templates names.
+ - Added an array for multiple colorings, allowing support for tabs. (Example: The Auction House tabs...)
+ - Added preliminary support for Books, Grimoires, Tomes, and Codexs. Not yet implemented.
+ - Added preliminary support for books used to level up Cooking, First Aid and Fishing. Not yet implemented.
+ - Fixed an error where I'd mispelled "Recipe" in the list of items to look for.
+ - Added "Design" (used in Jewelcrafting) to the list of items to look for.
+
+
+v0.050
+ - Hacked out the code, creating 1 main function, and several smaller functions for specific functions.
+ - Started coding for inventory coloring.
+ - Discovered a bug where Enchanting and other "crafting" skills showed up as "UNKNOWN" in the job list.
+ - Disabled "crafting" skills from being read. (Known crafting skills: Enchanting)
+
+
+v0.020
+ - Wrote a bunch of code that allowed for the coloring of Merchant windows.
+ - Added Alt colors to the defaults.
+ - Added Alt colors for if you and your alts know the same thing.
+ - Removed skill level information recording.
+
+
+v0.002
+ - Fixed a bug where an "UNKNOWN" tradeskill would be created, with a list of your primary skills.
+ - The list of tradeskills you already have will update everytime you open that tradeskill window.
+
+
+v0.001
+ - Initial version

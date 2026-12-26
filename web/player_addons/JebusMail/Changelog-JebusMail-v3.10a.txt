@@ -1,0 +1,186 @@
+------------------------------------------------------------------------
+r53 | jebus905 | 2009-04-15 13:52:28 +0000 (Wed, 15 Apr 2009) | 2 lines
+Changed paths:
+   A /tags/v3.10a (from /trunk:52)
+
+JebusMail:
+- Updated TOC for WoW v3.1.0
+------------------------------------------------------------------------
+r52 | jebus905 | 2009-04-15 13:51:53 +0000 (Wed, 15 Apr 2009) | 2 lines
+Changed paths:
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- Updated TOC for WoW v3.1.0
+------------------------------------------------------------------------
+r50 | jebus905 | 2009-02-18 14:33:49 +0000 (Wed, 18 Feb 2009) | 2 lines
+Changed paths:
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- toc update
+------------------------------------------------------------------------
+r49 | jebus905 | 2009-02-18 14:32:25 +0000 (Wed, 18 Feb 2009) | 3 lines
+Changed paths:
+   M /trunk/JebusMail.lua
+   M /trunk/JebusMail.toc
+   A /trunk/localization.lua
+
+JebusMail:
+- added missing options in Ace dialogue and /jebusmail command.
+- separated out localizations
+------------------------------------------------------------------------
+r48 | StingerSoft | 2009-01-26 01:40:28 +0000 (Mon, 26 Jan 2009) | 2 lines
+Changed paths:
+   M /trunk/JebusMail.lua
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- added ruRU localization
+------------------------------------------------------------------------
+r46 | jebus905 | 2009-01-12 14:41:08 +0000 (Mon, 12 Jan 2009) | 2 lines
+Changed paths:
+   M /trunk/JebusMail.lua
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- Fixed name duplication bug introduced in v3.03f
+------------------------------------------------------------------------
+r44 | jebus905 | 2009-01-09 00:39:43 +0000 (Fri, 09 Jan 2009) | 2 lines
+Changed paths:
+   M /trunk/JebusMail.lua
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- Added option to include/exclude friends/guildies
+------------------------------------------------------------------------
+r42 | jebus905 | 2008-12-07 19:33:57 +0000 (Sun, 07 Dec 2008) | 4 lines
+Changed paths:
+   M /trunk/JebusMail.lua
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- Incorporated changes from tayedaen
+- Better way of splitting up large guild lists
+- Remembering last X recipients
+------------------------------------------------------------------------
+r40 | jebus905 | 2008-11-26 19:46:06 +0000 (Wed, 26 Nov 2008) | 2 lines
+Changed paths:
+   M /trunk/JebusMail.lua
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- Now remembers last 2 sendees and displays the 2nd if the first is the current player
+------------------------------------------------------------------------
+r38 | jebus905 | 2008-11-19 12:41:26 +0000 (Wed, 19 Nov 2008) | 3 lines
+Changed paths:
+   M /trunk/JebusMail.lua
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- Fixed Option toggle issues with UI Panel
+- Added option to split large guild lists into smaller sublists
+------------------------------------------------------------------------
+r36 | jebus905 | 2008-11-17 19:18:58 +0000 (Mon, 17 Nov 2008) | 2 lines
+Changed paths:
+   M /trunk/JebusMail.lua
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- Fixed outstanding issues with COD and AH items
+------------------------------------------------------------------------
+r34 | jebus905 | 2008-11-17 16:00:43 +0000 (Mon, 17 Nov 2008) | 3 lines
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/JebusMail.lua
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- Updated all functionality for WoW 3.03
+- Known Issue: Opening COD mail with left causes crash
+------------------------------------------------------------------------
+r33 | jebus905 | 2008-11-17 14:35:29 +0000 (Mon, 17 Nov 2008) | 2 lines
+Changed paths:
+   M /trunk
+
+JebusMail:
+- Prop changes
+------------------------------------------------------------------------
+r32 | jebus905 | 2008-11-17 14:32:30 +0000 (Mon, 17 Nov 2008) | 2 lines
+Changed paths:
+   M /trunk/JebusMail.toc
+
+JebusMail:
+- TOC change, mod still broken
+------------------------------------------------------------------------
+r31 | jebus905 | 2008-11-17 14:23:21 +0000 (Mon, 17 Nov 2008) | 2 lines
+Changed paths:
+   M /trunk/.pkgmeta
+
+JebusMail:
+- fixed broken external libs
+------------------------------------------------------------------------
+r30 | root | 2008-09-30 16:00:39 +0000 (Tue, 30 Sep 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+
+Hopefully fix .pkgmeta
+------------------------------------------------------------------------
+r29 | root | 2008-09-29 21:27:54 +0000 (Mon, 29 Sep 2008) | 1 line
+Changed paths:
+   M /trunk
+   A /trunk/.pkgmeta
+
+Facilitate WowAce-on-CurseForge transition
+------------------------------------------------------------------------
+r27 | root | 2008-09-29 20:58:14 +0000 (Mon, 29 Sep 2008) | 1 line
+Changed paths:
+   D /tmp/trunk/JebusMail
+   A /trunk (from /tmp/trunk/JebusMail:26)
+
+Importing old repo data under /trunk
+------------------------------------------------------------------------
+r23 | Jebus905 | 2008-04-16 13:48:35 +0000 (Wed, 16 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/JebusMail/JebusMail.toc
+
+JebusMail:
+- Changed category in toc
+------------------------------------------------------------------------
+r22 | Jebus905 | 2008-04-16 13:30:43 +0000 (Wed, 16 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/JebusMail/JebusMail.toc
+
+JebusMail:
+- updated toc with forum thread information
+------------------------------------------------------------------------
+r21 | Jebus905 | 2008-04-16 01:07:39 +0000 (Wed, 16 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/JebusMail
+
+JebusMail:
+- trunk update
+------------------------------------------------------------------------
+r20 | Jebus905 | 2008-04-15 22:22:56 +0000 (Tue, 15 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/JebusMail
+
+JebusMail:
+- Fixed External libs pathing
+------------------------------------------------------------------------
+r19 | Jebus905 | 2008-04-15 21:00:00 +0000 (Tue, 15 Apr 2008) | 2 lines
+Changed paths:
+   M /tmp/trunk/JebusMail
+
+JebusMail:
+- initial commit
+------------------------------------------------------------------------
+r18 | Jebus905 | 2008-04-15 20:39:27 +0000 (Tue, 15 Apr 2008) | 2 lines
+Changed paths:
+   A /tmp/trunk/JebusMail
+   A /tmp/trunk/JebusMail/JebusMail.lua
+   A /tmp/trunk/JebusMail/JebusMail.toc
+
+JebusMail: initial commit
+- mailbox enhancements
+------------------------------------------------------------------------

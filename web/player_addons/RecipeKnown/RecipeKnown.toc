@@ -1,0 +1,20 @@
+## Interface: 40000
+## Title: RecipeKnown
+## Author: Kjasi
+## Version: 0.26
+## Notes: Colors recipes that you and your alts already know.
+## DefaultState: Enabled
+## LoadOnDemand: 0
+## eMail: sephiroth3d@gmail.com
+## URL: http://code.google.com/p/kjasiwowaddons/
+## SavedVariables: RecipeKnown_Options, RecipeKnown_CharData, RecipeKnown_ItemID2TsID
+## OptionalDeps: Auctioneer
+
+localization\localization.lua
+localization\localization.en.lua
+database.lua
+main.lua
+main.xml
+scanners.lua
+colorgnomes.lua
+tooltips.lua
