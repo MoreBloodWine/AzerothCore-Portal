@@ -1,0 +1,13 @@
+tag v1.2.2
+73edfcba310a319485fb168ce14ef480b8321163
+phyber <phyber@wowace>
+2009-08-10 11:45:05 +0100
+
+Tagging as v1.2.2
+
+
+--------------------
+
+phyber:
+	- Updated TOC for 3.2
+	- Remove commented out Abacus-2.0 line.

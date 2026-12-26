@@ -1,0 +1,25 @@
+------------------------------------------------------------------------
+r117 | elkano | 2009-08-05 06:46:42 +0000 (Wed, 05 Aug 2009) | 1 line
+Changed paths:
+   M /trunk/FuBar_GuildFu.lua
+   M /trunk/FuBar_GuildFu.toc
+
+drycode fix for 3.2
+------------------------------------------------------------------------
+r116 | elkano | 2009-05-15 06:52:33 +0000 (Fri, 15 May 2009) | 2 lines
+Changed paths:
+   M /trunk/FuBar_GuildFu.lua
+   M /trunk/FuBar_GuildFu.toc
+   M /trunk/FuBar_GuildFuLocals.deDE.lua
+   M /trunk/FuBar_GuildFuLocals.enUS.lua
+   M /trunk/FuBar_GuildFuLocals.esES.lua
+   M /trunk/FuBar_GuildFuLocals.frFR.lua
+   M /trunk/FuBar_GuildFuLocals.koKR.lua
+   M /trunk/FuBar_GuildFuLocals.ruRU.lua
+   M /trunk/FuBar_GuildFuLocals.zhCN.lua
+   M /trunk/FuBar_GuildFuLocals.zhTW.lua
+   M /trunk/FuBar_GuildFuOptions.lua
+
+- version 2.4.3 / TOC 30100
+- removed CTPlayerNotes support (did it even work before? never checked ^^')
+------------------------------------------------------------------------

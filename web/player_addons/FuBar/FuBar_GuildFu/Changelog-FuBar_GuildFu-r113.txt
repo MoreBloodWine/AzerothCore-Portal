@@ -1,0 +1,118 @@
+------------------------------------------------------------------------
+r113 | elkano | 2008-11-19 07:42:57 +0000 (Wed, 19 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_GuildFu.lua
+
+fixed sorting
+------------------------------------------------------------------------
+r112 | elkano | 2008-11-18 10:21:46 +0000 (Tue, 18 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_GuildFu.toc
+
+pushed version to 2.4.2 for beta/release
+------------------------------------------------------------------------
+r111 | elkano | 2008-11-18 10:15:19 +0000 (Tue, 18 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_GuildFu.lua
+
+data structure reordered / synced with FriendsFu structure
+------------------------------------------------------------------------
+r110 | elkano | 2008-11-18 09:31:26 +0000 (Tue, 18 Nov 2008) | 2 lines
+Changed paths:
+   M /trunk/FuBar_GuildFu.lua
+
+fix (im)possible nil error
+see: http://www.wowace.com/projects/fubar_guildfu/tickets/1-get-an-error-when-game-logs-in/
+------------------------------------------------------------------------
+r109 | elkano | 2008-11-17 08:58:23 +0000 (Mon, 17 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_GuildFu.lua
+   M /trunk/FuBar_GuildFuLocals.deDE.lua
+   M /trunk/FuBar_GuildFuLocals.enUS.lua
+   M /trunk/FuBar_GuildFuLocals.esES.lua
+   M /trunk/FuBar_GuildFuLocals.frFR.lua
+   M /trunk/FuBar_GuildFuLocals.koKR.lua
+   M /trunk/FuBar_GuildFuLocals.ruRU.lua
+   M /trunk/FuBar_GuildFuLocals.zhCN.lua
+   M /trunk/FuBar_GuildFuLocals.zhTW.lua
+   M /trunk/FuBar_GuildFuOptions.lua
+
+added support for level 71-80
+------------------------------------------------------------------------
+r108 | elkano | 2008-11-17 07:55:18 +0000 (Mon, 17 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_GuildFu.lua
+   M /trunk/FuBar_GuildFuLocals.deDE.lua
+   M /trunk/FuBar_GuildFuLocals.enUS.lua
+   M /trunk/FuBar_GuildFuLocals.esES.lua
+   M /trunk/FuBar_GuildFuLocals.frFR.lua
+   M /trunk/FuBar_GuildFuLocals.koKR.lua
+   M /trunk/FuBar_GuildFuLocals.ruRU.lua
+   M /trunk/FuBar_GuildFuLocals.zhCN.lua
+   M /trunk/FuBar_GuildFuLocals.zhTW.lua
+   M /trunk/FuBar_GuildFuOptions.lua
+
+added support for Death Knight class
+------------------------------------------------------------------------
+r107 | elkano | 2008-11-05 07:35:49 +0000 (Wed, 05 Nov 2008) | 2 lines
+Changed paths:
+   M /trunk/FuBar_GuildFu.toc
+   M /trunk/FuBar_GuildFuLocals.ruRU.lua
+
+- set svn properties for ruRU file
+- fixed OptDeps
+------------------------------------------------------------------------
+r106 | elkano | 2008-10-27 08:25:05 +0000 (Mon, 27 Oct 2008) | 1 line
+Changed paths:
+   R /trunk/FuBar_GuildFu.toc (from /trunk/FuBar_GuildFu.toc:98)
+
+trying to fix up the mess left by Viktor3b... if you don't know how to use svn, don't try on my repository...
+------------------------------------------------------------------------
+r105 | Viktor3b | 2008-10-24 11:55:25 +0000 (Fri, 24 Oct 2008) | 1 line
+Changed paths:
+   A /trunk/FuBar_GuildFu.toc
+
+
+------------------------------------------------------------------------
+r104 | Viktor3b | 2008-10-24 11:55:06 +0000 (Fri, 24 Oct 2008) | 1 line
+Changed paths:
+   A /trunk/FuBar_GuildFuLocals.ruRU.lua
+
+
+------------------------------------------------------------------------
+r103 | Viktor3b | 2008-10-24 11:54:47 +0000 (Fri, 24 Oct 2008) | 1 line
+Changed paths:
+   D /trunk/FuBar_GuildFu.toc
+
+
+------------------------------------------------------------------------
+r102 | Viktor3b | 2008-10-24 11:53:09 +0000 (Fri, 24 Oct 2008) | 1 line
+Changed paths:
+   A /trunk/FuBar_GuildFu.toc
+
+
+------------------------------------------------------------------------
+r101 | Viktor3b | 2008-10-24 11:52:47 +0000 (Fri, 24 Oct 2008) | 1 line
+Changed paths:
+   D /trunk/FuBar_EmoteFu2.toc
+
+
+------------------------------------------------------------------------
+r100 | Viktor3b | 2008-10-24 11:52:13 +0000 (Fri, 24 Oct 2008) | 1 line
+Changed paths:
+   A /trunk/FuBar_EmoteFu2.toc
+
+
+------------------------------------------------------------------------
+r99 | Viktor3b | 2008-10-24 11:51:53 +0000 (Fri, 24 Oct 2008) | 1 line
+Changed paths:
+   D /trunk/FuBar_GuildFu.toc
+
+
+------------------------------------------------------------------------
+r98 | elkano | 2008-10-15 10:51:05 +0000 (Wed, 15 Oct 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_GuildFu.toc
+
+minor reordering in TOC
+------------------------------------------------------------------------

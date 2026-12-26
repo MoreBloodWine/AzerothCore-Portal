@@ -1,0 +1,16 @@
+## Interface: 30200
+## Title: FuBar - |cffffffffCurrency|cff00ff00Fu|r
+## Notes: FuBar addon that shows the amount of currency tokens.
+## X-Date: 6.9.2009.
+## Author: pdarko78
+## X-Category: Inventory
+## OptionalDeps: Ace2, FuBar, FuBarPlugin-2.0, TabletLib, DewdropLib
+## Version: 1.2.3
+## LoadOnDemand: 0
+
+## SavedVariables: CurrencyFuDB
+## SavedVariablesPerCharacter: CurrencyFuDBPC
+
+embeds.xml
+
+FuBar_CurrencyFu.lua

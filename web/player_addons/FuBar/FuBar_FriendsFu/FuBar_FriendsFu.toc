@@ -1,0 +1,52 @@
+﻿## Interface: 30200
+## X-Curse-Packaged-Version: r103
+## X-Curse-Project-Name: FuBar - FriendsFu
+## X-Curse-Project-ID: fubar_friendsfu
+## X-Curse-Repository-ID: wow/fubar_friendsfu/mainline
+
+## Title: FuBar - |cffffffffFriends|cff00ff00Fu|r
+## Title-ruRU: FuBar - |cffffffffДрузья|cff00ff00Fu|r
+## Notes: Displays online friends.
+## Notes-esES: Muestra los amigos conectados.
+## Notes-koKR: 접속중인 친구에 대한 정보를 표시합니다.
+## Notes-ruRU: Отображает друзей в сети.
+## Notes-zhCN: 显示在线的好友名单
+## Notes-zhTW: 持續追蹤線上好友名單。
+## Author: Elkano
+## Version: 2.4.4-103
+## X-Website: http://www.wowace.com/projects/fubar_friendsfu/
+## X-Category: Interface Enhancements
+
+## X-Revision: 103
+## X-Date: 2009-08-05T06:46:37Z
+
+## OptionalDeps: Ace2, FuBar, FuBarPlugin-2.0, DewdropLib, TabletLib, LibBabble-Zone-3.0, LibTourist-3.0, AuldLangSyne
+
+## SavedVariables: FuBar_FriendsFuDB
+
+#@no-lib-strip@
+libs\LibStub\LibStub.lua
+libs\AceLibrary\AceLibrary.lua
+libs\AceOO-2.0\AceOO-2.0.lua
+libs\AceEvent-2.0\AceEvent-2.0.lua
+libs\AceAddon-2.0\AceAddon-2.0.lua
+libs\AceConsole-2.0\AceConsole-2.0.lua
+libs\AceDB-2.0\AceDB-2.0.lua
+libs\AceLocale-2.2\AceLocale-2.2.lua
+libs\Dewdrop-2.0\Dewdrop-2.0.lua
+libs\Tablet-2.0\Tablet-2.0.lua
+libs\FuBarPlugin-2.0\FuBarPlugin-2.0.lua
+libs\LibBabble-Zone-3.0\lib.xml
+libs\LibTourist-3.0\lib.xml
+#@end-no-lib-strip@
+
+FuBar_FriendsFu.lua
+FuBar_FriendsFuLocals.enUS.lua
+FuBar_FriendsFuLocals.deDE.lua
+FuBar_FriendsFuLocals.esES.lua
+FuBar_FriendsFuLocals.frFR.lua
+FuBar_FriendsFuLocals.koKR.lua
+FuBar_FriendsFuLocals.ruRU.lua
+FuBar_FriendsFuLocals.zhTW.lua
+FuBar_FriendsFuLocals.zhCN.lua
+FuBar_FriendsFuOptions.lua

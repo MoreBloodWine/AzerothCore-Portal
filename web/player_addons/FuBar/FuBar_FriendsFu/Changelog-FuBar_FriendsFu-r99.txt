@@ -1,0 +1,80 @@
+------------------------------------------------------------------------
+r99 | elkano | 2008-11-19 07:43:02 +0000 (Wed, 19 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_FriendsFu.lua
+
+fixed sorting
+------------------------------------------------------------------------
+r98 | elkano | 2008-11-18 11:53:55 +0000 (Tue, 18 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_FriendsFu.lua
+
+forgot to remove a line
+------------------------------------------------------------------------
+r97 | elkano | 2008-11-18 10:21:40 +0000 (Tue, 18 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_FriendsFu.toc
+
+pushed version to 2.4.2 for beta/release
+------------------------------------------------------------------------
+r96 | elkano | 2008-11-18 10:14:49 +0000 (Tue, 18 Nov 2008) | 2 lines
+Changed paths:
+   M /trunk/FuBar_FriendsFu.lua
+
+data structure reordered / synced with GuildFu structure
+fixed uppercase class names
+------------------------------------------------------------------------
+r95 | elkano | 2008-11-17 08:58:16 +0000 (Mon, 17 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_FriendsFu.lua
+   M /trunk/FuBar_FriendsFuLocals.deDE.lua
+   M /trunk/FuBar_FriendsFuLocals.enUS.lua
+   M /trunk/FuBar_FriendsFuLocals.esES.lua
+   M /trunk/FuBar_FriendsFuLocals.frFR.lua
+   M /trunk/FuBar_FriendsFuLocals.koKR.lua
+   M /trunk/FuBar_FriendsFuLocals.ruRU.lua
+   M /trunk/FuBar_FriendsFuLocals.zhCN.lua
+   M /trunk/FuBar_FriendsFuLocals.zhTW.lua
+   M /trunk/FuBar_FriendsFuOptions.lua
+
+added support for level 71-80
+------------------------------------------------------------------------
+r94 | elkano | 2008-11-17 08:02:50 +0000 (Mon, 17 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_FriendsFuLocals.esES.lua
+
+esES update
+------------------------------------------------------------------------
+r93 | elkano | 2008-11-17 07:55:06 +0000 (Mon, 17 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_FriendsFu.lua
+   M /trunk/FuBar_FriendsFuLocals.deDE.lua
+   M /trunk/FuBar_FriendsFuLocals.enUS.lua
+   M /trunk/FuBar_FriendsFuLocals.esES.lua
+   M /trunk/FuBar_FriendsFuLocals.frFR.lua
+   M /trunk/FuBar_FriendsFuLocals.koKR.lua
+   M /trunk/FuBar_FriendsFuLocals.ruRU.lua
+   M /trunk/FuBar_FriendsFuLocals.zhCN.lua
+   M /trunk/FuBar_FriendsFuLocals.zhTW.lua
+   M /trunk/FuBar_FriendsFuOptions.lua
+
+added support for Death Knight class
+------------------------------------------------------------------------
+r92 | elkano | 2008-11-05 07:38:20 +0000 (Wed, 05 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_FriendsFu.toc
+
+fixed OptDeps
+------------------------------------------------------------------------
+r91 | elkano | 2008-10-15 10:52:57 +0000 (Wed, 15 Oct 2008) | 2 lines
+Changed paths:
+   M /trunk
+   M /trunk/.pkgmeta
+   M /trunk/FuBar_FriendsFu.lua
+   M /trunk/FuBar_FriendsFu.toc
+   D /trunk/Libs
+   D /trunk/embeds.xml
+
+- changed for new WoWAce
+- updated for WoW 3.x
+------------------------------------------------------------------------

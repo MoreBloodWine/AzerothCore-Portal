@@ -1,0 +1,724 @@
+------------------------------------------------------------------------
+r125 | arrowmaster | 2008-11-21 20:51:30 +0000 (Fri, 21 Nov 2008) | 1 line
+Changed paths:
+   A /tags/v2.12 (from /trunk:124)
+
+Tagging as v2.12
+------------------------------------------------------------------------
+r124 | arrowmaster | 2008-11-21 20:47:30 +0000 (Fri, 21 Nov 2008) | 1 line
+Changed paths:
+   M /trunk
+   M /trunk/.pkgmeta
+   M /trunk/DurabilityFu.lua
+   M /trunk/DurabilityFuLocale-deDE.lua
+   M /trunk/DurabilityFuLocale-enUS.lua
+   M /trunk/DurabilityFuLocale-esES.lua
+   M /trunk/DurabilityFuLocale-frFR.lua
+   M /trunk/DurabilityFuLocale-koKR.lua
+   M /trunk/DurabilityFuLocale-ruRU.lua
+   M /trunk/DurabilityFuLocale-zhCN.lua
+   M /trunk/DurabilityFuLocale-zhTW.lua
+   M /trunk/FuBar_DurabilityFu.toc
+   M /trunk/embeds.xml
+   D /trunk/libs
+
+Fix .pkgmeta, fix embed load order, fix svn properties
+------------------------------------------------------------------------
+r122 | Ackis | 2008-11-18 17:12:32 +0000 (Tue, 18 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/DurabilityFu.lua
+   M /trunk/FuBar_DurabilityFu.toc
+
+Fix .pkgmeta
+------------------------------------------------------------------------
+r120 | Ackis | 2008-11-18 17:06:00 +0000 (Tue, 18 Nov 2008) | 1 line
+Changed paths:
+   M /trunk/FuBar_DurabilityFu.toc
+
+ToC up to 30000 and will package a official release since this is working with WotLK and there's no release version since the transition.
+------------------------------------------------------------------------
+r119 | root | 2008-09-30 15:52:09 +0000 (Tue, 30 Sep 2008) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+
+Hopefully fix .pkgmeta
+------------------------------------------------------------------------
+r118 | root | 2008-09-29 21:35:45 +0000 (Mon, 29 Sep 2008) | 1 line
+Changed paths:
+   A /trunk/.pkgmeta
+   M /trunk/libs
+
+Facilitate WowAce-on-CurseForge transition
+------------------------------------------------------------------------
+r116 | root | 2008-09-29 20:57:56 +0000 (Mon, 29 Sep 2008) | 1 line
+Changed paths:
+   D /tmp/trunk/FuBar_DurabilityFu
+   A /trunk (from /tmp/trunk/FuBar_DurabilityFu:115)
+
+Importing old repo data under /trunk
+------------------------------------------------------------------------
+r113 | doktorjet | 2008-07-30 16:34:21 +0000 (Wed, 30 Jul 2008) | 1 line
+Changed paths:
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-ruRU.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu: added russian localization and .toc notes
+------------------------------------------------------------------------
+r111 | StiviS | 2008-04-22 12:16:41 +0000 (Tue, 22 Apr 2008) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-esES.lua
+
+FuBar_DurabilityFu: esES updated
+------------------------------------------------------------------------
+r110 | Kriery | 2008-04-17 12:49:24 +0000 (Thu, 17 Apr 2008) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+
+FuBar_DurabilityFu: Fix koKR locale
+------------------------------------------------------------------------
+r108 | seerah | 2008-03-25 03:33:31 +0000 (Tue, 25 Mar 2008) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu: toc bumpage, per ck
+------------------------------------------------------------------------
+r107 | pettigrow | 2007-12-10 23:58:27 +0000 (Mon, 10 Dec 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-frFR.lua
+
+FuBar_DurabilityFu: frFR Update
+------------------------------------------------------------------------
+r106 | rabbit | 2007-12-10 11:28:05 +0000 (Mon, 10 Dec 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu: Some code reordering, no functionality changes.
+------------------------------------------------------------------------
+r105 | rabbit | 2007-11-25 10:14:00 +0000 (Sun, 25 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu: Don't try to use the guild bank if the character is not in a guild, working around a WoW bug that if you logged in a guilded char first and then relog to an unguilded alt, GetGuildBankWithdrawMoney() and GetGuildBankMoney() will return whatever they should return for your guilded character instead of 0.
+------------------------------------------------------------------------
+r104 | avai | 2007-11-24 08:34:08 +0000 (Sat, 24 Nov 2007) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhTW.lua
+
+FuBar_DurabilityFu: 
+- add zhTW localization strings.
+------------------------------------------------------------------------
+r103 | yleaf | 2007-11-23 14:03:07 +0000 (Fri, 23 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhCN.lua
+
+FuBar_DurabilityFu: update zhCN locale
+------------------------------------------------------------------------
+r102 | rabbit | 2007-11-21 23:12:36 +0000 (Wed, 21 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu: Give it a bit more time before we update.
+------------------------------------------------------------------------
+r101 | rabbit | 2007-11-20 21:41:56 +0000 (Tue, 20 Nov 2007) | 3 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu:
+ * Fixes the popup showing even when you don't have enough money to repair.
+ * Removed the onupdate scheduling in favor of a post-hook on RepairAllItems.
+------------------------------------------------------------------------
+r100 | kunda | 2007-11-20 18:04:10 +0000 (Tue, 20 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu: fixed nil bug if showPopup is called
+------------------------------------------------------------------------
+r99 | kunda | 2007-11-20 17:07:31 +0000 (Tue, 20 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-deDE.lua
+
+FuBar_DurabilityFu: deDE update
+------------------------------------------------------------------------
+r98 | 7destiny | 2007-11-20 14:41:26 +0000 (Tue, 20 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+
+FuBar_DurabilityFu: koKR update
+------------------------------------------------------------------------
+r97 | rabbit | 2007-11-20 10:13:59 +0000 (Tue, 20 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-enUS.lua
+
+FuBar_DurabilityFu: Added option to use the guild banks money for repairs.
+------------------------------------------------------------------------
+r96 | arrowmaster | 2007-11-18 05:24:52 +0000 (Sun, 18 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu: use new durability api and fix tainting UIParent_ManageFramePositions
+------------------------------------------------------------------------
+r95 | speeddymon | 2007-11-14 10:19:06 +0000 (Wed, 14 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu: Going along with the 2.3 checks, update TOC FTW?
+------------------------------------------------------------------------
+r94 | rabbit | 2007-11-14 08:33:42 +0000 (Wed, 14 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu: Remove 2.3 check.
+------------------------------------------------------------------------
+r93 | kunda | 2007-11-06 12:24:14 +0000 (Tue, 06 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-deDE.lua
+
+FuBar_DurabilityFu: update deDE localization
+------------------------------------------------------------------------
+r92 | yhwh | 2007-11-04 23:02:06 +0000 (Sun, 04 Nov 2007) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhCN.lua
+
+FuBar_DurabilityFu: 
+- update zhCN localization
+------------------------------------------------------------------------
+r91 | helium | 2007-11-04 14:55:39 +0000 (Sun, 04 Nov 2007) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhTW.lua
+
+FuBar_DurabilityFu:
+- update zhTW localization
+------------------------------------------------------------------------
+r90 | next96 | 2007-11-03 18:34:26 +0000 (Sat, 03 Nov 2007) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+
+FuBar_DurabilityFu: 
+- Update locale koKR
+------------------------------------------------------------------------
+r89 | rabbit | 2007-11-03 15:17:04 +0000 (Sat, 03 Nov 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-enUS.lua
+
+FuBar_DurabilityFu: Make the repair popup optional.
+------------------------------------------------------------------------
+r88 | 7destiny | 2007-10-30 18:12:24 +0000 (Tue, 30 Oct 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+
+FuBar_DurabilityFu: Updated localization koKR
+------------------------------------------------------------------------
+r87 | helium | 2007-10-30 16:43:37 +0000 (Tue, 30 Oct 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhTW.lua
+
+FuBar_DurabilityFu: updated zhTW localization
+------------------------------------------------------------------------
+r86 | rabbit | 2007-10-30 16:05:49 +0000 (Tue, 30 Oct 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-enUS.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhCN.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhTW.lua
+
+FuBar_DurabilityFu: If auto-repair is turned off, you'll get a staticpopup at repair vendors now, also removed all the code that repaired inventory items, since RepairAllItems() repairs inventory as well now.
+------------------------------------------------------------------------
+r85 | rabbit | 2007-10-28 10:55:51 +0000 (Sun, 28 Oct 2007) | 3 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-deDE.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-enUS.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-esES.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-frFR.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhCN.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhTW.lua
+
+FuBar_DurabilityFu:
+ * Remove the popup completely, if you want to see the repair cost before repairing, just turn off auto-repair and mouseover the fubar plugin or the "Repair All" button at the vendor.
+ * Only show repair cost in tooltip if it's > 0.
+------------------------------------------------------------------------
+r84 | rabbit | 2007-10-28 10:29:12 +0000 (Sun, 28 Oct 2007) | 5 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu:
+ * Show repair costs for friendly/honored/revered/exalted in 2.3.
+ * Remove the faction checking stuff, just show everything
+ * Don't print "nothing to repair" if auto-repair is on and your gear is at 100% when visiting a repair vendor.
+ * Tweak defaults to autorepair and not show the popup.
+------------------------------------------------------------------------
+r83 | darkimakuni | 2007-10-20 20:38:32 +0000 (Sat, 20 Oct 2007) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu:
+- fix my last fix, :SecureHook doesn't add the original function to self.hooks :(
+------------------------------------------------------------------------
+r82 | darkimakuni | 2007-10-20 20:05:10 +0000 (Sat, 20 Oct 2007) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu:
+- bugfix
+------------------------------------------------------------------------
+r81 | kilrogg | 2007-09-28 22:38:21 +0000 (Fri, 28 Sep 2007) | 3 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu: 
+- updated TOC to 20200
+- Fixed inventory durability update
+------------------------------------------------------------------------
+r80 | helium | 2007-08-08 12:45:34 +0000 (Wed, 08 Aug 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhTW.lua
+
+FuBar_DurabilityFu: updated zhTW localization
+------------------------------------------------------------------------
+r79 | hshh | 2007-06-28 03:25:11 +0000 (Thu, 28 Jun 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhCN.lua
+
+FuBar, FuBar_PerformanceFu, FuBar_MoneyFu, FuBar_BagFu, FuBar_DurabilityFu: Fix zhCN localization
+------------------------------------------------------------------------
+r78 | funkydude | 2007-06-22 02:35:06 +0000 (Fri, 22 Jun 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+   A /tmp/trunk/FuBar_DurabilityFu/embeds.xml
+
+FuBar_DurabilityFu: use embeds.xml
+------------------------------------------------------------------------
+r77 | ckknight | 2007-06-20 22:39:47 +0000 (Wed, 20 Jun 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu - update TOC to obfuscate emails and add X-Donate, change X-Website to wowace instead of wowinterface
+------------------------------------------------------------------------
+r76 | ckknight | 2007-05-22 09:18:22 +0000 (Tue, 22 May 2007) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar - bump FuBar and the plugins which I wrote to 20100
+
+------------------------------------------------------------------------
+r75 | ckknight | 2007-04-24 09:58:52 +0000 (Tue, 24 Apr 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - removed SETGLOBALs
+------------------------------------------------------------------------
+r74 | damjau | 2007-04-10 18:58:16 +0000 (Tue, 10 Apr 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-enUS.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+
+FuBar_DurabilityFu - Add locals
+------------------------------------------------------------------------
+r73 | ckknight | 2007-03-19 05:05:24 +0000 (Mon, 19 Mar 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - fix the names
+------------------------------------------------------------------------
+r72 | ckknight | 2007-03-19 05:03:34 +0000 (Mon, 19 Mar 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - various optimizations. Removed Sergeant check, since Blizz doesn't think they're hot stuff anymore.
+------------------------------------------------------------------------
+r71 | kergoth | 2007-01-30 00:14:59 +0000 (Tue, 30 Jan 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+.Line ending fixups in .toc files (they werent in my .subversion/config autoprops)
+------------------------------------------------------------------------
+r70 | kergoth | 2007-01-23 21:50:43 +0000 (Tue, 23 Jan 2007) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-deDE.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-enUS.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-esES.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-frFR.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhCN.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhTW.lua
+
+.Line ending fixups: trunk/
+------------------------------------------------------------------------
+r69 | zealotonastick | 2007-01-10 10:19:54 +0000 (Wed, 10 Jan 2007) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu:
+ - toc to 20003
+------------------------------------------------------------------------
+r68 | shiftos | 2006-12-29 18:26:44 +0000 (Fri, 29 Dec 2006) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-esES.lua
+
+FuBar_DurabilityFu:
+- updated spanish (esES) translation
+------------------------------------------------------------------------
+r66 | ckknight | 2006-12-19 11:04:30 +0000 (Tue, 19 Dec 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - no longer calls DurabilityFrame_SetAlerts, so should stop tainting
+------------------------------------------------------------------------
+r64 | shiftos | 2006-12-14 16:31:39 +0000 (Thu, 14 Dec 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-esES.lua
+
+FuBar_DurabilityFu - fixed an opened string in the esES translation (shiftos)
+------------------------------------------------------------------------
+r63 | shiftos | 2006-12-14 16:12:45 +0000 (Thu, 14 Dec 2006) | 1 line
+Changed paths:
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-esES.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu - added a spanish (esES) translation and updated the .toc (shiftos)
+------------------------------------------------------------------------
+r62 | ckknight | 2006-11-29 14:57:53 +0000 (Wed, 29 Nov 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu - updated TOC to 20000 (Still works in WoW 1.12)
+------------------------------------------------------------------------
+r61 | sylvanaar | 2006-11-28 20:13:39 +0000 (Tue, 28 Nov 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu - Missing optdep
+------------------------------------------------------------------------
+r60 | jerry | 2006-11-08 21:47:29 +0000 (Wed, 08 Nov 2006) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-frFR.lua
+
+FuBar_DurabilityFu : Fixed french translation
+
+------------------------------------------------------------------------
+r59 | xinsonic | 2006-11-04 00:37:52 +0000 (Sat, 04 Nov 2006) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu: - add Notes-zhTW.
+
+------------------------------------------------------------------------
+r58 | xinsonic | 2006-10-30 13:16:28 +0000 (Mon, 30 Oct 2006) | 1 line
+Changed paths:
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhTW.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu: - Added zhTW, thanks to Kayin.
+------------------------------------------------------------------------
+r57 | ckknight | 2006-10-22 01:37:11 +0000 (Sun, 22 Oct 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - now uses secure hooks
+------------------------------------------------------------------------
+r56 | hshh | 2006-10-21 07:11:36 +0000 (Sat, 21 Oct 2006) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+   M /tmp/trunk/FuBar_DurabilityFu/libs
+
+ChannelClean EQCompare FuBar FuBar_DurabilityFu FuBar_HonorFu FuBar_MoneyFu PlayerMenu RangeRecolor:
+ - switch to AceHook-2.1
+------------------------------------------------------------------------
+r55 | ckknight | 2006-10-19 02:53:37 +0000 (Thu, 19 Oct 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-deDE.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-enUS.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-frFR.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhCN.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+   M /tmp/trunk/FuBar_DurabilityFu/libs
+
+FuBar_DurabilityFu - AceLocale-2.2
+------------------------------------------------------------------------
+r54 | rabbit | 2006-10-15 14:08:36 +0000 (Sun, 15 Oct 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu: OptionalDeps.
+------------------------------------------------------------------------
+r53 | kebinusan | 2006-10-01 16:55:36 +0000 (Sun, 01 Oct 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/libs
+
+FuBar*: External Cleanup
+------------------------------------------------------------------------
+r52 | kergoth | 2006-09-30 22:58:37 +0000 (Sat, 30 Sep 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+Reversion is fun!
+------------------------------------------------------------------------
+r51 | kergoth | 2006-09-30 22:47:50 +0000 (Sat, 30 Sep 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+Continuing the adjustment to use svn:eol-style of native on files to avoid line ending issues.
+------------------------------------------------------------------------
+r50 | nevcairiel | 2006-09-26 17:04:50 +0000 (Tue, 26 Sep 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/libs
+
+Externals: All F, all FuBar plugins, i guess that was half of all addons.
+------------------------------------------------------------------------
+r49 | ckknight | 2006-09-21 01:40:50 +0000 (Thu, 21 Sep 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+DurabilityFu - fixed iterators for 5.1
+------------------------------------------------------------------------
+r48 | fenlis | 2006-09-20 15:48:37 +0000 (Wed, 20 Sep 2006) | 1 line
+Changed paths:
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-koKR.lua
+
+FuBar_DurabilityFu : add koKR localize
+------------------------------------------------------------------------
+r47 | tazmanyak | 2006-09-20 14:15:22 +0000 (Wed, 20 Sep 2006) | 1 line
+Changed paths:
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-frFR.lua
+
+DurabilityFu - Added Fr locales file
+------------------------------------------------------------------------
+r46 | hshh | 2006-09-15 09:57:25 +0000 (Fri, 15 Sep 2006) | 1 line
+Changed paths:
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-zhCN.lua
+
+FuBar: Added Simplified Chinese locale
+------------------------------------------------------------------------
+r45 | ckknight | 2006-09-01 21:45:46 +0000 (Fri, 01 Sep 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-deDE.lua
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocale-enUS.lua
+   D /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocals-deDE.lua
+   D /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocals.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+   D /tmp/trunk/FuBar_DurabilityFu/README.txt
+   M /tmp/trunk/FuBar_DurabilityFu/libs
+
+DurabilityFu - upgraded to 2.0
+------------------------------------------------------------------------
+r44 | ckknight | 2006-09-01 21:20:42 +0000 (Fri, 01 Sep 2006) | 1 line
+Changed paths:
+   A /tmp/trunk/FuBar_DurabilityFu/libs
+
+DurabilityFu - added libs directory
+------------------------------------------------------------------------
+r36 | ckknight | 2006-06-04 03:42:50 +0000 (Sun, 04 Jun 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+DurabilityFu - fixed Crayon typo.
+------------------------------------------------------------------------
+r35 | ckknight | 2006-06-03 23:15:20 +0000 (Sat, 03 Jun 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+Changed FuBarUtils references to AbacusLib/CrayonLib references.
+------------------------------------------------------------------------
+r34 | ckknight | 2006-05-07 04:08:11 +0000 (Sun, 07 May 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+Changed fuCompatible = 102 to :GetInstance("1.2")
+------------------------------------------------------------------------
+r33 | ckknight | 2006-05-07 03:06:00 +0000 (Sun, 07 May 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - updated for BabbleLib 1.1
+------------------------------------------------------------------------
+r32 | ckknight | 2006-05-06 02:25:29 +0000 (Sat, 06 May 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - properly fixes the metal man.
+------------------------------------------------------------------------
+r31 | ckknight | 2006-05-02 04:24:02 +0000 (Tue, 02 May 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - now says it has nothing to repair when there's nothing to auto-repair.
+------------------------------------------------------------------------
+r30 | ckknight | 2006-05-01 03:24:21 +0000 (Mon, 01 May 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - fixed inventory repair logic.
+------------------------------------------------------------------------
+r29 | ckknight | 2006-05-01 03:18:27 +0000 (Mon, 01 May 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocals-deDE.lua
+
+FuBar_DurabilityFu - updated deDE translation.
+------------------------------------------------------------------------
+r28 | ckknight | 2006-04-30 23:04:20 +0000 (Sun, 30 Apr 2006) | 1 line
+Changed paths:
+   D /tmp/trunk/FuBar_DurabilityFu/CHANGELOG.txt
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+   M /tmp/trunk/FuBar_DurabilityFu/README.txt
+
+Changed author from Boss to ckknight.
+------------------------------------------------------------------------
+r27 | ckknight | 2006-04-29 13:55:32 +0000 (Sat, 29 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - now uses Metrognome
+------------------------------------------------------------------------
+r26 | ckknight | 2006-04-28 21:19:14 +0000 (Fri, 28 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - updated for procedural tooltips.
+------------------------------------------------------------------------
+r25 | ckknight | 2006-04-28 00:05:37 +0000 (Fri, 28 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+   M /tmp/trunk/FuBar_DurabilityFu/README.txt
+
+FuBar_DurabilityFu - fixed TOC and README.txt to say 1.1
+------------------------------------------------------------------------
+r24 | ckknight | 2006-04-27 14:17:06 +0000 (Thu, 27 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - DurabilityFu.lua:430: attempt to compare nil with number
+------------------------------------------------------------------------
+r23 | ckknight | 2006-04-27 03:58:43 +0000 (Thu, 27 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - fixed nil menu bug.
+------------------------------------------------------------------------
+r22 | ckknight | 2006-04-26 23:17:06 +0000 (Wed, 26 Apr 2006) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocals-deDE.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocals.lua
+
+FuBar_DurabilityFu - updated deDE translation
+Added auto-repairing.
+------------------------------------------------------------------------
+r21 | ckknight | 2006-04-26 10:45:50 +0000 (Wed, 26 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - Updated for 1.1
+------------------------------------------------------------------------
+r20 | ckknight | 2006-04-26 01:52:16 +0000 (Wed, 26 Apr 2006) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocals-deDE.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu - deDE Translations (thanks to Chinkuwaila)
+Theoretically made this more efficient.
+------------------------------------------------------------------------
+r19 | ckknight | 2006-04-24 20:01:07 +0000 (Mon, 24 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - clicking the total button in the popup actually repairs both now.
+------------------------------------------------------------------------
+r18 | ckknight | 2006-04-24 19:45:47 +0000 (Mon, 24 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - removed unnecessary line.
+------------------------------------------------------------------------
+r17 | ckknight | 2006-04-24 19:35:04 +0000 (Mon, 24 Apr 2006) | 2 lines
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - in popup, numbers now work with custom fonts.
+grayed out icons also get darker.
+------------------------------------------------------------------------
+r16 | ckknight | 2006-04-24 19:02:54 +0000 (Mon, 24 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - fixed close popup nil bug.
+------------------------------------------------------------------------
+r15 | ckknight | 2006-04-24 10:27:10 +0000 (Mon, 24 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   D /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.xml
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+
+FuBar_DurabilityFu - now LoadOnDemand
+------------------------------------------------------------------------
+r14 | ckknight | 2006-04-24 10:03:57 +0000 (Mon, 24 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.xml
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocals.lua
+
+FuBar_DurabilityFu - Made repair popup shiny.
+------------------------------------------------------------------------
+r13 | ckknight | 2006-04-23 06:59:17 +0000 (Sun, 23 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu
+
+FuBar_DurabilityFu - Updated GratuityLib path.
+------------------------------------------------------------------------
+r12 | ckknight | 2006-04-23 06:36:33 +0000 (Sun, 23 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+   D /tmp/trunk/FuBar_DurabilityFu/GratuityLib.lua
+
+FuBar_DurabilityFu - put GratuityLib as an svn:external
+------------------------------------------------------------------------
+r11 | ckknight | 2006-04-23 05:34:57 +0000 (Sun, 23 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   M /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+   A /tmp/trunk/FuBar_DurabilityFu/GratuityLib.lua
+   M /tmp/trunk/FuBar_DurabilityFu/README.txt
+
+FuBar_DurabilityFu - updated to use GratuityLib.
+------------------------------------------------------------------------
+r10 | ckknight | 2006-04-17 17:16:34 +0000 (Mon, 17 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - Fixed unfinished string typo.
+------------------------------------------------------------------------
+r9 | ckknight | 2006-04-17 11:19:10 +0000 (Mon, 17 Apr 2006) | 1 line
+Changed paths:
+   M /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+
+FuBar_DurabilityFu - Fixed some issues with the honored pricing.
+------------------------------------------------------------------------
+r8 | ckknight | 2006-04-17 08:16:50 +0000 (Mon, 17 Apr 2006) | 1 line
+Changed paths:
+   A /tmp/trunk/FuBar_DurabilityFu
+   A /tmp/trunk/FuBar_DurabilityFu/CHANGELOG.txt
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.lua
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFu.xml
+   A /tmp/trunk/FuBar_DurabilityFu/DurabilityFuLocals.lua
+   A /tmp/trunk/FuBar_DurabilityFu/FuBar_DurabilityFu.toc
+   A /tmp/trunk/FuBar_DurabilityFu/README.txt
+   A /tmp/trunk/FuBar_DurabilityFu/icon.tga
+
+FuBar_DurabilityFu - Initial Commit
+------------------------------------------------------------------------

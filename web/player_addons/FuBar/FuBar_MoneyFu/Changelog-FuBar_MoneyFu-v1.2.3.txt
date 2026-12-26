@@ -1,0 +1,12 @@
+tag v1.2.3
+a7daecfa2ed39cdab47b64c898ffde030c12dcd5
+phyber <phyber@wowace>
+2009-12-22 17:05:19 +0000
+
+Tagging as v1.2.3
+
+
+--------------------
+
+phyber:
+	- Update TOC for 3.3

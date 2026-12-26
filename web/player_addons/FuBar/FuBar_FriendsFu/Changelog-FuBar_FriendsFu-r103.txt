@@ -1,0 +1,25 @@
+------------------------------------------------------------------------
+r103 | elkano | 2009-08-05 06:46:37 +0000 (Wed, 05 Aug 2009) | 1 line
+Changed paths:
+   M /trunk/FuBar_FriendsFu.lua
+   M /trunk/FuBar_FriendsFu.toc
+
+drycode fix for 3.2
+------------------------------------------------------------------------
+r102 | elkano | 2009-05-15 06:50:36 +0000 (Fri, 15 May 2009) | 2 lines
+Changed paths:
+   M /trunk/FuBar_FriendsFu.lua
+   M /trunk/FuBar_FriendsFu.toc
+   M /trunk/FuBar_FriendsFuLocals.deDE.lua
+   M /trunk/FuBar_FriendsFuLocals.enUS.lua
+   M /trunk/FuBar_FriendsFuLocals.esES.lua
+   M /trunk/FuBar_FriendsFuLocals.frFR.lua
+   M /trunk/FuBar_FriendsFuLocals.koKR.lua
+   M /trunk/FuBar_FriendsFuLocals.ruRU.lua
+   M /trunk/FuBar_FriendsFuLocals.zhCN.lua
+   M /trunk/FuBar_FriendsFuLocals.zhTW.lua
+   M /trunk/FuBar_FriendsFuOptions.lua
+
+- version 2.4.3 / TOC 30100
+- removed CTPlayerNotes support (did it even work before? never checked ^^')
+------------------------------------------------------------------------

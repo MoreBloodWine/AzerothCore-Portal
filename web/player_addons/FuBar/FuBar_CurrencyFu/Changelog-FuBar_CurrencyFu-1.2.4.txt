@@ -1,0 +1,71 @@
+Version 1.2.4
+    * Added suppert for Emblem of Frost.
+    * Updated for WoW 3.3.0
+
+Version 1.2.3
+    * Added support for Honor and Arena points.
+
+Version 1.2.2
+    * Added support for Emblem of Triumph and Isle of Conquest Mark of Honor.
+    * Updated for WoW 3.2.0
+
+Version 1.2.1
+    * Added displaying of currencies in FuBar text.
+
+Version 1.2.0
+    * Data retrieve and Tooltip codes simplified.
+    * Removed "Mark of Honor" from every mark of honor name.
+
+Version 1.1.9
+    * Fixed an error with show/hide currency loot text in chat.
+
+Version 1.1.8
+    * Added expanding/contracting of currency groups in tooltip
+    * Added currency name and amount linking from tooltip
+    * Switched from 2 to 3 numbers in version number for wider range of minor updates
+ 
+Version 1.17
+    * Recoded loot text filter.
+    * Added all currency types to loot text filter.
+    * Removed "Sewer Carp" from loot text filter. It was used for testing but I forgot to remove it.
+
+Version 1.16
+    * Implemented Dewdrop for right click menu.
+    * Added show/hide currency loot text in chat.
+
+Version 1.15
+
+    * Added Champion's Seal
+    * When you have 0 of certain token type it will show "-" instead of "0".
+
+Version 1.14
+
+    * Added custom icon. Old one was retrieved from the token and was trowing error if users never saw it.
+    * Grouped showing/hiding of token groups on right-click menu.
+
+Version 1.13
+
+    * Changed from Beta to Release. 
+
+Version 1.13b
+
+    * Beta release
+    * Workaround for some "a nil value" errors on currencies. 
+
+Version 1.12
+
+    * Toc file changes. 
+
+Version 1.11
+
+    * Minor code cleanup. 
+
+Version 1.10
+
+    * Updated to work with patch 3.1.0.
+    * Added support for Emblems of Conquest. 
+
+Version 1.00
+
+    * First build. 
+
