@@ -1,0 +1,20 @@
+## Title: Auc:Database
+## Notes: AuctioneerDb.com UI Integration AddOn 
+##
+## Interface: 30200
+## LoadOnDemand: 0
+## Disabled: 0
+## Dependencies: Auc-Advanced
+## SavedVariables: AucDbData
+##
+## X-Revision: 121
+## URL: http://auctioneerdb.com/
+## Author: Norganna's AddOns
+##
+Support\Load.xml
+DbStrings.lua
+DbCore.lua
+DbStatus.lua
+DbMain.lua
+DbBase.lua
+DbData.lua
