@@ -1,0 +1,9 @@
+## Interface: 40200
+## Title: Bagnon Config
+## Notes: Load on demand configuration for Bagnon
+## Author: Tuller & Jaliborc (João Libório)
+## Dependencies: Bagnon
+## LoadOnDemand: 1
+localization.xml
+widgets.xml
+panels.xml

@@ -1,0 +1,21 @@
+## Title: EnhTooltip
+## Notes: Used to display enhanced tooltips under the original tooltip or in the original tooltip, contains hooking functions for almost all major in game item tooltips [5.1.3715] This AddOn is licensed under the GNU GPL, see GPL.txt for details.
+##
+## Interface: 30200
+## LoadOnDemand: 0
+## Dependencies: Stubby
+## OptionalDeps: !nLog, DebugLib, Configator, SlideBar
+##
+## SavedVariables: EnhTooltipConfig
+## Version: 5.1.3715 (SnaggleTooth)
+## Revision: $Id: EnhTooltip.toc 3583 2008-10-11 16:50:02Z Norganna $
+## URL: http://auctioneeraddon.com/dl/EnhTooltip
+Support\Load.xml
+
+Libs\Load.xml
+TinyMoneyFrame.lua
+TinyMoneyFrame.xml
+Tooltip.lua
+Tooltip.xml
+Command.lua
+ConfigUI.lua

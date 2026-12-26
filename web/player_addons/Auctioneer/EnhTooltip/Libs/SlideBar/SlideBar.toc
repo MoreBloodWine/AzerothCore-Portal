@@ -1,0 +1,13 @@
+## Title: SlideBar
+## Notes: Allows alternative placement of minimap icons into an expanding bar tab that sits on the side of the screen.
+## OptionalDeps: !Swatter
+##
+## Interface: 30000
+## LoadOnDemand: 0
+## SavedVariables: SlideBarConfig
+##
+## Version: 5.1.3715 (SnaggleTooth)
+## Revision: $Id: SlideBar.toc 136 2008-10-19 21:12:07Z RockSlice $
+## URL: http://auctioneeraddon.com/dl/
+##
+Load.xml
