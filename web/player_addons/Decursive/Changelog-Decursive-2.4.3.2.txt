@@ -1,0 +1,14 @@
+tag 2.4.3.2
+52f4fa9bc9e59b9ce443af924d6464df9199fcab
+Archarodim <Archarodim@teaser.fr>
+2009-09-16 03:16:50 +0200
+
+Tagging as 2.4.3.2
+
+
+--------------------
+
+Archarodim:
+	- - Shadoweld was no longer detected as 'stealth' (the Spell ID changed)
+	- Update to whatsnew.txt for 2.4.3.2 release.
+	- - Fixes a LUA error in race condition (when clicking on a MUF and the debuff disappears while the button is pressed)

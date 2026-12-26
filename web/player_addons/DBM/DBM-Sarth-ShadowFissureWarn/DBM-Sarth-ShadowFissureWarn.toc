@@ -1,0 +1,20 @@
+## Interface: 30200
+## Title: DBM-Sarth-ShadowFissureWarn |cff00aa001.0.2|r
+## LoadOnDemand: 1
+## RequiredDeps: DBM-Core
+## Notes: Warns you when a shadow fissure (a.k.a. void zone) has been cast by any of the drakes when in The Obsidian Sanctum.
+## Version: 1.0.2
+## Author: Morigahn (Draenor - Clawshrimp and Co)
+## SavedVariablesPerCharacter: DBM-Sarth-ShadowFissureWarn_Config
+## X-DBM-Mod: 1
+## X-DBM-Mod-Category: WotLK
+## X-DBM-Mod-Name: Sarth-ShadowFissureWarn
+## X-DBM-Mod-Sort: 3
+## X-DBM-Mod-LoadZone: The Obsidian Sanctum
+
+localization.en.lua
+
+ObsidianSanctum\Tenebron.lua
+ObsidianSanctum\Shadron.lua
+ObsidianSanctum\Vesperon.lua
+ObsidianSanctum\Sartharion.lua

@@ -1,0 +1,8 @@
+1.0.2
+    * Fixing the multiple timer bars popping up. There should now only be one bar per shadow fissure.
+
+1.0.1
+    * Fixing some typos that were causing Tenebron alerts to be thrown instead of Shadron/Vesperon. This may or may not have caused serious bugs.
+
+1.0.0
+    * Initial Release
