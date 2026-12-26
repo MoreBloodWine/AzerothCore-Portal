@@ -285,7 +285,7 @@ if ($portalVer === '' && preg_match("/define\(\s*'APP_VERSION'\s*,\s*'([^']+)'\s
   </div>
 </div>
 <script>
-const QOL_DATA = <?= json_encode(array_values($pAddons), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+const QOL_DATA = <?= json_encode(array_values($pAddons), JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 const qolSelected=new Set();let qolPage=1;const QOL_PER_PAGE=5;
 function openQolCatalog(){document.getElementById('qolBatchStatus').style.display='none';document.getElementById('qolBatchInstBtn').style.display=window.showDirectoryPicker?'inline-block':'none';renderQolCatalog();document.getElementById('qolCatalogModal').classList.add('open');}
 function closeQolCatalog(){document.getElementById('qolCatalogModal').classList.remove('open');}
