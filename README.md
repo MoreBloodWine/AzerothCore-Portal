@@ -49,6 +49,7 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 
 ### Public Login-Page `Player QoL Addons` Distribution (`WoW 3.3.5a`)
 Right on the portal login screen, players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
+* **WoW `3.3.5a` Game Client Link (`-> ChromieCraft DL <-`):** Provides a direct login-screen link to the external ChromieCraft `3.3.5a (12340)` client download page so new players can grab the compatible game client without bloating the portal container.
 * **Zero-Config Auto-Discovery (`web/player_addons/`):** Automatically scans `web/player_addons/<AddonName>/` for `.toc` metadata (`## Title:`, `## Notes:`, `## Version:`), opens a searchable, paginated **Browse & Download** catalog modal (`5` per page) with individual `.toc` feature/install `Info` previews, multi-select batch `.zip` packaging (`AzerothCore-QoL-Addons.zip`), and Chrome/Edge direct-to-`AddOns/` folder installation.
 * **Bundled Player QoL Addons (`web/player_addons/` — 38 Addons Included in Repo, to name just a few):**
   * **Questing & Tracking:** `_NPCScan`, `FlightTimer`, `LibRareSpawns`, `LightHeaded`, `QuestGuru`, `SavedInstances`, `TomTom`.
@@ -64,8 +65,8 @@ Right on the portal login screen, players can browse and download lightweight **
 
 ### `AzerothCore-AddonManager.exe` Desktop Addon Manager (`Windows`)
 For players using browsers without File System Access API support (such as Firefox) or anyone who prefers a standalone desktop utility, **[`dist/AzerothCore-AddonManager.exe`](dist/AzerothCore-AddonManager.exe)** (also downloadable directly from the portal login page via **`-> Desktop Client <-`**) syncs your realm's `Player QoL Addons` directly into your local **WoW `3.3.5a (12340)`** client:
-* **Zero-Config WoW Folder Placement:** Drop `AzerothCore-AddonManager.exe` directly into your root **World of Warcraft `3.3.5a`** directory (alongside `Wow.exe` and `Interface/`).
-* **One-Click Portal Sync (`web/addons_api.php`):** Connects directly to your portal's `addons_api.php` endpoint to fetch the live addon catalog, install or update selected addons straight into `Interface/AddOns/`, and keep client addons matched with the server without manual `.zip` extraction.
+* **Standalone & Configurable (`%APPDATA%` Saved):** Run `AzerothCore-AddonManager.exe` from anywhere on Windows—enter your base **Portal API** URL (`http://<YOUR_HOST_IP>:8088`, silently resolving `/addons_api.php` behind the scenes) and select your local `Interface/AddOns/` directory once via **Folder...**.
+* **Live Sync, Theme Toggle & Single-Instance Lock:** Features a portal-matched dark theme with a **Light Mode** toggle, single-instance protection with a theme-aware centered dialog, live **Available on Server** vs. **Installed** counts, `.toc` description previews, and 1-click `.zip` install/uninstall powered by built-in PHP `PharData` (no `php-zip` extension required).
 
 ![AzerothCore Addon Manager](screenshots/addon-installer.png)
 
@@ -79,6 +80,7 @@ For players using browsers without File System Access API support (such as Firef
 ### 1. Prerequisites
 * A working Docker deployment of **`mod-playerbots/azerothcore-wotlk`** with `mod-playerbots` and `mod-ah-bot` enabled.
 * Docker Compose v2 (`docker compose`).
+* At least **32 GB of host RAM** recommended for `ac-worldserver`, `ac-database`, and 1,500–2,000 active AI Playerbots (`ac-worldserver` and `ac-database` have no Docker `mem_limit` and scale automatically when raising `AC_PLAYER_LIMIT` or `AC_AI_PLAYERBOT_MAX_RANDOM_BOTS`).
 * Host directories mapped in your AzerothCore root (`/path/to/azerothcore/`):
   * `./web` — Portal PHP source & `Dockerfile`
   * `./backups` — Automated `.sql.gz` snapshot directory
