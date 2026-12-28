@@ -822,6 +822,13 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         const vals=document.querySelectorAll(".grid .stat .stat-val");
         d.cards.forEach((v,i)=>{if(vals[i]) vals[i].textContent=v;});
       }
+      const cc=document.getElementById("charCard");
+      if(cc){
+        const cr=await fetch(window._charCardUrl||location.href,{cache:"no-store"});
+        const cdoc=new DOMParser().parseFromString(await cr.text(),"text/html");
+        const cnext=cdoc.getElementById("charCard");
+        if(cnext) cc.innerHTML=cnext.innerHTML;
+      }
     }catch(e){}
     setTime();sec=15;if(rs) rs.textContent=sec+"s";
   }
@@ -1186,6 +1193,7 @@ document.addEventListener("click", async function(e) {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const next = doc.getElementById(card.id);
     if (next) card.innerHTML = next.innerHTML;
+    if (card.id === "charCard") window._charCardUrl = url;
   } catch (err) {}
 });
 function switchTab(t){
