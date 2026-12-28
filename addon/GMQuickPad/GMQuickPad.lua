@@ -1,23 +1,26 @@
-GMQuickPadDB = GMQuickPadDB or {}
+GMQuickPadDB = GMQuickPadDB or {}; GMQuickPadDB.cache = GMQuickPadDB.cache or {}
 local isGM, checkingPerm, allowNotFound = false, false, false
 local quietUntil, dbScanUntil = 0, 0
 local pendingCmd = nil
-local playerList, accountList, playerToAcct, playerSet, accountSet = {}, {}, {}, {}, {}; local curLookupAcct = nil
+local playerList, accountList, playerToAcct, playerSet, accountSet = {}, {}, {}, {}, {}; local curLookupAcct, curPinfoTarget = nil, nil
+
+local function IsBotName(n) if not n or n == "" then return false end; local u = string.upper(strtrim(n)); return u:match("^RNDBOT%d+$") ~= nil or u:match("_%d%d%d%d%d$") ~= nil end
 
 function GMQP_AddDBEntry(pName, aName)
+    if IsBotName(pName) or IsBotName(aName) then return end
     if aName and aName ~= "" then
         aName = strtrim(aName)
         if not accountSet[aName] then accountSet[aName] = true; table.insert(accountList, aName); table.sort(accountList) end
     end
-    if pName and pName ~= "" then
+    if pName and pName ~= "" and aName and aName ~= "" then
         pName = strtrim(pName)
         if not playerSet[pName] then playerSet[pName] = true; table.insert(playerList, pName); table.sort(playerList) end
-        if aName and aName ~= "" then playerToAcct[pName] = aName end
+        playerToAcct[pName] = aName; if GMQuickPadDB and GMQuickPadDB.cache then GMQuickPadDB.cache[pName] = aName end
     end
 end
 
 local f = CreateFrame("Frame", "GMQuickPadFrame", UIParent)
-f:SetSize(450, 468); f:SetPoint("CENTER")
+f:SetSize(450, 438); f:SetPoint("CENTER")
 f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
 f:SetBackdropColor(0.05, 0.07, 0.11, 0.98); f:SetBackdropBorderColor(0.22, 0.30, 0.44, 1)
 f:EnableMouse(true); f:SetMovable(true); f:RegisterForDrag("LeftButton")
@@ -44,7 +47,7 @@ local function TopBtn(xOff, label, fn)
     b:SetScript("OnLeave", function(self) self:SetBackdropColor(0.48, 0.05, 0.05, 1) end)
     b:SetScript("OnClick", fn); return b
 end
-local OpenDropdown, ebPlayer, ebAcct, ebLoc
+local OpenDropdown, ebPlayer, ebAcct, ebLoc, lblSync
 local close = TopBtn(-8, "X", function() f:Hide() end)
 local helpBtn = TopBtn(-32, "?", function(self)
     ddMenu:Hide()
@@ -52,53 +55,14 @@ local helpBtn = TopBtn(-32, "?", function(self)
 end)
 f:SetScript("OnHide", function() ddMenu:Hide(); helpGroup:Hide(); mainGroup:Show(); helpBtn.label:SetText("?"); for _, b in ipairs({ebAcct, ebPlayer, ebLoc}) do if b then b:ClearFocus(); b:SetText("") end end end)
 
-local scanQueue = {}
-local scanTimer = CreateFrame("Frame")
-local scanElapsed = 0
-scanTimer:Hide()
-scanTimer:SetScript("OnUpdate", function(self, elapsed)
-    scanElapsed = scanElapsed + elapsed
-    if scanElapsed >= 0.12 then
-        scanElapsed = 0
-        local nextCmd = table.remove(scanQueue, 1)
-        if nextCmd then
-            dbScanUntil = GetTime() + 2.0
-            SendChatMessage(nextCmd, "SAY")
-        else
-            self:Hide()
-        end
-    end
-end)
-
-local function RefreshActiveDropdown()
-    if ddMenu:IsShown() and ddMenu.owner == ebAcct then
-        OpenDropdown(ebAcct, accountList, ebAcct:GetText(), function(v) ebAcct:SetText(v) end)
-    elseif ddMenu:IsShown() and ddMenu.owner == ebPlayer then
-        OpenDropdown(ebPlayer, playerList, ebPlayer:GetText(), function(v) ebPlayer:SetText(v); if playerToAcct[v] then ebAcct:SetText(playerToAcct[v]) end end)
-    end
-end
-
-local function QueueLookupPrefix(cmdPrefix, term)
-    if not isGM then return end
-    term = strtrim(term or "")
-    if term == "" then return end
-    dbScanUntil = GetTime() + 2.5
-    SendChatMessage(cmdPrefix .. " " .. term, "SAY")
-end
-
-local function RefreshDBLists(silent)
-    if not isGM then return end
-    dbScanUntil = GetTime() + 6.0; curLookupAcct = nil
-    wipe(scanQueue)
-    local chars = "abcdefghijklmnopqrstuvwxyz0123456789"
-    for i = 1, #chars do
-        local ch = chars:sub(i, i)
-        table.insert(scanQueue, ".lookup player account " .. ch)
-    end
-    scanElapsed = 0.12
-    scanTimer:Show()
-    if not silent then DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Syncing all A-Z / 0-9 Accounts & Players from DB...") end
-end
+local pinfoQueue = {}
+local RefreshActiveDropdown
+local scanTimer = CreateFrame("Frame"); local scanElapsed = 0; scanTimer:Hide()
+scanTimer:SetScript("OnUpdate", function(self, elapsed) scanElapsed = scanElapsed + elapsed; if scanElapsed >= 0.20 then scanElapsed = 0; local nextName = table.remove(pinfoQueue, 1); if nextName then if not playerToAcct[nextName] then curPinfoTarget = nextName; dbScanUntil = GetTime() + 2.0; SendChatMessage(".pinfo " .. nextName, "SAY") end else self:Hide(); RefreshActiveDropdown() end end end)
+RefreshActiveDropdown = function() if ddMenu:IsShown() and ddMenu.owner == ebAcct then OpenDropdown(ebAcct, accountList, ebAcct:GetText(), function(v) ebAcct:SetText(v) end) elseif ddMenu:IsShown() and ddMenu.owner == ebPlayer then OpenDropdown(ebPlayer, playerList, ebPlayer:GetText(), function(v) ebPlayer:SetText(v); if playerToAcct[v] then ebAcct:SetText(playerToAcct[v]) end end) end end
+local function QueueLookupPrefix(cmdPrefix, term) if not isGM then return end; term = strtrim(term or ""); if term == "" then return end; dbScanUntil = GetTime() + 2.5; SendChatMessage(cmdPrefix .. " " .. term, "SAY") end
+local function HarvestRoster() local me = UnitName("player"); if me and me ~= "" and not IsBotName(me) then GMQP_AddDBEntry(me, nil); if not playerToAcct[me] then table.insert(pinfoQueue, me) end end; if UnitExists("target") and UnitIsPlayer("target") then local tn = UnitName("target"); if tn and tn ~= "" and not IsBotName(tn) then GMQP_AddDBEntry(tn, nil); if not playerToAcct[tn] then table.insert(pinfoQueue, tn) end end end; for i = 1, GetNumRaidMembers() do local rn = GetRaidRosterInfo(i); if rn and rn ~= "" and not IsBotName(rn) then GMQP_AddDBEntry(rn, nil); if not playerToAcct[rn] then table.insert(pinfoQueue, rn) end end end; for i = 1, GetNumPartyMembers() do local pn = UnitName("party" .. i); if pn and pn ~= "" and not IsBotName(pn) then GMQP_AddDBEntry(pn, nil); if not playerToAcct[pn] then table.insert(pinfoQueue, pn) end end end end
+local function RefreshDBLists(silent) if not isGM then return end; wipe(pinfoQueue); wipe(playerList); wipe(accountList); wipe(playerToAcct); wipe(playerSet); wipe(accountSet); GMQuickPadDB.cache = GMQuickPadDB.cache or {}; for pName, aName in pairs(GMQuickPadDB.cache) do if IsBotName(pName) or IsBotName(aName) or not aName or aName == "" then GMQuickPadDB.cache[pName] = nil else GMQP_AddDBEntry(pName, aName ~= "" and aName or nil) end end; HarvestRoster(); if #pinfoQueue > 0 then scanElapsed = 0.20; scanTimer:Show() end; RefreshActiveDropdown(); if lblSync then local t = date("*t"); local h = t.hour % 12; if h == 0 then h = 12 end; local ap = (t.hour >= 12) and "PM" or "AM"; lblSync:SetText(string.format("|cff94a3b8Last Synced: %d/%d/%02d %d:%02d:%02d %s|r", t.month, t.day, t.year % 100, h, t.min, t.sec, ap)) end; if not silent then DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Synced " .. #playerList .. " human players & " .. #accountList .. " accounts.") end end
 
 local function ToggleConsole()
     if not isGM then return end
@@ -118,7 +82,7 @@ end
 
 local helpTxt = helpGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 helpTxt:SetPoint("TOPLEFT", 16, -52); helpTxt:SetWidth(418); helpTxt:SetJustifyH("LEFT"); helpTxt:SetSpacing(3)
-helpTxt:SetText("|cff60a5fa1. Travel & Character QoL|r\n|cffffffffDalaran / Orgrimmar / Stormwind / Shattrath:|r Teleports to city.\n|cffffffff+1,000g / Set Lvl / Learn Spells / Max Skills:|r Modifies target or self.\n|cffffffffSpeed 3x/1x, Fly On/Off, GM On/Off:|r Toggles speed, flight, or GM flag.\n\n|cff60a5fa2. AI Playerbots (Auto-Routes to /p or /ra)|r\n|cffffffffSummon Bots / Follow / Stay / Attack / Auto-Gear / Grind:|r Controls bots.\n|cffffffffServer Info / Respawn:|r Realm info or respawns nearby NPCs.\n\n|cff60a5fa3. Moderation, DB Search & Target Suite|r\n|cffffffffPlayer / Account Search + [v]:|r Type to live-filter DB entries or click [v] to pick.\n|cffffffffUse Target / Refresh DB:|r Grabs target name or reloads DB player/account lists.\n|cffffffffAppear / Summon / Add Bot / Tele Loc / Kick / Ban / Mute / Unban:|r GM actions.")
+helpTxt:SetText("|cff60a5fa1. Travel & Character QoL|r\n|cffffffffDalaran / Orgrimmar / Stormwind / Shattrath:|r Teleports to city.\n|cffffffff+1,000g / Set Lvl / Learn Spells / Max Skills:|r Modifies target or self.\n|cffffffffSpeed 3x/1x, Fly On/Off, GM On/Off:|r Toggles speed, flight, or GM flag.\n\n|cff60a5fa2. AI Playerbots (Auto-Routes to /p or /ra)|r\n|cffffffffSummon Bots / Follow / Stay / Attack / Auto-Gear / Grind:|r Controls bots.\n|cffffffffServer Info / Respawn:|r Realm info or respawns nearby NPCs.\n\n|cff60a5fa3. Moderation, DB Search & Target Suite|r\n|cffffffffPlayer / Account Search + [v]:|r Type to live-filter DB entries or click [v] to pick.\n|cffffffffUse Target / Auto-Sync:|r Grabs target name; DB lists auto-sync when /gmqp opens.\n|cffffffffAppear / Summon / Add Bot / Tele Loc / Kick / Ban / Mute / Unban:|r GM actions.")
 
 local function Header(label, y) local h = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontNormal"); h:SetPoint("TOPLEFT", 14, y); h:SetText("|cff60a5fa" .. label .. "|r") end
 local function Btn(label, x, y, w, fn) local b = CreateFrame("Button", nil, mainGroup, "UIPanelButtonTemplate"); b:SetSize(w, 22); b:SetPoint("TOPLEFT", x, y); b:SetText(label); b:SetScript("OnClick", fn); return b end
@@ -151,6 +115,7 @@ Btn("Summon Bots", 14, -170, 102, function() BotCmd("summon") end); Btn("Follow"
 Btn("Grind On", 14, -196, 98, function() BotCmd("nc +grind") end); Btn("Grind Off", 118, -196, 98, function() BotCmd("nc -grind") end); Btn("Server Info", 222, -196, 102, function() Cmd(".server info") end); Btn("Respawn", 328, -196, 108, function() Cmd(".respawn") end)
 
 Header("3. Moderation, DB Search & Custom Commands", -228)
+lblSync = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblSync:SetPoint("TOPLEFT", 14, -244); lblSync:SetText("|cff94a3b8Last Synced: Never|r")
 local ddRows = {}
 for i = 1, 8 do
     local r = CreateFrame("Button", nil, ddMenu); r:SetHeight(18); r:SetPoint("TOPLEFT", 5, -4 - ((i - 1) * 18)); r:SetPoint("TOPRIGHT", -5, -4 - ((i - 1) * 18))
@@ -161,7 +126,7 @@ OpenDropdown = function(anchorBox, items, filterText, onPick)
     local q = string.lower(strtrim(filterText or "")); local matches = {}
     for _, v in ipairs(items) do if q == "" or string.find(string.lower(v), q, 1, true) then table.insert(matches, v) end end
     ddMenu:ClearAllPoints(); ddMenu:SetPoint("TOPLEFT", anchorBox, "BOTTOMLEFT", 0, -2); ddMenu:SetWidth(anchorBox:GetWidth() + 24)
-    if #matches == 0 then ddMenu:SetHeight(26); ddRows[1].text:SetText("|cff94a3b8No DB matches (click Refresh DB)|r"); ddRows[1]:SetScript("OnClick", function() ddMenu:Hide() end); ddRows[1]:Show(); for i = 2, 8 do ddRows[i]:Hide() end; ddMenu:Show(); return end
+    if #matches == 0 then ddMenu:SetHeight(26); ddRows[1].text:SetText("|cff94a3b8No DB matches (type to search)|r"); ddRows[1]:SetScript("OnClick", function() ddMenu:Hide() end); ddRows[1]:Show(); for i = 2, 8 do ddRows[i]:Hide() end; ddMenu:Show(); return end
     local cnt = math.min(8, #matches); ddMenu:SetHeight((cnt * 18) + 8)
     for i = 1, 8 do
         if i <= cnt then
@@ -170,37 +135,37 @@ OpenDropdown = function(anchorBox, items, filterText, onPick)
         else ddRows[i]:Hide() end
     end; ddMenu:Show()
 end
-local lblP = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblP:SetPoint("TOPLEFT", 14, -274); lblP:SetText("Player (Search):")
-ebPlayer = StyledBox(mainGroup, 114, -269, 192, 22, "", nil)
+local lblP = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblP:SetPoint("TOPLEFT", 14, -288); lblP:SetText("Player (Search):")
+ebPlayer = StyledBox(mainGroup, 114, -283, 192, 22, "", nil)
 local function PickPlayer(v) ebPlayer:SetText(v); if playerToAcct[v] then ebAcct:SetText(playerToAcct[v]) end end
-Btn("v", 308, -269, 22, function() if ddMenu:IsShown() and ddMenu.owner == ebPlayer then ddMenu:Hide() else ddMenu.owner = ebPlayer; OpenDropdown(ebPlayer, playerList, ebPlayer:GetText(), PickPlayer) end end)
+Btn("v", 308, -283, 22, function() if ddMenu:IsShown() and ddMenu.owner == ebPlayer then ddMenu:Hide() else ddMenu.owner = ebPlayer; OpenDropdown(ebPlayer, playerList, ebPlayer:GetText(), PickPlayer) end end)
 ebPlayer:SetScript("OnTextChanged", function(self, u) if u then ddMenu.owner = ebPlayer; QueueLookupPrefix(".lookup player", self:GetText()); OpenDropdown(ebPlayer, playerList, self:GetText(), PickPlayer) end end)
-Btn("Use Target", 336, -269, 100, function() ddMenu:Hide(); if UnitExists("target") and UnitIsPlayer("target") then local tn = UnitName("target"); PickPlayer(tn); dbScanUntil = GetTime() + 1.5; SendChatMessage(".pinfo " .. tn, "SAY") else DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r No player targeted.") end end)
+Btn("Use Target", 336, -283, 100, function() ddMenu:Hide(); if UnitExists("target") and UnitIsPlayer("target") then local tn = UnitName("target"); PickPlayer(tn); dbScanUntil = GetTime() + 1.5; curPinfoTarget = tn; SendChatMessage(".pinfo " .. tn, "SAY") else DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r No player targeted.") end end)
 
-local lblA = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblA:SetPoint("TOPLEFT", 14, -248); lblA:SetText("Account (Search):")
-ebAcct = StyledBox(mainGroup, 114, -243, 192, 22, "", nil)
-Btn("v", 308, -243, 22, function() if ddMenu:IsShown() and ddMenu.owner == ebAcct then ddMenu:Hide() else ddMenu.owner = ebAcct; OpenDropdown(ebAcct, accountList, ebAcct:GetText(), function(v) ebAcct:SetText(v) end) end end)
+local lblA = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblA:SetPoint("TOPLEFT", 14, -262); lblA:SetText("Account (Search):")
+ebAcct = StyledBox(mainGroup, 114, -257, 192, 22, "", nil)
+Btn("v", 308, -257, 22, function() if ddMenu:IsShown() and ddMenu.owner == ebAcct then ddMenu:Hide() else ddMenu.owner = ebAcct; OpenDropdown(ebAcct, accountList, ebAcct:GetText(), function(v) ebAcct:SetText(v) end) end end)
 ebAcct:SetScript("OnTextChanged", function(self, u) if u then ddMenu.owner = ebAcct; QueueLookupPrefix(".lookup player account", self:GetText()); OpenDropdown(ebAcct, accountList, self:GetText(), function(v) ebAcct:SetText(v) end) end end)
-Btn("Refresh DB", 336, -243, 100, function() ddMenu:Hide(); RefreshDBLists(false) end)
+Btn("Clear Fields", 336, -257, 100, function() ddMenu:Hide(); for _, b in ipairs({ebAcct, ebPlayer, ebLoc}) do if b then b:ClearFocus(); b:SetText("") end end end)
 
-local lblLoc = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblLoc:SetPoint("TOPLEFT", 14, -300); lblLoc:SetText("Loc:")
-ebLoc = StyledBox(mainGroup, 42, -295, 104, 22, "", nil)
-local lblDur = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblDur:SetPoint("TOPLEFT", 152, -300); lblDur:SetText("Dur:")
-local ebDur = StyledBox(mainGroup, 180, -295, 52, 22, "1d", nil)
-local lblReason = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblReason:SetPoint("TOPLEFT", 238, -300); lblReason:SetText("Reason:")
-local ebReason = StyledBox(mainGroup, 288, -295, 148, 22, "Rule violation", nil)
+local lblLoc = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblLoc:SetPoint("TOPLEFT", 14, -314); lblLoc:SetText("Loc:")
+ebLoc = StyledBox(mainGroup, 42, -309, 104, 22, "", nil)
+local lblDur = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblDur:SetPoint("TOPLEFT", 152, -314); lblDur:SetText("Dur:")
+local ebDur = StyledBox(mainGroup, 180, -309, 52, 22, "1d", nil)
+local lblReason = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblReason:SetPoint("TOPLEFT", 238, -314); lblReason:SetText("Reason:")
+local ebReason = StyledBox(mainGroup, 288, -309, 148, 22, "Rule violation", nil)
 
 local function GetP() local v = strtrim(ebPlayer:GetText() or ""); if v ~= "" then return v end; if UnitExists("target") and UnitIsPlayer("target") then return UnitName("target") end; return "" end
 local function GetA() local a = strtrim(ebAcct:GetText() or ""); if a ~= "" then return a end; local p = GetP(); return (p ~= "" and playerToAcct[p]) or p end
-Btn("Appear", 14, -328, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".appear "..n) end end)
-Btn("Summon", 98, -328, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".summon "..n) end end)
-Btn("Add Bot", 182, -328, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".playerbots bot add "..n) end end)
-Btn("Tele Loc", 266, -328, 82, function() ddMenu:Hide(); local n=strtrim(ebLoc:GetText() or ""); if n~="" then Cmd(".tele "..n) end end)
-Btn("Kick", 352, -328, 84, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".kick "..n.." "..strtrim(ebReason:GetText() or "")) end end)
-Btn("Ban Acct", 14, -356, 98, function() ddMenu:Hide(); local a=GetA(); if a~="" then Cmd(".ban account "..a.." "..strtrim(ebDur:GetText() or "1d").." "..strtrim(ebReason:GetText() or "Banned")) end end)
-Btn("Ban Char", 118, -356, 98, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".ban character "..n.." "..strtrim(ebDur:GetText() or "1d").." "..strtrim(ebReason:GetText() or "Banned")) end end)
-Btn("Mute (Min)", 222, -356, 102, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".mute "..n.." "..strtrim(ebDur:GetText() or "15").." "..strtrim(ebReason:GetText() or "Muted")) end end)
-Btn("Unban", 328, -356, 108, function() ddMenu:Hide(); local a=GetA(); local p=GetP(); if a~="" then Cmd(".unban account "..a, true) end; if p~="" then Cmd(".unban character "..p, true) end; if a~="" or p~="" then DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Unban executed.") end end)
+Btn("Appear", 14, -342, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".appear "..n) end end)
+Btn("Summon", 98, -342, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".summon "..n) end end)
+Btn("Add Bot", 182, -342, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".playerbots bot add "..n) end end)
+Btn("Tele Loc", 266, -342, 82, function() ddMenu:Hide(); local n=strtrim(ebLoc:GetText() or ""); if n~="" then Cmd(".tele "..n) end end)
+Btn("Kick", 352, -342, 84, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".kick "..n.." "..strtrim(ebReason:GetText() or "")) end end)
+Btn("Ban Acct", 14, -370, 98, function() ddMenu:Hide(); local a=GetA(); if a~="" then Cmd(".ban account "..a.." "..strtrim(ebDur:GetText() or "1d").." "..strtrim(ebReason:GetText() or "Banned")) end end)
+Btn("Ban Char", 118, -370, 98, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".ban character "..n.." "..strtrim(ebDur:GetText() or "1d").." "..strtrim(ebReason:GetText() or "Banned")) end end)
+Btn("Mute (Min)", 222, -370, 102, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".mute "..n.." "..strtrim(ebDur:GetText() or "15").." "..strtrim(ebReason:GetText() or "Muted")) end end)
+Btn("Unban", 328, -370, 108, function() ddMenu:Hide(); local a=GetA(); local p=GetP(); if a~="" then Cmd(".unban account "..a, true) end; if p~="" then Cmd(".unban character "..p, true) end; if a~="" or p~="" then DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Unban executed.") end end)
 
 local hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); hint:SetPoint("BOTTOMLEFT", 14, 14); hint:SetText("|cff94a3b8Drag window to move. ESC or /gmqp toggles.|r")
 local lockCb = CreateFrame("CheckButton", "GMQuickPadLockCheck", mainGroup, "UICheckButtonTemplate"); lockCb:SetSize(20, 20); lockCb:SetPoint("BOTTOMRIGHT", -96, 10)
@@ -229,7 +194,7 @@ ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(self, event, msg)
         local cFull, aFull = clean:match("^%s*([%a]+)%s*%([Gg]uid:[^%)]+%)%s*%-%s*Account:%s*([%w_@%.%-]+)"); if cFull and aFull then GMQP_AddDBEntry(cFull, aFull); RefreshActiveDropdown(); return true end; local subChar = clean:match("^%s*([%a]+)%s*%([Gg]uid:")
         if subChar then GMQP_AddDBEntry(subChar, curLookupAcct); RefreshActiveDropdown(); return true end
         local pa = clean:match("Account:%s*([%w_@%.%-]+)")
-        if pa then local tn = strtrim(ebPlayer:GetText() or ""); if tn ~= "" then GMQP_AddDBEntry(tn, pa); ebAcct:SetText(pa) else GMQP_AddDBEntry(nil, pa) end; return true end
+        if pa then local tn = curPinfoTarget or strtrim(ebPlayer:GetText() or ""); if tn ~= "" then GMQP_AddDBEntry(tn, pa); if strtrim(ebPlayer:GetText() or "") == tn then ebAcct:SetText(pa) end; curPinfoTarget = nil; RefreshActiveDropdown() else GMQP_AddDBEntry(nil, pa); RefreshActiveDropdown() end; return true end
         return true
     end
     if GetTime() < quietUntil and msg then
@@ -241,15 +206,12 @@ ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(self, event, msg)
     end
     if checkingPerm and msg then
         local lvl = msg:match("[Aa]ccount level[^%d]*(%d+)") or msg:match("[Ss]ecurity level[^%d]*(%d+)")
-        if lvl then checkingPerm = false; if tonumber(lvl) and tonumber(lvl) >= 1 then isGM = true; lockCb:SetChecked(GMQuickPadDB.locked and true or false); UpdateMinimapPos(); mm:Show(); DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Loaded v1.0.0 (GM " .. lvl .. ") — click |cff38bdf8GM|r on minimap or type |cffffffff/gmqp|r.") end; return true
+        if lvl then checkingPerm = false; if tonumber(lvl) and tonumber(lvl) >= 1 then isGM = true; lockCb:SetChecked(GMQuickPadDB.locked and true or false); UpdateMinimapPos(); mm:Show(); DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Loaded v1.0.0 (GM " .. lvl .. ") — click |cff38bdf8GM|r on minimap or type |cffffffff/gmqp|r."); RefreshDBLists(true); if GMQuickPadDB.reopen then GMQuickPadDB.reopen = nil; f:Show() end end; return true
         elseif msg:find("There is no such command") then checkingPerm = false; return true end
     end
     return false
 end)
 
 local ev = CreateFrame("Frame"); ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-ev:SetScript("OnEvent", function()
-    if GMQuickPadDB.pos then f:ClearAllPoints(); f:SetPoint(GMQuickPadDB.pos[1], UIParent, GMQuickPadDB.pos[2], GMQuickPadDB.pos[3], GMQuickPadDB.pos[4]) end
-    if not isGM then checkingPerm = true; SendChatMessage(".account", "SAY") end
-end)
+ev:SetScript("OnEvent", function(self, event) GMQuickPadDB.cache = GMQuickPadDB.cache or {}; for pName, aName in pairs(GMQuickPadDB.cache) do if IsBotName(pName) or IsBotName(aName) or not aName or aName == "" then GMQuickPadDB.cache[pName] = nil else GMQP_AddDBEntry(pName, aName ~= "" and aName or nil) end end; if GMQuickPadDB.pos then f:ClearAllPoints(); f:SetPoint(GMQuickPadDB.pos[1], UIParent, GMQuickPadDB.pos[2], GMQuickPadDB.pos[3], GMQuickPadDB.pos[4]) end; if not isGM then checkingPerm = true; SendChatMessage(".account", "SAY") end end)
 SLASH_GMQUICKPAD1 = "/gmqp"; SLASH_GMQUICKPAD2 = "/gmconsole"; SlashCmdList["GMQUICKPAD"] = ToggleConsole
