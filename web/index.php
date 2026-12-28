@@ -670,9 +670,23 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
               <span class="badge b-off">Offline</span>
             <?php endif; ?>
           </td>
-          <td><?= htmlspecialchars($a['last_ip'] ?: '—') ?> <?= intval($a['locked']) === 1 ? '<span class="badge b-gm">IP Locked</span>' : '' ?></td>
-          <td style="white-space:nowrap;"><?= !empty($a['joindate']) ? date('n/j/Y g:ia', strtotime($a['joindate'])) : '—' ?></td>
-          <td style="white-space:nowrap;"><?= !empty($a['last_login']) ? date('n/j/Y g:ia', strtotime($a['last_login'])) : 'Never' ?></td>
+          <td style="white-space:nowrap;"><?php
+            $_ipLocked = intval($a['locked']) === 1;
+            $_canToggleIp = ($_tid === $curId) || (!($ownerId > 0 && $_tid === $ownerId) && ($isOwner || $_tGm < $curGm));
+            $_lockSvg = $_ipLocked
+              ? '<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;"><defs><linearGradient id="acLkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs><path d="M7 11V7a5 5 0 0 1 10 0v4" fill="none" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><rect x="4" y="10" width="16" height="12" rx="2.5" fill="url(#acLkG)" stroke="#b45309" stroke-width="1"/><circle cx="12" cy="15" r="1.5" fill="#451a03"/><path d="M12 16v2.5" stroke="#451a03" stroke-width="1.6" stroke-linecap="round"/></svg>'
+              : '<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;opacity:.72;"><defs><linearGradient id="acUlG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fcd34d"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs><path d="M11 10V6.5a4.5 4.5 0 0 1 8.8-1.3" fill="none" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><rect x="3" y="10" width="15" height="12" rx="2.5" fill="url(#acUlG)" stroke="#c2410c" stroke-width="1"/><circle cx="10.5" cy="15" r="1.5" fill="#451a03"/><path d="M10.5 16v2.5" stroke="#451a03" stroke-width="1.6" stroke-linecap="round"/></svg>';
+            if ($_canToggleIp): ?>
+              <form method="post" class="inline-form" style="display:inline-flex;vertical-align:middle;margin-right:4px;">
+                <input type="hidden" name="action" value="toggle_lock"><input type="hidden" name="uid" value="<?= $_tid ?>">
+                <button type="submit" title="<?= $_ipLocked ? 'IP Locked — Click to unlock' : 'IP Unlocked — Click to lock' ?>" style="background:none;border:none;padding:2px;cursor:pointer;display:inline-flex;align-items:center;line-height:1;"><?= $_lockSvg ?></button>
+              </form>
+            <?php else: ?>
+              <span title="<?= $_ipLocked ? 'IP Locked' : 'IP Unlocked' ?>" style="display:inline-flex;align-items:center;vertical-align:middle;margin-right:4px;cursor:help;"><?= $_lockSvg ?></span>
+            <?php endif; ?>
+            <?= htmlspecialchars($a['last_ip'] ?: '—') ?></td>
+          <td style="white-space:nowrap;"><?= !empty($a['joindate']) ? date('n/j/y g:ia', strtotime($a['joindate'])) : '—' ?></td>
+          <td style="white-space:nowrap;"><?= !empty($a['last_login']) ? date('n/j/y g:ia', strtotime($a['last_login'])) : 'Never' ?></td>
 
           <td>
             <div class="actions">
@@ -701,12 +715,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
               <?php if ($isOwner && !$isSelf): ?>
                 <button type="button" class="btn btn-sm btn-amber" onclick="openRoleModal(<?= $tid ?>, '<?= $uEsc ?>', <?= intval($a['gmlevel']) ?>)">Promote / Demote</button>
               <?php endif; ?>
-              <?php if ($canSelfOrMod): ?>
-                <form method="post" class="inline-form">
-                  <input type="hidden" name="action" value="toggle_lock"><input type="hidden" name="uid" value="<?= $tid ?>">
-                  <button type="submit" class="btn btn-sm btn-dark"><?= intval($a['locked']) === 1 ? 'Unlock IP' : 'Lock IP' ?></button>
-                </form>
-              <?php endif; ?>
+
               <?php if ($isOwner && !$isSelf): ?>
                 <button type="button" class="btn btn-sm btn-red" onclick="openDeleteModal(<?= $tid ?>, '<?= $uEsc ?>')">Delete</button>
               <?php elseif ($isSelf): ?>
