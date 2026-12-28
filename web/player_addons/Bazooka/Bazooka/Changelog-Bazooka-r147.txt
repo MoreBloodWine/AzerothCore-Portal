@@ -1,0 +1,8 @@
+------------------------------------------------------------------------
+r147 | mitch0 | 2010-06-23 06:51:00 +0000 (Wed, 23 Jun 2010) | 1 line
+Changed paths:
+   M /trunk/.pkgmeta
+   M /trunk/Bazooka.toc
+
+version bump, pull in new libjostle for 3.5.5, fix ticket-14
+------------------------------------------------------------------------
