@@ -6,3 +6,4 @@
 ## SavedVariables: GMQuickPadDB
 
 GMQuickPad.lua
+GMQuickPad_DB.lua
