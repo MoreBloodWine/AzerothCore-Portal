@@ -136,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'create') {
         $user = strtoupper(trim($_POST['username'] ?? ''));
         $pass = trim($_POST['password'] ?? '');
-        $gm = ($isOwner && isset($_POST['is_admin'])) ? 3 : 0;
+        $gm = ($isOwner && !empty($_POST['is_admin'])) ? 3 : 0;
         if (strlen($user) < 3 || strlen($pass) < 3 || !ctype_alnum($user)) {
             $flash = 'Username must be 3+ alphanumeric characters and password 3+ characters.';
             $flashType = 'err';
@@ -406,8 +406,29 @@ if ($backupStr !== "") $subParts[] = $backupStr;
 $dynamicSub = implode(" &bull; ", $subParts);
 $uptimeStr = sprintf('%sd %dh %dm', number_format(floor($uptimeSec/86400)), floor(($uptimeSec%86400)/3600), floor(($uptimeSec%3600)/60));
 
+$_sortUserSlug = preg_replace('/[^a-zA-Z0-9_]/', '_', $_SESSION['ac_user'] ?? 'staff');
+$accSortOpts = [
+    'online_user' => ['label' => 'Online First, then A -> Z', 'sql' => 'a.online DESC, a.username ASC'],
+    'user_asc'    => ['label' => 'Username: A -> Z',          'sql' => 'a.username ASC'],
+    'user_desc'   => ['label' => 'Username: Z -> A',          'sql' => 'a.username DESC'],
+    'id_asc'      => ['label' => 'ID: Low -> High',           'sql' => 'a.id ASC'],
+    'id_desc'     => ['label' => 'ID: High -> Low',           'sql' => 'a.id DESC'],
+    'role_desc'   => ['label' => 'Role: High -> Low',         'sql' => 'gmlevel DESC, a.username ASC'],
+    'login_desc'  => ['label' => 'Last Login: Recent -> Old', 'sql' => 'a.last_login DESC, a.username ASC'],
+];
+$_accSortCookie = 'ac_acc_sort_' . $_sortUserSlug;
+if (isset($_GET['acc_sort']) && isset($accSortOpts[$_GET['acc_sort']])) {
+    $accSort = $_GET['acc_sort'];
+    @setcookie($_accSortCookie, $accSort, time() + 31536000, '/');
+} elseif (isset($_COOKIE[$_accSortCookie]) && isset($accSortOpts[$_COOKIE[$_accSortCookie]])) {
+    $accSort = $_COOKIE[$_accSortCookie];
+} else {
+    $accSort = 'online_user';
+}
+$accOrderSql = $accSortOpts[$accSort]['sql'];
+
 $accounts = [];
-$accRes = $authDb->query("SELECT a.id, a.username, a.online, a.last_ip, a.last_login, a.locked, COALESCE(aa.gmlevel, 0) AS gmlevel, b.bandate, b.unbandate, b.banreason, b.active AS banned FROM account a LEFT JOIN account_access aa ON a.id = aa.id LEFT JOIN account_banned b ON a.id = b.id AND b.active = 1 WHERE a.id NOT IN ($botIdList) ORDER BY a.id ASC");
+$accRes = $authDb->query("SELECT a.id, a.username, a.online, a.last_ip, a.last_login, a.locked, COALESCE(aa.gmlevel, 0) AS gmlevel, b.bandate, b.unbandate, b.banreason, b.active AS banned FROM account a LEFT JOIN account_access aa ON a.id = aa.id LEFT JOIN account_banned b ON a.id = b.id AND b.active = 1 WHERE a.id NOT IN ($botIdList) ORDER BY $accOrderSql");
 while ($row = $accRes->fetch_assoc()) $accounts[] = $row;
 
 $races = [1=>'Human',2=>'Orc',3=>'Dwarf',4=>'Night Elf',5=>'Undead',6=>'Tauren',7=>'Gnome',8=>'Troll',10=>'Blood Elf',11=>'Draenei'];
@@ -415,8 +436,30 @@ $classes = [1=>'Warrior',2=>'Paladin',3=>'Hunter',4=>'Rogue',5=>'Priest',6=>'Dea
 $accNames = [];
 foreach ($accounts as $a) $accNames[$a['id']] = $a['username'];
 
+$charSortOpts = [
+    'online_name' => ['label' => 'Online First, then A -> Z', 'sql' => 'c.online DESC, c.name ASC'],
+    'name_asc'    => ['label' => 'Name: A -> Z',              'sql' => 'c.name ASC'],
+    'name_desc'   => ['label' => 'Name: Z -> A',              'sql' => 'c.name DESC'],
+    'level_desc'  => ['label' => 'Level: High -> Low',        'sql' => 'c.level DESC, c.name ASC'],
+    'gold_desc'   => ['label' => 'Gold: High -> Low',         'sql' => 'c.money DESC, c.name ASC'],
+    'time_desc'   => ['label' => 'Playtime: High -> Low',     'sql' => 'c.totaltime DESC, c.name ASC'],
+    'quests_desc' => ['label' => 'Quests: High -> Low',       'sql' => 'completed_quests DESC, c.name ASC'],
+    'pve_desc'    => ['label' => 'Creature Kills: High -> Low','sql' => 'pve_kills DESC, c.name ASC'],
+    'pvp_desc'    => ['label' => 'PvP Kills: High -> Low',    'sql' => 'c.totalKills DESC, c.name ASC'],
+];
+$_charSortCookie = 'ac_char_sort_' . $_sortUserSlug;
+if (isset($_GET['char_sort']) && isset($charSortOpts[$_GET['char_sort']])) {
+    $charSort = $_GET['char_sort'];
+    @setcookie($_charSortCookie, $charSort, time() + 31536000, '/');
+} elseif (isset($_COOKIE[$_charSortCookie]) && isset($charSortOpts[$_COOKIE[$_charSortCookie]])) {
+    $charSort = $_COOKIE[$_charSortCookie];
+} else {
+    $charSort = 'online_name';
+}
+$charOrderSql = $charSortOpts[$charSort]['sql'];
+
 $chars = [];
-$charRes = $charDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name, cb.active AS char_banned, cb.bandate AS char_bandate, cb.unbandate AS char_unbandate, cb.banreason AS char_banreason FROM characters c LEFT JOIN guild_member gm ON c.guid = gm.guid LEFT JOIN guild g ON gm.guildid = g.guildid LEFT JOIN character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid LEFT JOIN character_banned cb ON c.guid = cb.guid AND cb.active = 1 WHERE c.account NOT IN ($botIdList) ORDER BY c.online DESC, c.level DESC, c.name ASC");
+$charRes = $charDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name, cb.active AS char_banned, cb.bandate AS char_bandate, cb.unbandate AS char_unbandate, cb.banreason AS char_banreason FROM characters c LEFT JOIN guild_member gm ON c.guid = gm.guid LEFT JOIN guild g ON gm.guildid = g.guildid LEFT JOIN character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid LEFT JOIN character_banned cb ON c.guid = cb.guid AND cb.active = 1 WHERE c.account NOT IN ($botIdList) ORDER BY $charOrderSql");
 while ($row = $charRes->fetch_assoc()) $chars[] = $row;
 ?>
 <?php
@@ -570,14 +613,16 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
       <h2 style="margin:0;">Human Accounts &amp; Moderation (<?= number_format(count($accounts)) ?>)</h2>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <form id="createAccForm" method="post" class="create-form" style="margin:0;align-items:center;">
-        <input type="hidden" name="action" value="create">
-        <input type="text" name="username" placeholder="Username (A-Z, 0-9)" style="width:165px;padding:6px 9px;font-size:.82rem;" required>
-        <input type="password" name="password" placeholder="Password" style="width:140px;padding:6px 9px;font-size:.82rem;" required>
-        <?php if ($isOwner): ?><label style="font-size:.78rem;white-space:nowrap;"><input type="checkbox" name="is_admin"> Admin Bypass (GM 3)</label><?php endif; ?>
-        <button type="submit" class="btn btn-sm">Create Account</button>
-      </form>
-      <?php if ($curGm >= 1 || $isOwner): ?><button type="button" class="btn btn-sm" onclick="document.getElementById('gmqpModal').classList.add('open')" title="View & Download GMQuickPad WoW 3.3.5a Admin Addon">GM Addon (.zip)</button><?php endif; ?>
+        <button type="button" class="btn btn-sm" onclick="openNewAccModal()">New Acct.</button>
+        <?php if ($curGm >= 1 || $isOwner): ?><button type="button" class="btn btn-sm" onclick="document.getElementById('gmqpModal').classList.add('open')" title="View & Download GMQuickPad WoW 3.3.5a Admin Addon">GM Addon (.zip)</button><?php endif; ?>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <label for="accSortSel" class="sub" style="font-size:.8rem;white-space:nowrap;">Sort:</label>
+          <select id="accSortSel" onchange="setCardSort('accCard','acc_sort','acc_p',this.value)" style="padding:5px 9px;font-size:.82rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg);">
+            <?php foreach ($accSortOpts as $_sk => $_sv): ?>
+              <option value="<?= htmlspecialchars($_sk) ?>"<?= $accSort === $_sk ? ' selected' : '' ?>><?= htmlspecialchars($_sv['label']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
       </div>
       <div id="bulkBar" class="bulk-bar" style="margin:0;">
         <span><strong id="bulkCount">0</strong> selected</span>
@@ -673,7 +718,17 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     <?= renderPager($accPage, $accTotalPages, 'acc_p', 'char_p', $charPage, $totalAccRows, $perPage) ?>
   </div>
   <div class="card" id="charCard">
-    <h2>Human Characters &amp; Progression (<?= number_format(count($chars)) ?>)</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <h2 style="margin:0;">Human Characters &amp; Progression (<?= number_format(count($chars)) ?>)</h2>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <label for="charSortSel" class="sub" style="font-size:.8rem;white-space:nowrap;">Sort:</label>
+        <select id="charSortSel" onchange="setCardSort('charCard','char_sort','char_p',this.value)" style="padding:5px 9px;font-size:.82rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg);">
+          <?php foreach ($charSortOpts as $_sk => $_sv): ?>
+            <option value="<?= htmlspecialchars($_sk) ?>"<?= $charSort === $_sk ? ' selected' : '' ?>><?= htmlspecialchars($_sv['label']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+    </div>
     <table>
       <thead><tr><th>Character</th><th>Account</th><th>Level</th><th>Status</th><th>Race / Class</th><th>Guild</th><th>Gold</th><th>Playtime (/played)</th><th>Quests</th><th>Creature Kills</th><th>PvP Kills</th></tr></thead>
       <tbody>
@@ -822,12 +877,18 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         const vals=document.querySelectorAll(".grid .stat .stat-val");
         d.cards.forEach((v,i)=>{if(vals[i]) vals[i].textContent=v;});
       }
-      const cc=document.getElementById("charCard");
-      if(cc){
-        const cr=await fetch(window._charCardUrl||location.href,{cache:"no-store"});
-        const cdoc=new DOMParser().parseFromString(await cr.text(),"text/html");
-        const cnext=cdoc.getElementById("charCard");
-        if(cnext) cc.innerHTML=cnext.innerHTML;
+      const ac=document.getElementById("accCard"),cc=document.getElementById("charCard");
+      if(ac||cc){
+        const tr=await fetch(window._tblRefreshUrl||location.href,{cache:"no-store"});
+        const tdoc=new DOMParser().parseFromString(await tr.text(),"text/html");
+        if(ac&&!ac.querySelector("input.acc-chk:checked")&&(!document.activeElement||!ac.contains(document.activeElement))){
+          const anext=tdoc.getElementById("accCard");
+          if(anext) ac.innerHTML=anext.innerHTML;
+        }
+        if(cc){
+          const cnext=tdoc.getElementById("charCard");
+          if(cnext) cc.innerHTML=cnext.innerHTML;
+        }
       }
     }catch(e){}
     setTime();sec=15;if(rs) rs.textContent=sec+"s";
@@ -1055,6 +1116,40 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     </div>
   </div>
 </div>
+<div id="newAccModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <form id="createAccForm" method="post" class="ac-mbox" style="width:360px;">
+    <input type="hidden" name="action" value="create">
+    <h3 style="margin-top:0;">Create New Account</h3>
+    <label for="newAccUser">Username (A-Z, 0-9)</label>
+    <input type="text" id="newAccUser" name="username" placeholder="Username (A-Z, 0-9)" autocomplete="off" required>
+    <label for="newAccPass">Password</label>
+    <input type="password" id="newAccPass" name="password" placeholder="Password" autocomplete="new-password" required>
+    <?php if ($isOwner): ?>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;">
+        <label for="newAccAdminSel" style="margin:0;font-size:.82rem;color:#cbd5e1;white-space:nowrap;">Allow Player Queue Bypass (GM 3):</label>
+        <select id="newAccAdminSel" name="is_admin" style="width:auto;min-width:74px;padding:5px 9px;font-size:.82rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg);">
+          <option value="" selected>No</option>
+          <option value="1">Yes</option>
+        </select>
+      </div>
+    <?php endif; ?>
+    <div class="ac-macts">
+      <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('newAccModal').classList.remove('open')">Cancel</button>
+      <button type="submit" class="btn btn-sm">Create Account</button>
+    </div>
+  </form>
+</div>
+<script>
+function openNewAccModal(){
+  const m=document.getElementById('newAccModal');
+  if(!m) return;
+  const f=document.getElementById('createAccForm');
+  if(f) f.reset();
+  m.classList.add('open');
+  const u=document.getElementById('newAccUser');
+  if(u) setTimeout(()=>u.focus(),30);
+}
+</script>
 <div id="restoreModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <form method="post" class="ac-mbox" style="width:380px;">
     <input type="hidden" name="action" value="restore_backup">
@@ -1193,9 +1288,25 @@ document.addEventListener("click", async function(e) {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const next = doc.getElementById(card.id);
     if (next) card.innerHTML = next.innerHTML;
-    if (card.id === "charCard") window._charCardUrl = url;
+    if (card.id === "accCard" || card.id === "charCard") window._tblRefreshUrl = url;
   } catch (err) {}
 });
+async function setCardSort(cardId,param,pageParam,val){
+  const u=new URL(window._tblRefreshUrl||location.href,location.origin);
+  u.searchParams.set(param,val);
+  u.searchParams.delete(pageParam);
+  const nextUrl=u.pathname+u.search;
+  window._tblRefreshUrl=nextUrl;
+  history.replaceState(null,"",nextUrl);
+  try{
+    const r=await fetch(nextUrl,{cache:"no-store"});
+    if(r.ok){
+      const doc=new DOMParser().parseFromString(await r.text(),"text/html");
+      const card=document.getElementById(cardId),next=doc.getElementById(cardId);
+      if(card&&next) card.innerHTML=next.innerHTML;
+    }
+  }catch(e){}
+}
 function switchTab(t){
   document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
   document.querySelectorAll(".tab-pane").forEach(p=>p.classList.toggle("active",p.id==="pane-"+t));
