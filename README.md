@@ -1,3 +1,6 @@
+> [!CAUTION]
+> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-28 05:26 PM EST)** This repository is currently undergoing active live testing and deployment verification. Please wait until this notice is removed before cloning or installing.
+
 # AzerothCore Portal
 
 A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots`, `mod-ah-bot`, `mod-transmog`, `mod-1v1-arena`, `mod-challenge-modes`, `mod-solocraft`, and `mod-aoe-loot`.
@@ -40,7 +43,7 @@ Tracks live human character progression across **Level**, live **Online / Offlin
 Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overview & download modal in the **Human Accounts & Moderation** panel for `GM 1+` staff) is a lightweight, zero-dependency **WoW `3.3.5a (12340)`** floating GM console:
 * **Server-Verified Permission Gating (`GM 1+`):** Remains completely hidden (`GM` minimap icon and `/gmqp` disabled) for regular players (`gmlevel = 0`), unlocking automatically only after verifying `gmlevel >= 1` with the worldserver on login.
 * **One-Click Travel, QoL & AI Playerbots:** Instant teleports (`Dalaran`, `Orgrimmar`, `Stormwind`, `Shattrath`), target-aware character utilities (`+1,000g`, `Set Lvl` for any custom `1–80` level, `Learn Spells`, `Max Skills`, `Speed 3x`—applying immediately to a targeted player or prompting a self-confirmation popup when no other player is targeted—plus `Speed 1x`, `Fly On/Off`, and `GM On/Off`), and auto-routed `/p` / `/ra` Playerbot controls (`Summon Bots`, `Follow`, `Stay`, `Attack`, `Auto-Gear`, `Grind On/Off`).
-* **Target & Moderation Suite:** Supports target capture (`Use Target`) or manual input with configurable duration and reason for `Appear`, `Summon`, `Add Bot`, `Tele Loc`, `Kick`, `Ban Acct`, `Ban Char`, `Mute (Min)`, and smart `Unban` (clearing both account and character bans with clean success-only chat confirmation), plus a `Lock Minimap` toggle and a built-in `?` in-game command reference.
+* **Live Human DB Auto-Sync & Target Moderation Suite:** Automatically syncs human players and accounts on open (filtering out AI Playerbots with a live `Last Synced:` status indicator), supports live search dropdowns, `Clear Fields`, `Use Target`, or manual input with configurable duration and reason for `Appear`, `Summon`, `Add Bot`, `Tele Loc`, `Kick`, `Ban Acct`, `Ban Char`, `Mute (Min)`, and smart `Unban` (clearing both account and character bans with clean success-only chat confirmation), plus a `Lock Minimap` toggle and a built-in `?` in-game command reference.
 
 | Minimap Button (`GM 1+` Verified) | Floating GM Console (`/gmqp`) |
 | :---: | :---: |
@@ -188,6 +191,7 @@ Run every 3 hours for backups and watchdog recovery, plus an optional weekly/sch
 
 
 ### What `auto_maintain.sh` Automates
+* **Staff RBAC Policy Enforcement:** Automatically enforces the universal 20-second outdoor logout timer across all GM tiers (`linkedId = 1` removed) and grants `.lookup player` permissions (`451`–`454`) to all `GM 1+` staff ranks so `GMQuickPad` live DB search works out of the box.
 * **AuctionHouseBot Auto-Binding & 15k–30k Pool:** Binds `AuctionHouseBot.Account` and `GUID` in `etc/modules/mod_ahbot.conf` if unset (`0`), and enforces `minitems = 5000` / `maxitems = 10000` across Alliance, Horde, and Neutral (`15,000`–`30,000` total listings) in `acore_world.mod_auctionhousebot`.
 * **Rolling Compressed Backups:** Dumps and gzips `acore_auth`, `acore_characters`, and `acore_playerbots` into `./backups/`, retains the newest **750** snapshots (~94 days at 3-hour intervals), and writes `.backup_meta.json` for live portal telemetry.
 * **24-Hour Rolling Log Pruning:** Trims entries older than 24 hours from `Server.log`, `Playerbots.log`, `Errors.log`, and `Auth.log` using copy-truncate (`cat tmp > log`) so open container file descriptors stay intact.

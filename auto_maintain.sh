@@ -2,6 +2,7 @@
 cd /volume1/docker/azerothcore || exit 1
 # Enforce 20s logout timer for all accounts including GMs (remove RBAC perm 1 'Instant logout' from GM roles)
 docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_auth -e "DELETE FROM rbac_linked_permissions WHERE linkedId = 1 AND id IN (192,193,194,195,196,197,198,199);"' >/dev/null 2>&1
+docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_auth -e "INSERT IGNORE INTO rbac_linked_permissions (id, linkedId) SELECT r.id, p.linkedId FROM (SELECT 193 id UNION SELECT 194 UNION SELECT 195 UNION SELECT 197 UNION SELECT 198 UNION SELECT 199) r CROSS JOIN (SELECT 451 linkedId UNION SELECT 452 UNION SELECT 453 UNION SELECT 454) p;"' >/dev/null 2>&1
 NEEDS_WS_RESTART=0
 # Auto-bind AuctionHouseBot Account & GUID if unset (0)
 AH_CONF="/volume1/docker/azerothcore/etc/modules/mod_ahbot.conf"
