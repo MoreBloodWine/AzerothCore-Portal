@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'download_gmquickpad' && ($curGm >= 1 || $isOwner)) {
         $addonDir = __DIR__ . '/addon/GMQuickPad';
         $files = [];
-        foreach (['GMQuickPad.toc', 'GMQuickPad.lua', 'GMQuickPad_DB.lua'] as $fn) {
+        foreach (['GMQuickPad.toc', 'GMQuickPad.lua'] as $fn) {
             if (is_file($addonDir . '/' . $fn)) $files['GMQuickPad/' . $fn] = file_get_contents($addonDir . '/' . $fn);
         }
         if ($files) {
