@@ -25,7 +25,10 @@ function apiScanAddons(string $base): array {
             if (preg_match('/^##\s*Notes:\s*(.+)$/mi', $txt, $m)) $notes = trim($m[1]);
             if (preg_match('/^##\s*Version:\s*(.+)$/mi', $txt, $m)) $ver = trim($m[1]);
         }
-        $list[$entry] = ['name' => $entry, 'title' => $title, 'notes' => $notes, 'version' => $ver, 'dir' => $dir, 'bundle' => $bundle];
+        $maxMtime = 0;
+        $mit = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+        foreach ($mit as $mf) { if ($mf->isFile()) { $mt = (int)$mf->getMTime(); if ($mt > $maxMtime) $maxMtime = $mt; } }
+        $list[$entry] = ['name' => $entry, 'title' => $title, 'notes' => $notes, 'version' => $ver, 'dir' => $dir, 'bundle' => $bundle, 'updated_at' => $maxMtime];
     }
     return $list;
 }
@@ -86,6 +89,6 @@ if (isset($_GET['download'])) {
 
 $out = [];
 foreach ($addons as $a) {
-    $out[] = ['name' => $a['name'], 'notes' => $a['notes']];
+    $out[] = ['name' => $a['name'], 'notes' => $a['notes'], 'updated_at' => $a['updated_at']];
 }
 echo json_encode(['addons' => $out], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
