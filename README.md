@@ -51,8 +51,8 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 Right on the portal login screen, players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
 * **WoW `3.3.5a` Game Client Link (`-> ChromieCraft DL <-`):** Provides a direct login-screen link to the external ChromieCraft `3.3.5a (12340)` client download page so new players can grab the compatible game client without bloating the portal container.
 * **Zero-Config Auto-Discovery (`web/player_addons/`):** Automatically scans `web/player_addons/<AddonName>/` for `.toc` metadata (`## Title:`, `## Notes:`, `## Version:`), opens a searchable, paginated **Browse & Download** catalog modal (`5` per page) with individual `.toc` feature/install `Info` previews, multi-select batch `.zip` packaging (`AzerothCore-QoL-Addons.zip`), and Chrome/Edge direct-to-`AddOns/` folder installation.
-* **Bundled Player QoL Addons (`web/player_addons/` — 38 Addons Included in Repo, to name just a few):**
-  * **Questing & Tracking:** `_NPCScan`, `FlightTimer`, `LibRareSpawns`, `LightHeaded`, `QuestGuru`, `SavedInstances`, `TomTom`.
+* **Bundled Player QoL Addons (`web/player_addons/` — 39 Addons Included in Repo, to name just a few):**
+  * **Questing & Tracking:** `_NPCScan`, `Cartographer`, `FlightTimer`, `LibRareSpawns`, `LightHeaded`, `QuestGuru`, `SavedInstances`, `TomTom`.
   * **UI & Action Bars:** `ActionPetbar`, `AutoCompare`, `BEB`, `BottomBar`, `Castbars`, `ChatHover`, `CooldownBars`, `MovableFrames`, `oGlow`, `PetXPBar`, `SecondBottomBar`.
   * **Combat & Raid:** `DBM`, `Decursive`, `Recount`.
   * **Economy, Bags & Professions:** `AckisRecipeList`, `AtlasLoot`, `Auctioneer`, `Bagnon`, `CurrencyTracker`, `DoubleWideProfession`, `FastLoot`, `JebusMail`, `ReagentRestocker`, `RecipeKnown`, `TradeTabs`, `TrainerSkills`, `VendorHelper`, `XLoot`.
