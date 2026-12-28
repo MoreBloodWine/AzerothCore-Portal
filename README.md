@@ -27,6 +27,8 @@ Unlike public-server CMS storefronts (cash shops, forums, armory portals, donati
 ![Realm Telemetry](screenshots/telemetry.png)
 
 ### Human Accounts & 5-Tier RBAC Moderation
+
+Manages non-bot player and staff accounts across **ID**, **Username**, **Role**, **Toons**, **Status** (live Online / Offline / Banned with countdowns), **Last IP** (with IP Lock), **Registered**, **Last Login**, and **Controls & Ban Suite**—complete with bulk moderation actions, a **New Acct.** modal (`Allow Player Queue Bypass (GM 3)` selector), and an independent per-user saved **Sort** dropdown.
 ![Human Accounts & Moderation](screenshots/accounts.png)
 
 ### Human Characters & Progression
