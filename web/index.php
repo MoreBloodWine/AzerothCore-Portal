@@ -415,6 +415,8 @@ $accSortOpts = [
     'id_desc'     => ['label' => 'ID: High -> Low',           'sql' => 'a.id DESC'],
     'role_desc'   => ['label' => 'Role: High -> Low',         'sql' => 'gmlevel DESC, a.username ASC'],
     'login_desc'  => ['label' => 'Last Login: Recent -> Old', 'sql' => 'a.last_login DESC, a.username ASC'],
+    'join_desc'   => ['label' => 'Registered: Recent -> Old', 'sql' => 'a.joindate DESC, a.username ASC'],
+    'join_asc'    => ['label' => 'Registered: Old -> Recent', 'sql' => 'a.joindate ASC, a.username ASC'],
 ];
 $_accSortCookie = 'ac_acc_sort_' . $_sortUserSlug;
 if (isset($_GET['acc_sort']) && isset($accSortOpts[$_GET['acc_sort']])) {
@@ -428,7 +430,7 @@ if (isset($_GET['acc_sort']) && isset($accSortOpts[$_GET['acc_sort']])) {
 $accOrderSql = $accSortOpts[$accSort]['sql'];
 
 $accounts = [];
-$accRes = $authDb->query("SELECT a.id, a.username, a.online, a.last_ip, a.last_login, a.locked, COALESCE(aa.gmlevel, 0) AS gmlevel, b.bandate, b.unbandate, b.banreason, b.active AS banned FROM account a LEFT JOIN account_access aa ON a.id = aa.id LEFT JOIN account_banned b ON a.id = b.id AND b.active = 1 WHERE a.id NOT IN ($botIdList) ORDER BY $accOrderSql");
+$accRes = $authDb->query("SELECT a.id, a.username, a.online, a.last_ip, a.joindate, a.last_login, a.locked, COALESCE(aa.gmlevel, 0) AS gmlevel, b.bandate, b.unbandate, b.banreason, b.active AS banned FROM account a LEFT JOIN account_access aa ON a.id = aa.id LEFT JOIN account_banned b ON a.id = b.id AND b.active = 1 WHERE a.id NOT IN ($botIdList) ORDER BY $accOrderSql");
 while ($row = $accRes->fetch_assoc()) $accounts[] = $row;
 
 $races = [1=>'Human',2=>'Orc',3=>'Dwarf',4=>'Night Elf',5=>'Undead',6=>'Tauren',7=>'Gnome',8=>'Troll',10=>'Blood Elf',11=>'Draenei'];
@@ -636,7 +638,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       </div>
     </div>
     <table>
-      <thead><tr><th class="chk-col"><input type="checkbox" id="accChkAll" class="acc-chk" title="Select all on page" onchange="toggleAllAcc(this)"></th><th>ID</th><th>Username</th><th>Role</th><th>Toons</th><th>Status</th><th>Last IP</th><th>Last Login</th><th>Controls &amp; Ban Suite</th></tr></thead>
+      <thead><tr><th class="chk-col"><input type="checkbox" id="accChkAll" class="acc-chk" title="Select all on page" onchange="toggleAllAcc(this)"></th><th>ID</th><th>Username</th><th>Role</th><th>Toons</th><th>Status</th><th>Last IP</th><th>Registered</th><th>Last Login</th><th>Controls &amp; Ban Suite</th></tr></thead>
       <tbody>
       <?php foreach ($pagedAccounts as $a):
         $isBanned = intval($a['banned']) === 1;
@@ -669,7 +671,8 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
             <?php endif; ?>
           </td>
           <td><?= htmlspecialchars($a['last_ip'] ?: '—') ?> <?= intval($a['locked']) === 1 ? '<span class="badge b-gm">IP Locked</span>' : '' ?></td>
-          <td style="white-space:nowrap;"><?= !empty($a['last_login']) ? date('n/j/Y g:i:s A', strtotime($a['last_login'])) : 'Never' ?></td>
+          <td style="white-space:nowrap;"><?= !empty($a['joindate']) ? date('n/j/Y g:ia', strtotime($a['joindate'])) : '—' ?></td>
+          <td style="white-space:nowrap;"><?= !empty($a['last_login']) ? date('n/j/Y g:ia', strtotime($a['last_login'])) : 'Never' ?></td>
 
           <td>
             <div class="actions">
@@ -767,7 +770,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <td><?= ($races[$c['race']] ?? 'Unknown') . ' ' . ($classes[$c['class']] ?? 'Unknown') ?></td>
           <td><?= htmlspecialchars($c['guild_name'] ?: '—') ?></td>
           <td><?= $moneyStr ?></td>
-          <td><?= (function($t){ $t=max(0,intval($t)); return number_format(floor($t/86400)).'d '.floor(($t%86400)/3600).'h '.floor(($t%3600)/60).'m'; })($c['totaltime']) ?></td>
+          <td style="white-space:nowrap;"><?= (function($t){ $t=max(0,intval($t)); $d=intval(floor($t/86400)); $y=intval(floor($d/365)); $rd=$d%365; return number_format($y).'y '.$rd.'d '.floor(($t%86400)/3600).'h '.floor(($t%3600)/60).'m'; })($c['totaltime']) ?></td>
           <td><?= number_format($c['completed_quests']) ?></td>
           <td><?= number_format($c['pve_kills']) ?></td>
           <td><?= number_format($c['totalKills']) ?></td>
