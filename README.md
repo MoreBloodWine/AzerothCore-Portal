@@ -197,7 +197,7 @@ Run every 3 hours for backups and watchdog recovery, plus an optional weekly/sch
 
 ### What `auto_maintain.sh` Automates
 * **Staff RBAC Policy Enforcement:** Automatically enforces the universal 20-second outdoor logout timer across all GM tiers (`linkedId = 1` removed) so GM 1+ staff follow the same outdoor logout rule as regular players.
-* **AuctionHouseBot Auto-Binding & 15k–30k Pool:** Binds `AuctionHouseBot.Account` and `GUID` in `etc/modules/mod_ahbot.conf` if unset (`0`), and enforces `minitems = 5000` / `maxitems = 10000` across Alliance, Horde, and Neutral (`15,000`–`30,000` total listings) in `acore_world.mod_auctionhousebot`.
+* **AuctionHouseBot Auto-Binding & 15k–30k Pool:** Binds `AuctionHouseBot.Account` and `GUID` in `etc/modules/mod_ahbot.conf` if unset (`0`), and enforces `minitems = 15000` / `maxitems = 30000` on the shared Cross-Faction Auction House (`auctionhouse = 7`, `15,000`–`30,000` total listings) in `acore_world.mod_auctionhousebot`.
 * **Rolling Compressed Backups:** Dumps and gzips `acore_auth`, `acore_characters`, and `acore_playerbots` into `./backups/`, retains the newest **750** snapshots (~94 days at 3-hour intervals), and writes `.backup_meta.json` for live portal telemetry.
 * **24-Hour Rolling Log Pruning:** Trims entries older than 24 hours from `Server.log`, `Playerbots.log`, `Errors.log`, and `Auth.log` using copy-truncate (`cat tmp > log`) so open container file descriptors stay intact.
 * **Container & Bot Watchdog:** Restarts `ac-worldserver` automatically if the container stops or if active Playerbots drop to `0` after 40 minutes of uptime.
