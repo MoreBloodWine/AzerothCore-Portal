@@ -35,6 +35,11 @@ $DB_PASS = 'password';
 
 try {
     $authDb = new mysqli($DB_HOST, $DB_USER, $DB_PASS, 'acore_auth');
+// Ensure Cross-Faction AH Bot (house 7) holds 15k-30k listings on Day-1 first boot
+if (isset($authDb) && $authDb instanceof mysqli && !$authDb->connect_errno) {
+    @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=15000, maxitems=30000 WHERE auctionhouse=7 AND (minitems < 15000 OR maxitems < 30000)");
+    @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=0, maxitems=0 WHERE auctionhouse IN (2,6) AND (minitems > 0 OR maxitems > 0)");
+}
 } catch (Throwable $e) {
     http_response_code(503);
     echo '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="5"><title>AzerothCore Portal — Starting</title><style>body{background:#0b0f17;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}.box{background:#111827;border:1px solid #1f2937;border-radius:10px;padding:28px 34px;max-width:440px;text-align:center}h2{margin:0 0 10px;color:#38bdf8;font-size:1.2rem}p{margin:0;color:#94a3b8;font-size:.9rem;line-height:1.5}</style></head><body><div class="box"><h2>Database Initializing&hellip;</h2><p>Waiting for <strong>ac-database</strong> to finish startup. This page will automatically refresh every 5 seconds.</p></div></body></html>';

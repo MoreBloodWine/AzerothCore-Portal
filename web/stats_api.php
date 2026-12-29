@@ -16,6 +16,11 @@ if ($dbPass === '' && preg_match('/\$DB_PASS\s*=\s*[\'"]([^\'"]+)[\'"]/', $idxRa
 $curVer = preg_match('/define\(\'APP_VERSION\',\s*\'(v[0-9.]+)\'\)/', $idxRaw, $vm) ? $vm[1] : 'v1.0.0';
 $uSt = is_file(__DIR__ . '/.update_state.json') ? json_decode(@file_get_contents(__DIR__ . '/.update_state.json'), true) : null;
 $authDb = new mysqli('ac-database', 'root', $dbPass, 'acore_auth');
+// Ensure Cross-Faction AH Bot (house 7) holds 15k-30k listings on Day-1 first boot
+if (isset($authDb) && $authDb instanceof mysqli && !$authDb->connect_errno) {
+    @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=15000, maxitems=30000 WHERE auctionhouse=7 AND (minitems < 15000 OR maxitems < 30000)");
+    @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=0, maxitems=0 WHERE auctionhouse IN (2,6) AND (minitems > 0 OR maxitems > 0)");
+}
 $charDb = new mysqli('ac-database', 'root', $dbPass, 'acore_characters');
 if ($authDb->connect_error || $charDb->connect_error) {
     http_response_code(500);
