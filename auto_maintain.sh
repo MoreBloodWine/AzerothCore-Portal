@@ -15,7 +15,7 @@ if [ -f "$AH_CONF" ] && grep -qE "^AuctionHouseBot\.(Account|GUID) = 0$" "$AH_CO
     NEEDS_WS_RESTART=1
   fi
 fi
-# Auto-configure 3-faction AuctionHouseBot target pool (5k-10k per house = 15k-30k total)
+# Auto-configure Cross-Faction AuctionHouseBot target pool (15k-30k on shared house 7)
 AH_LOW=$(docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world -N -e "SELECT COUNT(*) FROM mod_auctionhousebot WHERE auctionhouse = 7 AND (minitems < 15000 OR maxitems < 30000);"' 2>/dev/null)
 if [ "${AH_LOW:-0}" -gt 0 ]; then
   docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world -e "UPDATE mod_auctionhousebot SET minitems=15000, maxitems=30000 WHERE auctionhouse=7; UPDATE mod_auctionhousebot SET minitems=0, maxitems=0 WHERE auctionhouse IN (2,6);"' >/dev/null 2>&1
