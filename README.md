@@ -44,7 +44,7 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 
 | Minimap Button (`GM 1+` Verified) | Floating GM Console (`/gmqp`) |
 | :---: | :---: |
-| ![GMQuickPad Minimap Button](https://github.com/MoreBloodWine/AzerothCore-Portal/raw/main/screenshots/gmquickpad-minimap.png) | ![GMQuickPad Live MariaDB Sync Demo](https://github.com/MoreBloodWine/AzerothCore-Portal/raw/main/screenshots/gmquickpad-sync.gif) |
+| ![GMQuickPad Minimap Button](screenshots/gmquickpad-minimap.png) | ![GMQuickPad Live MariaDB Sync Demo](screenshots/gmquickpad-sync.gif) |
 
 ### Public Login-Page `Player QoL Addons` Distribution (`WoW 3.3.5a`)
 Right on the portal login screen, players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
