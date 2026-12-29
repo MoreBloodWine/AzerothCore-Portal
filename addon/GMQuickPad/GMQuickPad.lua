@@ -1,26 +1,26 @@
 GMQuickPadDB = GMQuickPadDB or {}; GMQuickPadDB.cache = GMQuickPadDB.cache or {}
 local isGM, checkingPerm, allowNotFound = false, false, false
-local quietUntil, dbScanUntil = 0, 0
+local quietUntil, dbScanUntil, nextRetryAt, dbSyncedThisRun, gmqpSyncDone, lastMoreAt = 0, 0, 0, false, false, 0; local function FmtNum(n) local str = tostring(math.floor(tonumber(n) or 0)); while true do local k; str, k = str:gsub("^(-?%d+)(%d%d%d)", "%1,%2"); if k == 0 then break end end; return str end
 local pendingCmd = nil
-local playerList, accountList, playerToAcct, playerSet, accountSet = {}, {}, {}, {}, {}; local curLookupAcct, curPinfoTarget = nil, nil
+local playerList, accountList, playerToAcct, playerSet, accountSet, bannedAccts, bannedChars = {}, {}, {}, {}, {}, {}, {}; local DOT_OK = "|TInterface\\AddOns\\GMQuickPad\\dot_green:12:12:0:0|t"; local DOT_BAN = "|TInterface\\AddOns\\GMQuickPad\\dot_red:12:12:0:0|t"; local curLookupAcct, curPinfoTarget = nil, nil
 
 local function IsBotName(n) if not n or n == "" then return false end; local u = string.upper(strtrim(n)); return u:match("^RNDBOT%d+$") ~= nil or u:match("_%d%d%d%d%d$") ~= nil end
 
-function GMQP_AddDBEntry(pName, aName)
+function GMQP_AddDBEntry(pName, aName, isAcctBan, isCharBan, skipSort)
     if IsBotName(pName) or IsBotName(aName) then return end
     if aName and aName ~= "" then
         aName = strtrim(aName)
-        if not accountSet[aName] then accountSet[aName] = true; table.insert(accountList, aName); table.sort(accountList) end
+        if not accountSet[aName] then accountSet[aName] = true; table.insert(accountList, aName); if not skipSort then table.sort(accountList) end end; if isAcctBan ~= nil then bannedAccts[aName] = isAcctBan and true or nil end
     end
     if pName and pName ~= "" and aName and aName ~= "" then
         pName = strtrim(pName)
-        if not playerSet[pName] then playerSet[pName] = true; table.insert(playerList, pName); table.sort(playerList) end
-        playerToAcct[pName] = aName; if GMQuickPadDB and GMQuickPadDB.cache then GMQuickPadDB.cache[pName] = aName end
+        if not playerSet[pName] then playerSet[pName] = true; table.insert(playerList, pName); if not skipSort then table.sort(playerList) end end
+        playerToAcct[pName] = aName; if isCharBan ~= nil then bannedChars[pName] = isCharBan and true or nil end; if GMQuickPadDB and GMQuickPadDB.cache then GMQuickPadDB.cache[pName] = aName end
     end
 end
 
 local f = CreateFrame("Frame", "GMQuickPadFrame", UIParent)
-f:SetSize(450, 438); f:SetPoint("CENTER")
+f:SetSize(450, 466); f:SetPoint("CENTER")
 f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
 f:SetBackdropColor(0.05, 0.07, 0.11, 0.98); f:SetBackdropBorderColor(0.22, 0.30, 0.44, 1)
 f:EnableMouse(true); f:SetMovable(true); f:RegisterForDrag("LeftButton")
@@ -47,7 +47,7 @@ local function TopBtn(xOff, label, fn)
     b:SetScript("OnLeave", function(self) self:SetBackdropColor(0.48, 0.05, 0.05, 1) end)
     b:SetScript("OnClick", fn); return b
 end
-local OpenDropdown, ebPlayer, ebAcct, ebLoc, lblSync
+local OpenDropdown, ebPlayer, ebAcct, ebLoc, lblSync, lblAcctStats, lblPlayerStats, StampSyncTime, UpdateBanStats
 local close = TopBtn(-8, "X", function() f:Hide() end)
 local helpBtn = TopBtn(-32, "?", function(self)
     ddMenu:Hide()
@@ -55,16 +55,16 @@ local helpBtn = TopBtn(-32, "?", function(self)
 end)
 f:SetScript("OnHide", function() ddMenu:Hide(); helpGroup:Hide(); mainGroup:Show(); helpBtn.label:SetText("?"); for _, b in ipairs({ebAcct, ebPlayer, ebLoc}) do if b then b:ClearFocus(); b:SetText("") end end end)
 
-local pinfoQueue = {}
+local pinfoQueue, lookupQueue = {}, {}
 local RefreshActiveDropdown
 local scanTimer = CreateFrame("Frame"); local scanElapsed = 0; scanTimer:Hide()
-scanTimer:SetScript("OnUpdate", function(self, elapsed) scanElapsed = scanElapsed + elapsed; if scanElapsed >= 0.20 then scanElapsed = 0; local nextName = table.remove(pinfoQueue, 1); if nextName then if not playerToAcct[nextName] then curPinfoTarget = nextName; dbScanUntil = GetTime() + 2.0; SendChatMessage(".pinfo " .. nextName, "SAY") end else self:Hide(); RefreshActiveDropdown() end end end)
+scanTimer:SetScript("OnUpdate", function(self, elapsed) scanElapsed = scanElapsed + elapsed; if scanElapsed >= 0.35 then scanElapsed = 0; local nextCmd = table.remove(lookupQueue, 1); if nextCmd then dbScanUntil = GetTime() + 180.0; nextRetryAt = GetTime() + 180.0; SendChatMessage(nextCmd, "SAY") else local nextName = table.remove(pinfoQueue, 1); if nextName then if not playerToAcct[nextName] then curPinfoTarget = nextName; dbScanUntil = GetTime() + 180.0; SendChatMessage(".pinfo " .. nextName, "SAY") end elseif gmqpSyncDone or GetTime() >= nextRetryAt then self:Hide(); if StampSyncTime then StampSyncTime() end; RefreshActiveDropdown() end end end end)
 RefreshActiveDropdown = function() if ddMenu:IsShown() and ddMenu.owner == ebAcct then OpenDropdown(ebAcct, accountList, ebAcct:GetText(), function(v) ebAcct:SetText(v) end) elseif ddMenu:IsShown() and ddMenu.owner == ebPlayer then OpenDropdown(ebPlayer, playerList, ebPlayer:GetText(), function(v) ebPlayer:SetText(v); if playerToAcct[v] then ebAcct:SetText(playerToAcct[v]) end end) end end
 local function QueueLookupPrefix(cmdPrefix, term) if not isGM then return end; term = strtrim(term or ""); if term == "" then return end; dbScanUntil = GetTime() + 2.5; SendChatMessage(cmdPrefix .. " " .. term, "SAY") end
 local function HarvestRoster() local me = UnitName("player"); if me and me ~= "" and not IsBotName(me) then GMQP_AddDBEntry(me, nil); if not playerToAcct[me] then table.insert(pinfoQueue, me) end end; if UnitExists("target") and UnitIsPlayer("target") then local tn = UnitName("target"); if tn and tn ~= "" and not IsBotName(tn) then GMQP_AddDBEntry(tn, nil); if not playerToAcct[tn] then table.insert(pinfoQueue, tn) end end end; for i = 1, GetNumRaidMembers() do local rn = GetRaidRosterInfo(i); if rn and rn ~= "" and not IsBotName(rn) then GMQP_AddDBEntry(rn, nil); if not playerToAcct[rn] then table.insert(pinfoQueue, rn) end end end; for i = 1, GetNumPartyMembers() do local pn = UnitName("party" .. i); if pn and pn ~= "" and not IsBotName(pn) then GMQP_AddDBEntry(pn, nil); if not playerToAcct[pn] then table.insert(pinfoQueue, pn) end end end end
-local function RefreshDBLists(silent) if not isGM then return end; wipe(pinfoQueue); wipe(playerList); wipe(accountList); wipe(playerToAcct); wipe(playerSet); wipe(accountSet); GMQuickPadDB.cache = GMQuickPadDB.cache or {}; for pName, aName in pairs(GMQuickPadDB.cache) do if IsBotName(pName) or IsBotName(aName) or not aName or aName == "" then GMQuickPadDB.cache[pName] = nil else GMQP_AddDBEntry(pName, aName ~= "" and aName or nil) end end; HarvestRoster(); if #pinfoQueue > 0 then scanElapsed = 0.20; scanTimer:Show() end; RefreshActiveDropdown(); if lblSync then local t = date("*t"); local h = t.hour % 12; if h == 0 then h = 12 end; local ap = (t.hour >= 12) and "PM" or "AM"; lblSync:SetText(string.format("|cff94a3b8Last Synced: %d/%d/%02d %d:%02d:%02d %s|r", t.month, t.day, t.year % 100, h, t.min, t.sec, ap)) end; if not silent then DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Synced " .. #playerList .. " human players & " .. #accountList .. " accounts.") end end
+local function RefreshDBLists(silent) if not isGM then return end; dbSyncedThisRun = false; gmqpSyncDone = false; nextRetryAt = GetTime() + 180.0; wipe(pinfoQueue); wipe(lookupQueue); table.insert(lookupQueue, ".gmqp sync"); table.insert(lookupQueue, ".account onlinelist"); GMQuickPadDB.cache = {}; HarvestRoster(); if #lookupQueue > 0 or #pinfoQueue > 0 then scanElapsed = 0.35; scanTimer:Show() end; RefreshActiveDropdown(); if UpdateBanStats then UpdateBanStats() end; StampSyncTime = function() if not lblSync then return end; local t = date("*t"); local h = t.hour % 12; if h == 0 then h = 12 end; local ap = (t.hour >= 12) and "PM" or "AM"; if GMQP_LIVE_STAMP and GMQP_LIVE_STAMP ~= "" then lblSync:SetText("|cff94a3b8Last Synced: " .. GMQP_LIVE_STAMP .. "|r") else lblSync:SetText(string.format("|cff94a3b8Last Synced: %d/%d/%02d %d:%02d:%02d %s|r", t.month, t.day, t.year % 100, h, t.min, t.sec, ap)) end end; if #lookupQueue > 0 or #pinfoQueue > 0 then if lblSync then lblSync:SetText("|cff94a3b8Last Synced:|r |cfffbbf24Syncing DB... Please wait...|r") end else StampSyncTime() end; if not silent then DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Synced " .. #playerList .. " human players & " .. #accountList .. " accounts.") end end
 
-local function ToggleConsole()
+local resyncAt = 0; local resyncF = CreateFrame("Frame"); resyncF:Hide(); resyncF:SetScript("OnUpdate", function(self) if GetTime() >= resyncAt then self:Hide(); RefreshDBLists(true) end end); local function TriggerResync() resyncAt = GetTime() + 0.60; resyncF:Show() end; local function ToggleConsole()
     if not isGM then return end
     if f:IsShown() then f:Hide() else f:Show(); RefreshDBLists(true) end
 end
@@ -115,60 +115,78 @@ Btn("Summon Bots", 14, -170, 102, function() BotCmd("summon") end); Btn("Follow"
 Btn("Grind On", 14, -196, 98, function() BotCmd("nc +grind") end); Btn("Grind Off", 118, -196, 98, function() BotCmd("nc -grind") end); Btn("Server Info", 222, -196, 102, function() Cmd(".server info") end); Btn("Respawn", 328, -196, 108, function() Cmd(".respawn") end)
 
 Header("3. Moderation, DB Search & Custom Commands", -228)
-lblSync = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblSync:SetPoint("TOPLEFT", 14, -244); lblSync:SetText("|cff94a3b8Last Synced: Never|r")
+lblSync = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblSync:SetPoint("TOPLEFT", 14, -244); lblSync:SetText("|cff94a3b8Last Synced: Never|r"); local lblLegend = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblLegend:SetPoint("TOPLEFT", 14, -258); lblLegend:SetText("|cff94a3b8(|r" .. DOT_OK .. "|cff94a3b8 = Not Banned, |r" .. DOT_BAN .. "|cff94a3b8 = Banned)|r"); lblAcctStats = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblAcctStats:SetPoint("TOPLEFT", 14, -272); lblAcctStats:SetText("|cff94a3b80 accounts found, of which 0 are banned.|r"); lblPlayerStats = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblPlayerStats:SetPoint("TOPLEFT", 14, -286); lblPlayerStats:SetText("|cff94a3b80 players found, of which 0 are banned.|r"); UpdateBanStats = function() if not lblAcctStats or not lblPlayerStats then return end; local ac, pc = 0, 0; for k, v in pairs(bannedAccts) do if v then ac = ac + 1 end end; for _, p in ipairs(playerList) do if bannedChars[p] or (playerToAcct[p] and bannedAccts[playerToAcct[p]]) then pc = pc + 1 end end; lblAcctStats:SetText(string.format("|cff94a3b8%s %s found, of which %s are banned.|r", FmtNum(#accountList), (#accountList == 1) and "account" or "accounts", FmtNum(ac))); lblPlayerStats:SetText(string.format("|cff94a3b8%s %s found, of which %s are banned.|r", FmtNum(#playerList), (#playerList == 1) and "player" or "players", FmtNum(pc))) end
 local ddRows = {}
 for i = 1, 8 do
     local r = CreateFrame("Button", nil, ddMenu); r:SetHeight(18); r:SetPoint("TOPLEFT", 5, -4 - ((i - 1) * 18)); r:SetPoint("TOPRIGHT", -5, -4 - ((i - 1) * 18))
     local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(r); hl:SetTexture(0.22, 0.35, 0.55, 0.6)
     local fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); fs:SetPoint("LEFT", 4, 0); fs:SetJustifyH("LEFT"); r.text = fs; ddRows[i] = r
 end
-OpenDropdown = function(anchorBox, items, filterText, onPick)
+local ddScroll = 0; ddMenu:EnableMouseWheel(true)
+local ddTrack = ddMenu:CreateTexture(nil, "ARTWORK"); ddTrack:SetWidth(4); ddTrack:SetPoint("TOPRIGHT", -5, -5); ddTrack:SetPoint("BOTTOMRIGHT", -5, 20); ddTrack:SetTexture(0.15, 0.22, 0.34, 0.8); ddTrack:Hide()
+local ddThumb = ddMenu:CreateTexture(nil, "OVERLAY"); ddThumb:SetWidth(4); ddThumb:SetTexture(0.38, 0.74, 0.97, 0.95); ddThumb:Hide()
+local ddFooter = ddMenu:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); ddFooter:SetPoint("BOTTOMLEFT", 8, 5); ddFooter:Hide()
+OpenDropdown = function(anchorBox, items, filterText, onPick, keepOffset)
+    if not keepOffset then ddScroll = 0 end
     local q = string.lower(strtrim(filterText or "")); local matches = {}
     for _, v in ipairs(items) do if q == "" or string.find(string.lower(v), q, 1, true) then table.insert(matches, v) end end
     ddMenu:ClearAllPoints(); ddMenu:SetPoint("TOPLEFT", anchorBox, "BOTTOMLEFT", 0, -2); ddMenu:SetWidth(anchorBox:GetWidth() + 24)
-    if #matches == 0 then ddMenu:SetHeight(26); ddRows[1].text:SetText("|cff94a3b8No DB matches (type to search)|r"); ddRows[1]:SetScript("OnClick", function() ddMenu:Hide() end); ddRows[1]:Show(); for i = 2, 8 do ddRows[i]:Hide() end; ddMenu:Show(); return end
-    local cnt = math.min(8, #matches); ddMenu:SetHeight((cnt * 18) + 8)
+    if #matches == 0 then ddTrack:Hide(); ddThumb:Hide(); ddFooter:Hide(); ddMenu:SetHeight(26); ddRows[1].text:SetText("|cff94a3b8No DB matches (type to search)|r"); ddRows[1]:SetScript("OnClick", function() ddMenu:Hide() end); ddRows[1]:Show(); for i = 2, 8 do ddRows[i]:Hide() end; ddMenu:Show(); return end
+    local maxOff = math.max(0, #matches - 8); if ddScroll > maxOff then ddScroll = maxOff end; if ddScroll < 0 then ddScroll = 0 end
+    local cnt = math.min(8, #matches); local hasScroll = #matches > 8
+    ddMenu:SetHeight((cnt * 18) + (hasScroll and 22 or 8))
     for i = 1, 8 do
-        if i <= cnt then
-            local val = matches[i]; local sa = (items == playerList and playerToAcct[val]) and (" |cff64748b(" .. playerToAcct[val] .. ")|r") or ""
-            ddRows[i].text:SetText(val .. sa); ddRows[i]:SetScript("OnClick", function() onPick(val); ddMenu:Hide() end); ddRows[i]:Show()
+        local idx = ddScroll + i
+        if i <= cnt and matches[idx] then
+            local val = matches[idx]; local sa = (items == playerList and playerToAcct[val]) and (" |cff64748b(" .. playerToAcct[val] .. ")|r") or ""; local isBan = (items == accountList and bannedAccts[val]) or (items == playerList and (bannedChars[val] or (playerToAcct[val] and bannedAccts[playerToAcct[val]]))); local dot = (isBan and DOT_BAN or DOT_OK) .. " "
+            ddRows[i].text:SetText(dot .. val .. sa); ddRows[i]:SetScript("OnClick", function() onPick(val); ddMenu:Hide() end); ddRows[i]:Show()
         else ddRows[i]:Hide() end
-    end; ddMenu:Show()
+    end
+    if hasScroll then
+        ddTrack:Show(); ddThumb:Show(); ddFooter:Show()
+        ddFooter:SetText(string.format("|cff64748bShowing %d-%d of %d (Scroll)|r", ddScroll + 1, ddScroll + cnt, #matches))
+        local trackH = (cnt * 18) - 2
+        local thumbH = math.max(16, math.floor(trackH * (8 / #matches)))
+        local topOff = (maxOff > 0) and math.floor((trackH - thumbH) * (ddScroll / maxOff)) or 0
+        ddThumb:ClearAllPoints(); ddThumb:SetHeight(thumbH); ddThumb:SetPoint("TOPRIGHT", -5, -5 - topOff)
+    else ddTrack:Hide(); ddThumb:Hide(); ddFooter:Hide() end
+    ddMenu:SetScript("OnMouseWheel", function(self, delta) local step = (#matches > 100) and 5 or 1; ddScroll = ddScroll - (delta * step); OpenDropdown(anchorBox, items, filterText, onPick, true) end)
+    ddMenu:Show()
 end
-local lblP = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblP:SetPoint("TOPLEFT", 14, -288); lblP:SetText("Player (Search):")
-ebPlayer = StyledBox(mainGroup, 114, -283, 192, 22, "", nil)
+local lblP = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblP:SetPoint("TOPLEFT", 14, -330); lblP:SetText("Player (Search):")
+ebPlayer = StyledBox(mainGroup, 114, -325, 192, 22, "", nil)
 local function PickPlayer(v) ebPlayer:SetText(v); if playerToAcct[v] then ebAcct:SetText(playerToAcct[v]) end end
-Btn("v", 308, -283, 22, function() if ddMenu:IsShown() and ddMenu.owner == ebPlayer then ddMenu:Hide() else ddMenu.owner = ebPlayer; OpenDropdown(ebPlayer, playerList, ebPlayer:GetText(), PickPlayer) end end)
-ebPlayer:SetScript("OnTextChanged", function(self, u) if u then ddMenu.owner = ebPlayer; QueueLookupPrefix(".lookup player", self:GetText()); OpenDropdown(ebPlayer, playerList, self:GetText(), PickPlayer) end end)
-Btn("Use Target", 336, -283, 100, function() ddMenu:Hide(); if UnitExists("target") and UnitIsPlayer("target") then local tn = UnitName("target"); PickPlayer(tn); dbScanUntil = GetTime() + 1.5; curPinfoTarget = tn; SendChatMessage(".pinfo " .. tn, "SAY") else DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r No player targeted.") end end)
+Btn("v", 308, -325, 22, function() if ddMenu:IsShown() and ddMenu.owner == ebPlayer then ddMenu:Hide() else ddMenu.owner = ebPlayer; OpenDropdown(ebPlayer, playerList, ebPlayer:GetText(), PickPlayer) end end)
+ebPlayer:SetScript("OnTextChanged", function(self, u) if u then ddMenu.owner = ebPlayer; QueueLookupPrefix(".lookup player name", self:GetText()); OpenDropdown(ebPlayer, playerList, self:GetText(), PickPlayer) end end)
+Btn("Use Target", 336, -325, 100, function() ddMenu:Hide(); if UnitExists("target") and UnitIsPlayer("target") then local tn = UnitName("target"); PickPlayer(tn); dbScanUntil = GetTime() + 1.5; curPinfoTarget = tn; SendChatMessage(".pinfo " .. tn, "SAY") else DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r No player targeted.") end end)
 
-local lblA = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblA:SetPoint("TOPLEFT", 14, -262); lblA:SetText("Account (Search):")
-ebAcct = StyledBox(mainGroup, 114, -257, 192, 22, "", nil)
-Btn("v", 308, -257, 22, function() if ddMenu:IsShown() and ddMenu.owner == ebAcct then ddMenu:Hide() else ddMenu.owner = ebAcct; OpenDropdown(ebAcct, accountList, ebAcct:GetText(), function(v) ebAcct:SetText(v) end) end end)
+local lblA = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblA:SetPoint("TOPLEFT", 14, -304); lblA:SetText("Account (Search):")
+ebAcct = StyledBox(mainGroup, 114, -299, 192, 22, "", nil)
+Btn("v", 308, -299, 22, function() if ddMenu:IsShown() and ddMenu.owner == ebAcct then ddMenu:Hide() else ddMenu.owner = ebAcct; OpenDropdown(ebAcct, accountList, ebAcct:GetText(), function(v) ebAcct:SetText(v) end) end end)
 ebAcct:SetScript("OnTextChanged", function(self, u) if u then ddMenu.owner = ebAcct; QueueLookupPrefix(".lookup player account", self:GetText()); OpenDropdown(ebAcct, accountList, self:GetText(), function(v) ebAcct:SetText(v) end) end end)
-Btn("Clear Fields", 336, -257, 100, function() ddMenu:Hide(); for _, b in ipairs({ebAcct, ebPlayer, ebLoc}) do if b then b:ClearFocus(); b:SetText("") end end end)
+Btn("Clear Fields", 336, -299, 100, function() ddMenu:Hide(); for _, b in ipairs({ebAcct, ebPlayer, ebLoc}) do if b then b:ClearFocus(); b:SetText("") end end end)
 
-local lblLoc = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblLoc:SetPoint("TOPLEFT", 14, -314); lblLoc:SetText("Loc:")
-ebLoc = StyledBox(mainGroup, 42, -309, 104, 22, "", nil)
-local lblDur = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblDur:SetPoint("TOPLEFT", 152, -314); lblDur:SetText("Dur:")
-local ebDur = StyledBox(mainGroup, 180, -309, 52, 22, "1d", nil)
-local lblReason = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblReason:SetPoint("TOPLEFT", 238, -314); lblReason:SetText("Reason:")
-local ebReason = StyledBox(mainGroup, 288, -309, 148, 22, "Rule violation", nil)
+local lblLoc = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblLoc:SetPoint("TOPLEFT", 14, -356); lblLoc:SetText("Loc:")
+ebLoc = StyledBox(mainGroup, 42, -351, 104, 22, "", nil)
+local lblDur = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblDur:SetPoint("TOPLEFT", 152, -356); lblDur:SetText("Dur:")
+local ebDur = StyledBox(mainGroup, 180, -351, 52, 22, "1d", nil)
+local lblReason = mainGroup:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lblReason:SetPoint("TOPLEFT", 238, -356); lblReason:SetText("Reason:")
+local ebReason = StyledBox(mainGroup, 288, -351, 148, 22, "Rule violation", nil)
 
 local function GetP() local v = strtrim(ebPlayer:GetText() or ""); if v ~= "" then return v end; if UnitExists("target") and UnitIsPlayer("target") then return UnitName("target") end; return "" end
 local function GetA() local a = strtrim(ebAcct:GetText() or ""); if a ~= "" then return a end; local p = GetP(); return (p ~= "" and playerToAcct[p]) or p end
-Btn("Appear", 14, -342, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".appear "..n) end end)
-Btn("Summon", 98, -342, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".summon "..n) end end)
-Btn("Add Bot", 182, -342, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".playerbots bot add "..n) end end)
-Btn("Tele Loc", 266, -342, 82, function() ddMenu:Hide(); local n=strtrim(ebLoc:GetText() or ""); if n~="" then Cmd(".tele "..n) end end)
-Btn("Kick", 352, -342, 84, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".kick "..n.." "..strtrim(ebReason:GetText() or "")) end end)
-Btn("Ban Acct", 14, -370, 98, function() ddMenu:Hide(); local a=GetA(); if a~="" then Cmd(".ban account "..a.." "..strtrim(ebDur:GetText() or "1d").." "..strtrim(ebReason:GetText() or "Banned")) end end)
-Btn("Ban Char", 118, -370, 98, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".ban character "..n.." "..strtrim(ebDur:GetText() or "1d").." "..strtrim(ebReason:GetText() or "Banned")) end end)
-Btn("Mute (Min)", 222, -370, 102, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".mute "..n.." "..strtrim(ebDur:GetText() or "15").." "..strtrim(ebReason:GetText() or "Muted")) end end)
-Btn("Unban", 328, -370, 108, function() ddMenu:Hide(); local a=GetA(); local p=GetP(); if a~="" then Cmd(".unban account "..a, true) end; if p~="" then Cmd(".unban character "..p, true) end; if a~="" or p~="" then DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Unban executed.") end end)
+Btn("Appear", 14, -384, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".appear "..n) end end)
+Btn("Summon", 98, -384, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".summon "..n) end end)
+Btn("Add Bot", 182, -384, 80, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".playerbots bot add "..n) end end)
+Btn("Tele Loc", 266, -384, 82, function() ddMenu:Hide(); local n=strtrim(ebLoc:GetText() or ""); if n~="" then Cmd(".tele "..n) end end)
+Btn("Kick", 352, -384, 84, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".kick "..n.." "..strtrim(ebReason:GetText() or "")) end end)
+Btn("Ban Acct", 14, -412, 98, function() ddMenu:Hide(); local a=GetA(); if a~="" then Cmd(".ban account "..a.." "..strtrim(ebDur:GetText() or "1d").." "..strtrim(ebReason:GetText() or "Banned")); TriggerResync() end end)
+Btn("Ban Char", 118, -412, 98, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".ban character "..n.." "..strtrim(ebDur:GetText() or "1d").." "..strtrim(ebReason:GetText() or "Banned")); TriggerResync() end end)
+Btn("Mute (Min)", 222, -412, 102, function() ddMenu:Hide(); local n=GetP(); if n~="" then Cmd(".mute "..n.." "..strtrim(ebDur:GetText() or "15").." "..strtrim(ebReason:GetText() or "Muted")) end end)
+Btn("Unban", 328, -412, 108, function() ddMenu:Hide(); local a=GetA(); local p=GetP(); if a~="" then Cmd(".unban account "..a, true) end; if p~="" then Cmd(".unban character "..p, true) end; if a~="" or p~="" then DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Unban executed."); TriggerResync() end end)
 
-local hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); hint:SetPoint("BOTTOMLEFT", 14, 14); hint:SetText("|cff94a3b8Drag window to move. ESC or /gmqp toggles.|r")
-local lockCb = CreateFrame("CheckButton", "GMQuickPadLockCheck", mainGroup, "UICheckButtonTemplate"); lockCb:SetSize(20, 20); lockCb:SetPoint("BOTTOMRIGHT", -96, 10)
+local hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); hint:SetPoint("BOTTOMLEFT", 14, 15); hint:SetText("|cff94a3b8Drag window to move. ESC or /gmqp toggles.|r")
+local lockCb = CreateFrame("CheckButton", "GMQuickPadLockCheck", mainGroup, "UICheckButtonTemplate"); lockCb:SetSize(20, 20); lockCb:SetPoint("BOTTOMRIGHT", -94, 10)
 local lockTxt = lockCb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); lockTxt:SetPoint("LEFT", lockCb, "RIGHT", 2, 0); lockTxt:SetText("Lock Minimap")
 lockCb:SetScript("OnClick", function(self) GMQuickPadDB.locked = self:GetChecked() and true or false end)
 
@@ -186,13 +204,13 @@ mm:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
 
 ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(self, event, msg)
     if GetTime() < dbScanUntil and msg then
-        local clean = msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H[^|]+|h", ""):gsub("|h", "")
-        local hdrAcct = clean:match("Characters at account%s+([%w_@%.%-]+)%s*%(Id:")
-        if hdrAcct then curLookupAcct = hdrAcct; GMQP_AddDBEntry(nil, hdrAcct); RefreshActiveDropdown(); return true end
+        local clean = msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H[^|]+|h", ""):gsub("|h", ""):gsub("[%[%]]", ""); local srvStamp = msg:match("^%[GMQP_START%]%s*(.+)$"); if srvStamp then GMQP_LIVE_STAMP = strtrim(srvStamp); wipe(playerList); wipe(accountList); wipe(playerToAcct); wipe(playerSet); wipe(accountSet); wipe(bannedAccts); wipe(bannedChars); return true end; local rPayload = msg:match("^%[GMQP_ROW%]%s*(.+)$"); if rPayload then dbSyncedThisRun = true; for item in rPayload:gmatch("[^;]+") do local rAcct, rChar, rAB, rCB = item:match("^([^|]*)|([^|]*)|(%d+)|(%d+)"); if rAcct then GMQP_AddDBEntry(rChar ~= "" and rChar or nil, rAcct ~= "" and rAcct or nil, rAB == "1", rCB == "1", true) end end; return true end; if msg:find("^%[GMQP_MORE%]") then if (GetTime() - lastMoreAt) > 0.05 and lookupQueue[1] ~= ".gmqp next" then lastMoreAt = GetTime(); table.insert(lookupQueue, 1, ".gmqp next"); scanElapsed = 0.0; scanTimer:Show() end; return true end; if msg:find("^%[GMQP_END%]") then if not gmqpSyncDone then gmqpSyncDone = true; scanTimer:Hide(); table.sort(accountList); table.sort(playerList); RefreshActiveDropdown(); if UpdateBanStats then UpdateBanStats() end; if StampSyncTime then StampSyncTime() end end; return true end
+        local cFull, aFull = clean:match("([%a]+)%s*%([Gg]uid:[^%)]+%).-Account[:%s]+([%w_@%.%-]+)"); if cFull and aFull then dbSyncedThisRun = true; GMQP_AddDBEntry(cFull, aFull); RefreshActiveDropdown(); return true end; local hdrAcct = clean:match("Characters at account%s+([%w_@%.%-]+)%s*%(Id:") or clean:match("^%s*([%w_@%.%-]+)%s*%(Id:%s*%d+%)")
+        if hdrAcct then curLookupAcct = hdrAcct; if not IsBotName(hdrAcct) and not accountSet[hdrAcct] then table.insert(lookupQueue, ".lookup player account " .. hdrAcct); scanTimer:Show() end; GMQP_AddDBEntry(nil, hdrAcct); RefreshActiveDropdown(); return true end
         local pChar, pAcct = clean:match("Player%s+([%a]+)%s*%(guid:[^%)]+%)%s*Account:%s*([%w_@%.%-]+)")
         if pChar and pAcct then GMQP_AddDBEntry(pChar, pAcct); return true end
-        local cFull, aFull = clean:match("^%s*([%a]+)%s*%([Gg]uid:[^%)]+%)%s*%-%s*Account:%s*([%w_@%.%-]+)"); if cFull and aFull then GMQP_AddDBEntry(cFull, aFull); RefreshActiveDropdown(); return true end; local subChar = clean:match("^%s*([%a]+)%s*%([Gg]uid:")
-        if subChar then GMQP_AddDBEntry(subChar, curLookupAcct); RefreshActiveDropdown(); return true end
+        local cFull, aFull = clean:match("([%a]+)%s*%([Gg]uid:[^%)]+%).-Account[:%s]+([%w_@%.%-]+)"); if cFull and aFull then dbSyncedThisRun = true; GMQP_AddDBEntry(cFull, aFull); RefreshActiveDropdown(); return true end; local subChar = clean:match("^%s*([%a]+)%s*%([Gg]uid:")
+        if subChar then if curLookupAcct and curLookupAcct ~= "" then dbSyncedThisRun = true end; GMQP_AddDBEntry(subChar, curLookupAcct); RefreshActiveDropdown(); return true end
         local pa = clean:match("Account:%s*([%w_@%.%-]+)")
         if pa then local tn = curPinfoTarget or strtrim(ebPlayer:GetText() or ""); if tn ~= "" then GMQP_AddDBEntry(tn, pa); if strtrim(ebPlayer:GetText() or "") == tn then ebAcct:SetText(pa) end; curPinfoTarget = nil; RefreshActiveDropdown() else GMQP_AddDBEntry(nil, pa); RefreshActiveDropdown() end; return true end
         return true
@@ -213,5 +231,5 @@ ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(self, event, msg)
 end)
 
 local ev = CreateFrame("Frame"); ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-ev:SetScript("OnEvent", function(self, event) GMQuickPadDB.cache = GMQuickPadDB.cache or {}; for pName, aName in pairs(GMQuickPadDB.cache) do if IsBotName(pName) or IsBotName(aName) or not aName or aName == "" then GMQuickPadDB.cache[pName] = nil else GMQP_AddDBEntry(pName, aName ~= "" and aName or nil) end end; if GMQuickPadDB.pos then f:ClearAllPoints(); f:SetPoint(GMQuickPadDB.pos[1], UIParent, GMQuickPadDB.pos[2], GMQuickPadDB.pos[3], GMQuickPadDB.pos[4]) end; if not isGM then checkingPerm = true; SendChatMessage(".account", "SAY") end end)
+ev:SetScript("OnEvent", function(self, event) if GMQuickPadDB.pos then f:ClearAllPoints(); f:SetPoint(GMQuickPadDB.pos[1], UIParent, GMQuickPadDB.pos[2], GMQuickPadDB.pos[3], GMQuickPadDB.pos[4]) end; if not isGM then checkingPerm = true; SendChatMessage(".account", "SAY") end end)
 SLASH_GMQUICKPAD1 = "/gmqp"; SLASH_GMQUICKPAD2 = "/gmconsole"; SlashCmdList["GMQUICKPAD"] = ToggleConsole
