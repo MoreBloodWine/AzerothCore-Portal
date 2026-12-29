@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased] - 2026-12-28
+- **GMQuickPad Live C++ MariaDB Auto-Sync (`mod-gmquickpad-sync`):** Added paginated `.gmqp sync` + `.gmqp next` C++ server module under `addon/GMQuickPad/server_module/mod-gmquickpad-sync/` for real-time human account/character syncing with zero `.zip` re-downloads.
+- **GMQuickPad Live Ban Status & Breakdown UI:** Added green/red ban status dots (`dot_green.tga` / `dot_red.tga`), end-of-stream `Syncing DB... Please wait...` locking, two-line comma-formatted dynamic plural account/player ban counts, and automatic `0.6s` post-ban/unban resyncing.
+
 All notable changes to **AzerothCore Portal** will be documented in this file.
 
 ## [v1.0.1] - 2026-12-24

@@ -157,6 +157,14 @@ Ensure SOAP and your desired realm caps are enabled in `docker-compose.override.
 
 > **Host Port Note:** Default exposed ports are **`8088`** (Web Portal), **`3724`** (Authserver), and **`8085`** (Worldserver). Remap the host side in `docker-compose.override.yml` (e.g., `"8089:80"`) if another service on your host already occupies those ports.
 
+### 2b. Optional: Enable Live In-Game GMQuickPad DB Sync (`mod-gmquickpad-sync`)
+
+To enable `.gmqp sync` and `.gmqp next` live MariaDB streaming inside **GMQuickPad**, copy `addon/GMQuickPad/server_module/mod-gmquickpad-sync` into your AzerothCore `modules/` directory before building `ac-worldserver`:
+
+```bash
+cp -r addon/GMQuickPad/server_module/mod-gmquickpad-sync /path/to/azerothcore/modules/
+```
+
 ### 3. Database Connection Configuration
 Verify the MariaDB host, user, and password inside `web/index.php` (top configuration block) match your `ac-database` container settings (`ac-database`, `root`, and your `MYSQL_ROOT_PASSWORD`).
 
