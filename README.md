@@ -45,13 +45,9 @@ Included in `addon/GMQuickPad/` (and available via the **GM Addon (.zip)** overv
 * **One-Click Travel, QoL & AI Playerbots:** Instant teleports (`Dalaran`, `Orgrimmar`, `Stormwind`, `Shattrath`), target-aware character utilities (`+1,000g`, `Set Lvl` for any custom `1–80` level, `Learn Spells`, `Max Skills`, `Speed 3x`—applying immediately to a targeted player or prompting a self-confirmation popup when no other player is targeted—plus `Speed 1x`, `Fly On/Off`, and `GM On/Off`), and auto-routed `/p` / `/ra` Playerbot controls (`Summon Bots`, `Follow`, `Stay`, `Attack`, `Auto-Gear`, `Grind On/Off`).
 * **Live Human DB Auto-Sync & Target Moderation Suite:** Automatically syncs human players and accounts on open (filtering out AI Playerbots with a live `Last Synced:` status indicator), supports live search dropdowns, `Clear Fields`, `Use Target`, or manual input with configurable duration and reason for `Appear`, `Summon`, `Add Bot`, `Tele Loc`, `Kick`, `Ban Acct`, `Ban Char`, `Mute (Min)`, and smart `Unban` (clearing both account and character bans with clean success-only chat confirmation), plus a `Lock Minimap` toggle and a built-in `?` in-game command reference.
 
-#### Minimap Button (`GM 1+` Verified)
-
-![GMQuickPad Minimap Button](https://github.com/MoreBloodWine/AzerothCore-Portal/raw/main/screenshots/gmquickpad-minimap.png)
-
-#### Floating GM Console (`/gmqp`) — Live MariaDB Sync Demo
-
-https://github.com/MoreBloodWine/AzerothCore-Portal/raw/main/screenshots/gmquickpad-sync.mp4
+| Minimap Button (`GM 1+` Verified) | Floating GM Console (`/gmqp`) |
+| :---: | :---: |
+| ![GMQuickPad Minimap Button](https://github.com/MoreBloodWine/AzerothCore-Portal/raw/main/screenshots/gmquickpad-minimap.png) | ![GMQuickPad Live MariaDB Sync Demo](https://github.com/MoreBloodWine/AzerothCore-Portal/raw/main/screenshots/gmquickpad-sync.gif) |
 
 ### Public Login-Page `Player QoL Addons` Distribution (`WoW 3.3.5a`)
 Right on the portal login screen, players can browse and download lightweight **WoW `3.3.5a (12340)`** Quality-of-Life addons without needing a staff account:
