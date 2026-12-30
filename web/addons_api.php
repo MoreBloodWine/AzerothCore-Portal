@@ -28,7 +28,15 @@ function apiScanAddons(string $base): array {
         $maxMtime = 0;
         $mit = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
         foreach ($mit as $mf) { if ($mf->isFile()) { $mt = (int)$mf->getMTime(); if ($mt > $maxMtime) $maxMtime = $mt; } }
-        $list[$entry] = ['name' => $entry, 'title' => $title, 'notes' => $notes, 'version' => $ver, 'dir' => $dir, 'bundle' => $bundle, 'updated_at' => $maxMtime];
+        $mods = [];
+        if ($bundle) {
+            foreach (scandir($dir) as $sub) {
+                if ($sub === '.' || $sub === '..' || strcasecmp($sub, $entry) === 0 || !is_dir($dir . '/' . $sub)) continue;
+                $mods[] = $sub;
+            }
+            sort($mods, SORT_NATURAL | SORT_FLAG_CASE);
+        }
+        $list[$entry] = ['name' => $entry, 'title' => $title, 'notes' => $notes, 'version' => $ver, 'dir' => $dir, 'bundle' => $bundle, 'updated_at' => $maxMtime, 'modules' => $mods];
     }
     return $list;
 }
@@ -89,6 +97,6 @@ if (isset($_GET['download'])) {
 
 $out = [];
 foreach ($addons as $a) {
-    $out[] = ['name' => $a['name'], 'notes' => $a['notes'], 'updated_at' => $a['updated_at']];
+    $out[] = ['name' => $a['name'], 'notes' => $a['notes'], 'updated_at' => $a['updated_at'], 'modules' => $a['modules']];
 }
 echo json_encode(['addons' => $out], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
