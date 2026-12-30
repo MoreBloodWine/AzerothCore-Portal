@@ -1,4 +1,23 @@
 #!/bin/bash
+
+if [ "$1" = "restart_warn" ]; then
+    [ -f /volume1/docker/azerothcore/.soap_maint.env ] && . /volume1/docker/azerothcore/.soap_maint.env
+    if [ -n "$SOAP_USER" ] && [ -n "$SOAP_PASS" ]; then
+        docker exec -e SOAP_U="$SOAP_USER" -e SOAP_P="$SOAP_PASS" ac-worldserver bash -c '
+            AUTH=$(printf "%s:%s" "$SOAP_U" "$SOAP_P" | base64 -w0)
+            NS="http://""schemas.xmlsoap.org""/soap/envelope/"
+            BODY="<?xml version=\"1.0\" encoding=\"UTF-8\"?><SOAP-ENV:Envelope xmlns:SOAP-ENV=\"$NS\" xmlns:ns1=\"urn:AC\"><SOAP-ENV:Body><ns1:executeCommand><command>server restart 300 Daily 6AM maintenance</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>"
+            LEN=${#BODY}
+            exec 3<>/dev/tcp/127.0.0.1/7878
+            printf "POST / HTTP/1.1\r\nHost: 127.0.0.1:7878\r\nAuthorization: Basic %s\r\nContent-Type: text/xml; charset=utf-8\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" "$AUTH" "$LEN" "$BODY" >&3
+            cat <&3 >/dev/null
+        ' >/dev/null 2>&1 || true
+    fi
+    exit 0
+fi
+
+# Ensure SOAP is enabled and bound to 0.0.0.0 in worldserver.conf
+docker exec ac-worldserver sed -i 's/^SOAP\.Enabled\s*=.*/SOAP.Enabled = 1/; s/^SOAP\.IP\s*=.*/SOAP.IP = "0.0.0.0"/; s/^SOAP\.AllowedIPs\s*=/#SOAP.AllowedIPs =/' /azerothcore/env/dist/etc/worldserver.conf >/dev/null 2>&1 || true
 cd /volume1/docker/azerothcore || exit 1
 # Enforce 20s logout timer for all accounts including GMs (remove RBAC perm 1 'Instant logout' from GM roles)
 docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_auth -e "DELETE FROM rbac_linked_permissions WHERE linkedId = 1 AND id IN (192,193,194,195,196,197,198,199);"' >/dev/null 2>&1
@@ -55,4 +74,3 @@ else
   fi
 fi
 
-# Daily 6:00 AM maintenance restart (5-min warning at 5:55 AM): 55 5 * * * docker exec ac-worldserver sh -c 'echo "server restart 300 Daily 6AM maintenance" > /proc/1/fd/0' >/dev/null 2>&1

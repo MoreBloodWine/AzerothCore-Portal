@@ -192,7 +192,7 @@ docker compose -f docker-compose.yml -f docker-compose.override.yml build ac-web
 Run every 3 hours for backups and watchdog recovery, plus an optional weekly/scheduled `update` run:
 ```cron
 0 */3 * * * /path/to/azerothcore/auto_maintain.sh
-55 5 * * * docker exec ac-worldserver sh -c 'echo "server restart 300 Daily 6AM maintenance" > /proc/1/fd/0' >/dev/null 2>&1
+55 5 * * * /path/to/azerothcore/auto_maintain.sh restart_warn
 ```
 
 
