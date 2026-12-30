@@ -63,7 +63,8 @@ function makeVerifier($user, $pass) {
     return [$salt, $verifier];
 }
 
-$ownerRow = $authDb->query("SELECT MIN(a.id) AS oid FROM account a JOIN account_access aa ON a.id = aa.id WHERE aa.gmlevel >= 3 AND a.username NOT LIKE 'RNDBOT%' AND a.username NOT LIKE 'ADDCLASS%'")->fetch_assoc();
+$soapUserEsc = $authDb->real_escape_string(strtoupper(trim((string)(getenv('SOAP_USER') ?: 'AC_MAINT_SOAP'))));
+$ownerRow = $authDb->query("SELECT MIN(a.id) AS oid FROM account a JOIN account_access aa ON a.id = aa.id WHERE aa.gmlevel >= 3 AND a.username NOT LIKE 'RNDBOT%' AND a.username NOT LIKE 'ADDCLASS%' AND UPPER(a.username) NOT IN ('AC_MAINT_SOAP', '$soapUserEsc')")->fetch_assoc();
 $ownerId = intval($ownerRow['oid'] ?? 0);
 $curUser = strtoupper($_SESSION['ac_admin'] ?? '');
 $curRow = $curUser !== '' ? $authDb->query("SELECT a.id, COALESCE(aa.gmlevel,0) AS gm FROM account a LEFT JOIN account_access aa ON a.id=aa.id WHERE a.username = '" . $authDb->real_escape_string($curUser) . "'")->fetch_assoc() : null;
@@ -72,6 +73,8 @@ $curGm = intval($curRow['gm'] ?? 0);
 $isOwner = ($ownerId > 0 && $curId === $ownerId);
 function canModerateTarget($db, $tid, $ownerId, $curGm, $isOwner) {
     if ($tid <= 0 || $tid === $ownerId) return false;
+    $chkS = $db->query("SELECT username FROM account WHERE id = " . intval($tid))->fetch_assoc();
+    if ($chkS && in_array(strtoupper(trim((string)($chkS['username'] ?? ''))), ['AC_MAINT_SOAP', strtoupper(trim((string)(getenv('SOAP_USER') ?: 'AC_MAINT_SOAP')))], true)) return false;
     if ($isOwner) return true;
     $r = $db->query("SELECT COALESCE(gmlevel, 0) AS gm FROM account_access WHERE id = " . intval($tid))->fetch_assoc();
     $tGm = $r ? intval($r['gm']) : 0;
@@ -203,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'toggle_lock' && $uid > 0 && ($uid === $curId || canModerateTarget($authDb, $uid, $ownerId, $curGm, $isOwner))) {
         $authDb->query("UPDATE account SET locked = IF(locked=1, 0, 1) WHERE id = $uid");
         $flash = "Toggled IP lock on account #$uid.";
-    } elseif ($action === 'delete' && $isOwner && $uid > 0 && $uid !== $ownerId) {
+    } elseif ($action === 'delete' && $isOwner && $uid > 0 && $uid !== $ownerId && canModerateTarget($authDb, $uid, $ownerId, $curGm, $isOwner)) {
         $authDb->query("DELETE FROM account WHERE id = $uid");
         $authDb->query("DELETE FROM account_access WHERE id = $uid");
         $authDb->query("DELETE FROM account_banned WHERE id = $uid");
@@ -372,7 +375,7 @@ $nowTs = time();
 $authDb->query("UPDATE account_banned SET active = 0 WHERE active = 1 AND unbandate > bandate AND unbandate <= $nowTs");
 
 $botAccIds = [];
-$botRes = $authDb->query("SELECT id FROM account WHERE username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%'");
+$botRes = $authDb->query("SELECT id FROM account WHERE username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapUserEsc')");
 while ($r = $botRes->fetch_assoc()) $botAccIds[] = intval($r['id']);
 $botIdList = count($botAccIds) ? implode(',', $botAccIds) : '0';
 

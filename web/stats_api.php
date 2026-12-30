@@ -40,7 +40,7 @@ $uptimeStr = sprintf('%sd %dh %dm', number_format(floor($uptimeSec/86400)), floo
 
 $onlineHumans = intval($charDb->query("SELECT COUNT(*) c FROM characters c JOIN acore_auth.account a ON c.account = a.id WHERE c.online = 1 AND UPPER(a.username) NOT LIKE 'RNDBOT%' AND UPPER(a.username) NOT LIKE 'ADDCLASS%'")->fetch_assoc()['c'] ?? 0);
 $onlineBots = intval($charDb->query("SELECT COUNT(*) c FROM characters c JOIN acore_auth.account a ON c.account = a.id WHERE c.online = 1 AND (UPPER(a.username) LIKE 'RNDBOT%' OR UPPER(a.username) LIKE 'ADDCLASS%')")->fetch_assoc()['c'] ?? 0);
-$humanAccs = intval($authDb->query("SELECT COUNT(*) c FROM account WHERE UPPER(username) NOT LIKE 'RNDBOT%' AND UPPER(username) NOT LIKE 'ADDCLASS%'")->fetch_assoc()['c'] ?? 0);
+$humanAccs = intval($authDb->query("SELECT COUNT(*) c FROM account WHERE UPPER(username) NOT LIKE 'RNDBOT%' AND UPPER(username) NOT LIKE 'ADDCLASS%' AND UPPER(username) <> 'AC_MAINT_SOAP'")->fetch_assoc()['c'] ?? 0);
 $humanChars = intval($charDb->query("SELECT COUNT(*) c FROM characters c JOIN acore_auth.account a ON c.account = a.id WHERE UPPER(a.username) NOT LIKE 'RNDBOT%' AND UPPER(a.username) NOT LIKE 'ADDCLASS%'")->fetch_assoc()['c'] ?? 0);
 $lvl80Bots = intval($charDb->query("SELECT COUNT(*) c FROM characters c JOIN acore_auth.account a ON c.account = a.id WHERE c.level = 80 AND (UPPER(a.username) LIKE 'RNDBOT%' OR UPPER(a.username) LIKE 'ADDCLASS%')")->fetch_assoc()['c'] ?? 0);
 $ahItems = intval($charDb->query("SELECT COUNT(*) c FROM auctionhouse")->fetch_assoc()['c'] ?? 0);
