@@ -203,6 +203,13 @@ Run every 3 hours for backups and watchdog recovery, plus an optional weekly/sch
 * **24-Hour Rolling Log Pruning:** Trims entries older than 24 hours from `Server.log`, `Playerbots.log`, `Errors.log`, and `Auth.log` using copy-truncate (`cat tmp > log`) so open container file descriptors stay intact.
 * **Container & Bot Watchdog:** Restarts `ac-worldserver` automatically if the container stops or if active Playerbots drop to `0` after 40 minutes of uptime.
 
+### Owner-Only Maintenance Tab (`Reset Scheduler`, `Broadcast Messages`, `Cron Jobs` & `Backups`)
+- **Owner-Only Navigation:** Completely hidden from all non-Owner staff (`Mod`, `GM`, `Admin`), collapsing the top tab bar for non-Owner staff into a single streamlined **Dashboard & Moderation** view.
+- **Flexible Server Reset & Custom In-Game Broadcasts:** Defaults to **Disabled** (`Daily @ 6:00 AM`, `5`-minute warning lead-time) and lets the Realm **Owner** configure **Daily**, **Weekly**, or **Monthly** automated server resets at any exact time (`HH:MM`), warning lead-time (`1`–`30` minutes prior), and custom in-game SOAP broadcast message templates (`{cadence}`, `{time}`, `{mins}`) with a live preview and **Test In-Game Broadcast** button.
+- **Background Backup & Core Update Cron Controls:** Configures the automated MariaDB backup interval (`1h`–`24h`, dynamically recalculating header retention days immediately) and weekly upstream core/module update schedule (`auto_maintain.sh backup` & `update`), syncing all three cron jobs safely to the host within 60 seconds.
+- **Database Backups & Atomic Restore:** Displays all `.sql.gz` snapshots (`10` per page) with timestamps, sizes, age, and one-click `RESTORE`-confirmed atomic database recovery.
+- **Planned Expansion Hooks (`.reset_schedule.json`):** Ready to extend with customizable warning lead-time (`warn_min`), custom in-game broadcast message templates (`{time}`), and a live SOAP test announcement preview.
+
 ---
 
 ## 5-Tier Role Permissions Matrix
@@ -222,8 +229,11 @@ All staff tiers (`GM 1+`) automatically bypass the configured realm player queue
 | Promote / Demote Staff (Non-Owner) | No | No | No | No | Yes |
 | Immune to Ban / Demote / Deletion | No | No | No | No | Yes |
 | Create Admin (`GM 3`) Bypass Accounts | No | No | No | No | Yes |
-| Delete Accounts & Restore Backups | No | No | No | No | Yes |
+| Delete Accounts & Owner Maintenance Tab (Backups & Reset Schedule) | No | No | No | No | Yes |
 | In-App GitHub Self-Updater | No | No | No | No | Yes |
+
+## Custom Domain & Canonical Redirect (`PUBLIC_URL`, Optional)
+Set `PUBLIC_URL: "https://yourdomain.com"` under `environment:` in `docker-compose.override.yml` to expose this portal behind Cloudflare Tunnel or a reverse proxy with automatic free HTTPS. Any external visitor hitting `www.` or raw `http://<wan-ip>:<port>` automatically redirects (`302`) to `PUBLIC_URL`, while local LAN visitors (`192.168.x.x`) bypass the redirect and retain direct LAN access.
 
 ---
 
@@ -232,3 +242,4 @@ All staff tiers (`GM 1+`) automatically bypass the configured realm player queue
 * **Author:** MoreBloodWine
 * **Built For:** AzerothCore & `mod-playerbots`
 * **License:** GNU AGPL-3.0 (matching AzerothCore)
+

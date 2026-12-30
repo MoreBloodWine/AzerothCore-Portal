@@ -1,4 +1,17 @@
 <?php
+$__pubUrl = rtrim(trim((string)getenv('PUBLIC_URL')), '/');
+if ($__pubUrl !== '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isset($_GET['action'])) {
+    $__rem = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+    $__fwd = trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? (explode(',', (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0] ?? '')));
+    $__chk = ($__fwd !== '' && filter_var($__fwd, FILTER_VALIDATE_IP)) ? $__fwd : $__rem;
+    $__isLan = ($__chk === '127.0.0.1' || $__chk === '::1' || (filter_var($__chk, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && filter_var($__chk, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false));
+    if (!$__isLan) {
+        $__reqH = strtolower(preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? '')));
+        $__pubH = strtolower((string)parse_url($__pubUrl, PHP_URL_HOST));
+        if ($__pubH !== '' && $__reqH !== $__pubH) { header('Location: ' . $__pubUrl . ($_SERVER['REQUEST_URI'] ?? '/'), true, 302); exit; }
+    }
+}
+
 define('APP_VERSION', 'v1.0.1');
 define('GITHUB_REPO', 'MoreBloodWine/AzerothCore-Portal');
 
@@ -312,6 +325,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $flash = "SOAP authentication failed or unexpected response (check GM 3 password)."; $flashType = 'err';
             }
         }
+    } elseif ($action === 'test_reset_warn' && $isOwner) {
+        @file_put_contents('/ac_backups/.reset_test_warn', '1');
+        @chmod('/ac_backups/.reset_test_warn', 0666);
+        $flash = 'Test in-game warning broadcast queued via SOAP (delivers within 60s without restarting).';
+        $flashType = 'ok';
+    } elseif ($action === 'save_reset_schedule' && $isOwner) {
+        $enabled = !empty($_POST['reset_enabled']);
+        $freq = in_array($_POST['reset_freq'] ?? '', ['daily', 'weekly', 'monthly'], true) ? $_POST['reset_freq'] : 'daily';
+        $dow = max(0, min(6, intval($_POST['reset_dow'] ?? 0)));
+        $dom = max(1, min(28, intval($_POST['reset_dom'] ?? 1)));
+        $rTime = trim((string)($_POST['reset_time'] ?? '06:00'));
+        $warnMin = max(1, min(30, intval($_POST['warn_min'] ?? 5)));
+        $msgTmpl = trim((string)($_POST['reset_message'] ?? '{cadence} {time} maintenance — back in ~2 minutes!'));
+        if ($msgTmpl === '') $msgTmpl = '{cadence} {time} maintenance — back in ~2 minutes!';
+        $msgTmpl = mb_substr($msgTmpl, 0, 140);
+        $bkpHrs = intval($_POST['backup_hours'] ?? 3);
+        if (!in_array($bkpHrs, [1, 2, 3, 4, 6, 12, 24], true)) $bkpHrs = 3;
+        $updEn = !empty($_POST['upd_enabled']);
+        $updDow = max(0, min(6, intval($_POST['upd_dow'] ?? 0)));
+        $updTime = trim((string)($_POST['upd_time'] ?? '04:00'));
+        if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $rTime) || !preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $updTime)) {
+            $flash = 'Invalid time format (use HH:MM).';
+            $flashType = 'err';
+        } else {
+            $payload = json_encode([
+                'enabled' => $enabled, 'freq' => $freq, 'dow' => $dow, 'dom' => $dom,
+                'reset_time' => $rTime, 'warn_min' => $warnMin, 'message' => $msgTmpl,
+                'backup_hours' => $bkpHrs, 'upd_enabled' => $updEn, 'upd_dow' => $updDow, 'upd_time' => $updTime,
+                'updated_at' => time()
+            ], JSON_PRETTY_PRINT);
+            @file_put_contents('/ac_backups/.reset_schedule.json', $payload);
+            @chmod('/ac_backups/.reset_schedule.json', 0666);
+            @file_put_contents('/ac_backups/.reset_schedule_dirty', '1');
+            @chmod('/ac_backups/.reset_schedule_dirty', 0666);
+            $bmFile = '/var/www/html/.backup_meta.json';
+            $bm = is_file($bmFile) ? (json_decode((string)@file_get_contents($bmFile), true) ?: []) : [];
+            $bm['interval_hours'] = $bkpHrs;
+            if (empty($bm['max_keep'])) $bm['max_keep'] = 750;
+            @file_put_contents($bmFile, json_encode($bm));
+            $flash = 'Maintenance schedules & broadcast message saved — header retention & host cron updated.';
+            $flashType = 'ok';
+        }
     } elseif ($action === 'restore_backup' && $isOwner) {
         $bFile = basename(trim($_POST['backup_file'] ?? ''));
         $bPath = "/ac_backups/" . $bFile;
@@ -494,7 +549,7 @@ foreach ($chars as $_c) {
     $_aid = intval($_c['account'] ?? 0);
     $toonCounts[$_aid] = ($toonCounts[$_aid] ?? 0) + 1;
 }
-$activeTab = (($_GET['tab'] ?? '') === 'backups' || isset($_GET['bkp_p'])) ? 'backups' : 'overview';
+$activeTab = ($isOwner && (($_GET['tab'] ?? '') === 'maintenance' || isset($_GET['bkp_p']))) ? 'maintenance' : 'overview';
 $backupFiles = [];
 if (is_dir('/ac_backups')) {
     foreach (@scandir('/ac_backups') ?: [] as $_fn) {
@@ -604,10 +659,12 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     </div>
   </div>
   <?php if ($flash): ?><div class="flash <?= $flashType ?>"><?= htmlspecialchars($flash) ?></div><?php endif; ?>
+  <?php if ($isOwner): ?>
   <div class="nav-tabs">
     <button type="button" class="nav-tab<?= $activeTab === 'overview' ? ' active' : '' ?>" data-tab="overview" onclick="switchTab('overview')">Dashboard &amp; Moderation</button>
-    <button type="button" class="nav-tab<?= $activeTab === 'backups' ? ' active' : '' ?>" data-tab="backups" onclick="switchTab('backups')">Backups (<?= number_format($totalBkpRows) ?>)</button>
+    <button type="button" class="nav-tab<?= $activeTab === 'maintenance' ? ' active' : '' ?>" data-tab="maintenance" onclick="switchTab('maintenance')">Maintenance</button>
   </div>
+  <?php endif; ?>
   <div id="pane-overview" class="tab-pane<?= $activeTab === 'overview' ? ' active' : '' ?>">
   <div class="grid">
     <div class="stat"><div class="stat-label">Online Humans / <?= number_format($playerLimit) ?></div><div class="stat-val"><?= number_format($onlineHumans) ?></div></div>
@@ -929,9 +986,124 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   },1000);
 })();</script>
   </div>
-  <div id="pane-backups" class="tab-pane<?= $activeTab === 'backups' ? ' active' : '' ?>">
-    <div class="card" id="bkpCard">
-      <h2>Database Backups (<?= number_format($totalBkpRows) ?>)</h2>
+  <?php if ($isOwner): ?>
+  <div id="pane-maintenance" class="tab-pane<?= $activeTab === 'maintenance' ? ' active' : '' ?>">
+    <?php
+      $_rstCfg = [
+          'enabled' => false, 'freq' => 'daily', 'dow' => 0, 'dom' => 1,
+          'reset_time' => '06:00', 'warn_min' => 5,
+          'message' => '{cadence} {time} maintenance — back in ~2 minutes!',
+          'backup_hours' => 3, 'upd_enabled' => true, 'upd_dow' => 0, 'upd_time' => '04:00'
+      ];
+      if (is_file('/ac_backups/.reset_schedule.json')) {
+          $_tmpRst = json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true);
+          if (is_array($_tmpRst)) $_rstCfg = array_merge($_rstCfg, $_tmpRst);
+      }
+      $_rstEnabled = !empty($_rstCfg['enabled']);
+      $_rstFreq = in_array($_rstCfg['freq'] ?? '', ['daily', 'weekly', 'monthly'], true) ? $_rstCfg['freq'] : 'daily';
+      $_rstDow = max(0, min(6, intval($_rstCfg['dow'] ?? 0)));
+      $_rstDom = max(1, min(28, intval($_rstCfg['dom'] ?? 1)));
+      $_rstTimeVal = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', (string)($_rstCfg['reset_time'] ?? '')) ? $_rstCfg['reset_time'] : '06:00';
+      $_warnMin = max(1, min(30, intval($_rstCfg['warn_min'] ?? 5)));
+      $_msgTmpl = (string)($_rstCfg['message'] ?? '{cadence} {time} maintenance — back in ~2 minutes!');
+      $_bkpHrs = intval($_rstCfg['backup_hours'] ?? 3);
+      $_updEn = !empty($_rstCfg['upd_enabled']);
+      $_updDow = max(0, min(6, intval($_rstCfg['upd_dow'] ?? 0)));
+      $_updTime = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', (string)($_rstCfg['upd_time'] ?? '')) ? $_rstCfg['upd_time'] : '04:00';
+      $_warnTs = strtotime($_rstTimeVal) - ($_warnMin * 60);
+      $_warnDisp = date('g:i A', $_warnTs);
+      $_rstDisp = date('g:i A', strtotime($_rstTimeVal));
+      $_dowNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      $_ordFn = fn($n) => $n . ((($n % 100) >= 11 && ($n % 100) <= 13) ? 'th' : (['th','st','nd','rd','th','th','th','th','th','th'][$n % 10]));
+      $_badgeTxt = !$_rstEnabled ? 'Disabled' : ($_rstFreq === 'weekly' ? ('Active &bull; Weekly (' . $_dowNames[$_rstDow] . ' ' . $_rstDisp . ')') : ($_rstFreq === 'monthly' ? ('Active &bull; Monthly (' . $_ordFn($_rstDom) . ' ' . $_rstDisp . ')') : ('Active &bull; Daily (' . $_rstDisp . ')')));
+      $_previewMsg = str_replace(['{cadence}', '{time}', '{mins}'], [ucfirst($_rstFreq), $_rstDisp, (string)$_warnMin], $_msgTmpl);
+    ?>
+    <form method="post" action="/?tab=maintenance" style="margin:0;">
+      <input type="hidden" name="action" value="save_reset_schedule">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <h2 style="margin:0;border:none;padding:0;">Server Reset Schedule &amp; In-Game Broadcast</h2>
+            <span class="badge <?= $_rstEnabled ? 'b-on' : 'b-off' ?>"><?= $_badgeTxt ?></span>
+          </div>
+          <span class="sub" style="font-size:.82rem;"><?= $_rstEnabled ? "In-game {$_warnMin}-min warning broadcasts at {$_warnDisp}" : 'Automated server restart disabled by default' ?></span>
+        </div>
+        <div class="create-form" style="align-items:center;gap:12px;margin-top:8px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.84rem;cursor:pointer;">
+            <input type="checkbox" name="reset_enabled" value="1"<?= $_rstEnabled ? ' checked' : '' ?> style="width:15px;height:15px;accent-color:#238636;">
+            Enable Automated Reset
+          </label>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="resetFreqSel" class="sub" style="font-size:.82rem;">Cadence:</label>
+            <select id="resetFreqSel" name="reset_freq" onchange="toggleResetCadence(this.value)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
+              <option value="daily"<?= $_rstFreq === 'daily' ? ' selected' : '' ?>>Daily</option>
+              <option value="weekly"<?= $_rstFreq === 'weekly' ? ' selected' : '' ?>>Weekly</option>
+              <option value="monthly"<?= $_rstFreq === 'monthly' ? ' selected' : '' ?>>Monthly</option>
+            </select>
+          </div>
+          <div id="resetDowWrap" style="display:<?= $_rstFreq === 'weekly' ? 'inline-flex' : 'none' ?>;align-items:center;gap:6px;">
+            <label for="resetDowSel" class="sub" style="font-size:.82rem;">Day:</label>
+            <select id="resetDowSel" name="reset_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
+              <?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_rstDow === $_di ? ' selected' : '' ?>><?= $_dn ?></option><?php endforeach; ?>
+            </select>
+          </div>
+          <div id="resetDomWrap" style="display:<?= $_rstFreq === 'monthly' ? 'inline-flex' : 'none' ?>;align-items:center;gap:6px;">
+            <label for="resetDomSel" class="sub" style="font-size:.82rem;">Day of Month:</label>
+            <select id="resetDomSel" name="reset_dom" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
+              <?php for ($_m = 1; $_m <= 28; $_m++): ?><option value="<?= $_m ?>"<?= $_rstDom === $_m ? ' selected' : '' ?>><?= $_ordFn($_m) ?></option><?php endfor; ?>
+            </select>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="resetTimeInp" class="sub" style="font-size:.82rem;">Reset Time:</label>
+            <input type="time" id="resetTimeInp" name="reset_time" value="<?= htmlspecialchars($_rstTimeVal) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;" required>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="warnMinSel" class="sub" style="font-size:.82rem;">Warning Lead:</label>
+            <select id="warnMinSel" name="warn_min" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
+              <?php foreach ([1, 2, 3, 5, 10, 15, 20, 30] as $_wm): ?><option value="<?= $_wm ?>"<?= $_warnMin === $_wm ? ' selected' : '' ?>><?= $_wm ?> min<?= $_wm === 1 ? '' : 's' ?> prior</option><?php endforeach; ?>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;">
+          <label for="resetMsgInp" class="sub" style="font-size:.82rem;white-space:nowrap;">Broadcast Message:</label>
+          <input type="text" id="resetMsgInp" name="reset_message" maxlength="140" value="<?= htmlspecialchars($_msgTmpl) ?>" placeholder="{cadence} {time} maintenance — back in ~2 minutes!" style="flex:1;min-width:260px;">
+          <span class="sub" style="font-size:.76rem;">Tokens: <code>{cadence}</code> <code>{time}</code> <code>{mins}</code></span>
+        </div>
+        <div style="margin-top:8px;padding:7px 10px;background:#0d1117;border:1px solid var(--border);border-radius:6px;font-size:.78rem;color:#94a3b8;">
+          <strong style="color:#e2e8f0;">In-Game Preview:</strong> <code>[SERVER] Restart in <?= $_warnMin ?>:00 &mdash; <?= htmlspecialchars($_previewMsg) ?></code>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="margin:0;border:none;padding:0;">Automated Backup &amp; Core Update Crons</h2>
+          <span class="sub" style="font-size:.82rem;">Host <code>auto_maintain.sh</code> background jobs</span>
+        </div>
+        <div class="create-form" style="align-items:center;gap:14px;flex-wrap:wrap;">
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="bkpHrsSel" class="sub" style="font-size:.82rem;">DB Backup Interval:</label>
+            <select id="bkpHrsSel" name="backup_hours" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
+              <?php foreach ([1, 2, 3, 4, 6, 12, 24] as $_bh): ?><option value="<?= $_bh ?>"<?= $_bkpHrs === $_bh ? ' selected' : '' ?>>Every <?= $_bh ?> hour<?= $_bh === 1 ? '' : 's' ?></option><?php endforeach; ?>
+            </select>
+          </div>
+          <span style="color:var(--border);">|</span>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.84rem;cursor:pointer;">
+            <input type="checkbox" name="upd_enabled" value="1"<?= $_updEn ? ' checked' : '' ?> style="width:15px;height:15px;accent-color:#238636;">
+            Weekly Core &amp; Module Update
+          </label>
+          <select name="upd_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
+            <?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_updDow === $_di ? ' selected' : '' ?>><?= $_dn ?></option><?php endforeach; ?>
+          </select>
+          <input type="time" name="upd_time" value="<?= htmlspecialchars($_updTime) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;" required>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <button type="submit" class="btn btn-sm btn-green">Save All Maintenance Settings</button>
+          <button type="submit" name="action" value="test_reset_warn" class="btn btn-sm btn-dark">Test In-Game Broadcast</button>
+        </div>
+      </div>
+    </form>
+    <script>function toggleResetCadence(v){document.getElementById('resetDowWrap').style.display=(v==='weekly')?'inline-flex':'none';document.getElementById('resetDomWrap').style.display=(v==='monthly')?'inline-flex':'none';}</script>
+    <div class="card" id="bkpCard" style="margin-top:18px;">
+      <h2>Database Backups &amp; Atomic Restore (<?= number_format($totalBkpRows) ?>)</h2>
       <p class="sub" style="margin:-6px 0 12px;">Archives cover <code>acore_auth</code>, <code>acore_characters</code>, and <code>acore_playerbots</code> (10 per page).</p>
       <table>
         <thead><tr><th>#</th><th>Archive File</th><th>Created</th><th>Size</th><th>Age</th><th>Restore</th></tr></thead>
@@ -951,21 +1123,16 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
             <td style="white-space:nowrap;"><?= $bf['mtime'] ? date('n/j/Y g:i:s A', $bf['mtime']) : 'Unknown' ?></td>
             <td><?= fmtBytes($bf['size']) ?></td>
             <td class="sub" style="white-space:nowrap;"><?= $ageStr ?></td>
-            <td>
-              <?php if ($isOwner): ?>
-                <button type="button" class="btn btn-sm btn-amber" onclick="openRestoreModal('<?= $fEsc ?>')">Restore</button>
-              <?php else: ?>
-                <span class="sub">Owner Only</span>
-              <?php endif; ?>
-            </td>
+            <td><button type="button" class="btn btn-sm btn-amber" onclick="openRestoreModal('<?= $fEsc ?>')">Restore</button></td>
           </tr>
           <?php endforeach; ?>
         <?php endif; ?>
         </tbody>
       </table>
-      <?= renderPager($bkpPage, $bkpTotalPages, 'bkp_p', 'tab', 'backups', $totalBkpRows, $bkpPerPage) ?>
+      <?= renderPager($bkpPage, $bkpTotalPages, 'bkp_p', 'tab', 'maintenance', $totalBkpRows, $bkpPerPage) ?>
     </div>
   </div>
+  <?php endif; ?>
 
   <?php if ($curGm >= 1 || $isOwner): ?>
   <div id="gmqpModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
@@ -1032,7 +1199,13 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
             $dateLbl = '';
             if (preg_match('/^\[?([^\]\s]+)\]?\s*-\s*(.+)$/', $hdr, $hm)) {
                 $verLbl = htmlspecialchars($hm[1]);
-                $dateLbl = ' <span class="sub" style="font-weight:400;">(' . htmlspecialchars(trim($hm[2])) . ')</span>';
+                $rhs = trim($hm[2]);
+                if (preg_match('/^(.+?)\s*\(([^)]+)\)$/', $rhs, $rm2)) {
+                    $verLbl .= ' - ' . htmlspecialchars(trim($rm2[1]));
+                    $dateLbl = ' <span class="sub" style="font-weight:400;">(' . htmlspecialchars(trim($rm2[2])) . ')</span>';
+                } else {
+                    $dateLbl = ' <span class="sub" style="font-weight:400;">(' . htmlspecialchars($rhs) . ')</span>';
+                }
             }
             $items = [];
             foreach ($lines as $ln) {
@@ -1170,6 +1343,7 @@ function openNewAccModal(){
   if(u) setTimeout(()=>u.focus(),30);
 }
 </script>
+<?php if ($isOwner): ?>
 <div id="restoreModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <form method="post" class="ac-mbox" style="width:380px;">
     <input type="hidden" name="action" value="restore_backup">
@@ -1185,6 +1359,7 @@ function openNewAccModal(){
     </div>
   </form>
 </div>
+<?php endif; ?>
 <div id="bulkBanModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <form method="post" class="ac-mbox">
     <input type="hidden" name="action" value="bulk_action">

@@ -1,14 +1,15 @@
 # Changelog
 
-## [Unreleased] - 2026-12-28
-- **GMQuickPad Live C++ MariaDB Auto-Sync (`mod-gmquickpad-sync`):** Added paginated `.gmqp sync` + `.gmqp next` C++ server module under `addon/GMQuickPad/server_module/mod-gmquickpad-sync/` for real-time human account/character syncing with zero `.zip` re-downloads.
-- **GMQuickPad Live Ban Status & Breakdown UI:** Added green/red ban status dots (`dot_green.tga` / `dot_red.tga`), end-of-stream `Syncing DB... Please wait...` locking, two-line comma-formatted dynamic plural account/player ban counts, and automatic `0.6s` post-ban/unban resyncing.
-
 All notable changes to **AzerothCore Portal** will be documented in this file.
+
+## [v1.0.2] - UNRELEASED (2026-12-30)
+* **Owner-Only Maintenance Suite (`Cron Schedules`, `Broadcast Messages` & `Database Backups`):** Consolidated **Database Backups & Atomic Restore**, a flexible **Server Reset Scheduler** (`Daily`, `Weekly`, or `Monthly` at any `HH:MM`, `1`–`30` min warning lead-time, custom `{cadence}`/`{time}`/`{mins}` SOAP broadcast templates, and safe **Test In-Game Broadcast**), and **DB Backup / Weekly Core Update** cron controls inside a dedicated `Maintenance` tab visible strictly to the Realm Owner—hiding the tab bar completely for non-Owner staff (`Mod`, `GM`, `Admin`).
+* **Service Account Isolation (`AC_MAINT_SOAP`) & Canonical `PUBLIC_URL` Redirect:** Excluded the automated `AC_MAINT_SOAP` service account from human account/character tables, counters, and moderation actions, and added optional `PUBLIC_URL` canonical domain redirection for reverse-proxy / Cloudflare Tunnel setups.
 
 ## [v1.0.1] - 2026-12-24
 * **SoloCraft & AOE Loot Modules:** Added `mod-solocraft` (proportional dungeon & raid stat scaling based on missing party/raid slots alongside AI Playerbots) and `mod-aoe-loot` (multi-corpse area looting) to the realm module stack and `auto_maintain.sh` update pipeline.
 * **GMQuickPad In-Game Staff Console (`addon/GMQuickPad/`):** Added server-verified (`gmlevel >= 1`) floating GM console and minimap button with target-aware utilities, Playerbot controls, moderation suite, and in-portal overview/download modal.
+* **GMQuickPad Live C++ MariaDB Auto-Sync (`mod-gmquickpad-sync`):** Added paginated `.gmqp sync` + `.gmqp next` C++ server module under `addon/GMQuickPad/server_module/mod-gmquickpad-sync/` for real-time human account/character syncing with zero `.zip` re-downloads, green/red ban status dots (`dot_green.tga` / `dot_red.tga`), end-of-stream `Syncing DB... Please wait...` locking, two-line comma-formatted dynamic plural account/player ban counts, and automatic `0.6s` post-ban/unban resyncing.
 * **Login-Page Player QoL Addons (`web/player_addons/`):** Added zero-config `.toc` auto-discovery, recursive `.zip` packaging with automatic `PLAYER_LOGIN` chat confirmation injection, and starter addons (`ChatHover`, `AutoCompare`, `FastLoot`, `FlightTimer`, `VendorHelper`).
 
 ## [v1.0.0] - 2026-12-14

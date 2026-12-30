@@ -1,6 +1,6 @@
 #!/bin/bash
 
-if [ "$1" = "restart_warn" ]; then
+if [ "$1" = "restart_warn" ] || [ "$1" = "test_warn" ]; then
     ENV_FILE="/volume1/docker/azerothcore/.soap_maint.env"
     [ -f "$ENV_FILE" ] || ENV_FILE="$(dirname "$(readlink -f "$0")")/.soap_maint.env"
     if [ ! -f "$ENV_FILE" ] && docker ps --format '{{.Names}}' | grep -qx 'ac-web' && docker ps --format '{{.Names}}' | grep -qx 'ac-database'; then
@@ -12,11 +12,34 @@ if [ "$1" = "restart_warn" ]; then
         docker exec ac-database sh -c "mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\" -e \"DELETE FROM acore_auth.account_access WHERE id IN (SELECT id FROM acore_auth.account WHERE username='AC_MAINT_SOAP'); DELETE FROM acore_auth.account WHERE username='AC_MAINT_SOAP'; INSERT INTO acore_auth.account (username, salt, verifier, email, reg_mail, expansion) VALUES ('AC_MAINT_SOAP', UNHEX('$SALT'), UNHEX('$VER'), '', '', 2); INSERT INTO acore_auth.account_access (id, gmlevel, RealmID) VALUES (LAST_INSERT_ID(), 3, -1);\"" >/dev/null 2>&1 || true
     fi
     [ -f "$ENV_FILE" ] && . "$ENV_FILE"
+    WARN_SEC=300
+    FULL_MSG="Daily 6:00 AM maintenance — back in ~2 minutes!"
+    if [ -f "/volume1/docker/azerothcore/backups/.reset_schedule.json" ]; then
+        eval "$(python3 - << 'PY'
+import json, datetime, shlex
+d = json.load(open("/volume1/docker/azerothcore/backups/.reset_schedule.json"))
+rt = d.get("reset_time", "06:00")
+wm = max(1, min(30, int(d.get("warn_min", 5))))
+t = datetime.datetime.strptime(rt, "%H:%M")
+fq = d.get("freq", "daily").capitalize()
+tlbl = t.strftime("%-I:%M %p")
+tmpl = str(d.get("message") or "{cadence} {time} maintenance — back in ~2 minutes!")
+rendered = tmpl.replace("{cadence}", fq).replace("{time}", tlbl).replace("{mins}", str(wm))
+rendered = "".join(ch for ch in rendered if ch not in '<>&"')
+print(f"WARN_SEC={wm*60}; FULL_MSG={shlex.quote(rendered)}")
+PY
+)"
+    fi
+    if [ "$1" = "test_warn" ]; then
+        SOAP_CMD="announce [TEST] ${FULL_MSG}"
+    else
+        SOAP_CMD="server restart ${WARN_SEC} ${FULL_MSG}"
+    fi
     if [ -n "$SOAP_USER" ] && [ -n "$SOAP_PASS" ]; then
-        docker exec -e SOAP_U="$SOAP_USER" -e SOAP_P="$SOAP_PASS" ac-worldserver bash -c '
+        docker exec -e SOAP_U="$SOAP_USER" -e SOAP_P="$SOAP_PASS" -e SOAP_CMD="$SOAP_CMD" ac-worldserver bash -c '
             AUTH=$(printf "%s:%s" "$SOAP_U" "$SOAP_P" | base64 -w0)
             NS="http://""schemas.xmlsoap.org""/soap/envelope/"
-            BODY="<?xml version=\"1.0\" encoding=\"UTF-8\"?><SOAP-ENV:Envelope xmlns:SOAP-ENV=\"$NS\" xmlns:ns1=\"urn:AC\"><SOAP-ENV:Body><ns1:executeCommand><command>server restart 300 Daily 6AM maintenance</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>"
+            BODY="<?xml version=\"1.0\" encoding=\"UTF-8\"?><SOAP-ENV:Envelope xmlns:SOAP-ENV=\"$NS\" xmlns:ns1=\"urn:AC\"><SOAP-ENV:Body><ns1:executeCommand><command>${SOAP_CMD}</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>"
             LEN=${#BODY}
             exec 3<>/dev/tcp/127.0.0.1/7878
             printf "POST / HTTP/1.1\r\nHost: 127.0.0.1:7878\r\nAuthorization: Basic %s\r\nContent-Type: text/xml; charset=utf-8\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" "$AUTH" "$LEN" "$BODY" >&3
