@@ -54,3 +54,5 @@ else
     docker restart ac-worldserver
   fi
 fi
+
+# Daily 6:00 AM maintenance restart (5-min warning at 5:55 AM): 55 5 * * * docker exec ac-worldserver sh -c 'echo "server restart 300 Daily 6AM maintenance" > /proc/1/fd/0' >/dev/null 2>&1
