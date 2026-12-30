@@ -1,7 +1,17 @@
 #!/bin/bash
 
 if [ "$1" = "restart_warn" ]; then
-    [ -f /volume1/docker/azerothcore/.soap_maint.env ] && . /volume1/docker/azerothcore/.soap_maint.env
+    ENV_FILE="/volume1/docker/azerothcore/.soap_maint.env"
+    [ -f "$ENV_FILE" ] || ENV_FILE="$(dirname "$(readlink -f "$0")")/.soap_maint.env"
+    if [ ! -f "$ENV_FILE" ] && docker ps --format '{{.Names}}' | grep -qx 'ac-web' && docker ps --format '{{.Names}}' | grep -qx 'ac-database'; then
+        NEW_PW=$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')
+        printf "SOAP_USER=AC_MAINT_SOAP\nSOAP_PASS=%s\n" "$NEW_PW" > "$ENV_FILE"
+        chmod 600 "$ENV_FILE"
+        PAIR=$(docker exec -e SOAP_U="AC_MAINT_SOAP" -e SOAP_P="$NEW_PW" ac-web php -r '$u=strtoupper(getenv("SOAP_U"));$p=strtoupper(getenv("SOAP_P"));$s=random_bytes(32);$g=gmp_init(7);$N=gmp_init("894B645E89E1535BBDAD5B8B290650530801B18EBFBF5E8FAB3C82872A3E9BB7",16);$h1=sha1("$u:$p",true);$h2=sha1($s.$h1,true);$x=gmp_import($h2,1,GMP_LSW_FIRST);$v=str_pad(gmp_export(gmp_powm($g,$x,$N),1,GMP_LSW_FIRST),32,"\0");echo bin2hex($s).":".bin2hex($v);')
+        SALT=${PAIR%%:*}; VER=${PAIR##*:}
+        docker exec ac-database sh -c "mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\" -e \"DELETE FROM acore_auth.account_access WHERE id IN (SELECT id FROM acore_auth.account WHERE username='AC_MAINT_SOAP'); DELETE FROM acore_auth.account WHERE username='AC_MAINT_SOAP'; INSERT INTO acore_auth.account (username, salt, verifier, email, reg_mail, expansion) VALUES ('AC_MAINT_SOAP', UNHEX('$SALT'), UNHEX('$VER'), '', '', 2); INSERT INTO acore_auth.account_access (id, gmlevel, RealmID) VALUES (LAST_INSERT_ID(), 3, -1);\"" >/dev/null 2>&1 || true
+    fi
+    [ -f "$ENV_FILE" ] && . "$ENV_FILE"
     if [ -n "$SOAP_USER" ] && [ -n "$SOAP_PASS" ]; then
         docker exec -e SOAP_U="$SOAP_USER" -e SOAP_P="$SOAP_PASS" ac-worldserver bash -c '
             AUTH=$(printf "%s:%s" "$SOAP_U" "$SOAP_P" | base64 -w0)
