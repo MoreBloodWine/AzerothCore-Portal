@@ -443,8 +443,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fullArr['ah_auto'] = $ahAutoIn;
             $fullArr['ah_min'] = $ahMinIn;
             $fullArr['ah_max'] = $ahMaxIn;
-            $fullArr['realm_mode'] = in_array($_POST['realm_mode'] ?? '', ['single_pve', 'single_pvp', 'dual'], true) ? $_POST['realm_mode'] : 'single_pve';
+            $_pRealmIn = (($_POST['primary_realm'] ?? '') === 'pvp') ? 'pvp' : 'pve';
+            $_rModeRaw = in_array($_POST['realm_mode'] ?? '', ['single', 'dual', 'single_pve', 'single_pvp'], true) ? $_POST['realm_mode'] : 'single';
+            if ($_rModeRaw === 'single_pvp') $_pRealmIn = 'pvp';
+            $fullArr['primary_realm'] = $_pRealmIn;
+            $fullArr['realm_mode'] = ($_rModeRaw === 'dual') ? 'dual' : ($_pRealmIn === 'pvp' ? 'single_pvp' : 'single_pve');
             if (!empty($_POST['apply_restart_now'])) {
+                $_bIds = [];
+                $_bRes = @$authDb->query("SELECT id FROM account WHERE username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapUserEsc')");
+                while ($_bRes && ($_br = $_bRes->fetch_assoc())) $_bIds[] = intval($_br['id']);
+                $_bList = count($_bIds) ? implode(',', $_bIds) : '0';
+                foreach (['acore_characters', 'acore_characters_pvp'] as $_cDbN) {
+                    @$authDb->query("DELETE FROM `{$_cDbN}`.auctionhouse WHERE itemowner NOT IN (SELECT guid FROM `{$_cDbN}`.characters WHERE account NOT IN ($_bList))");
+                }
                 $_cmdApply = 'server restart 300 Realm configuration updated - server restarting in 5 minutes to apply new settings. Please wrap up and find a safe spot!';
                 $_sU = $curUser; $_sP = '';
                 if (is_file('/ac_backups/.soap_maint.env')) {
@@ -569,8 +580,9 @@ if (file_exists('/var/www/html/.backup_meta.json')) {
     }
 }
 $_hdrMode = is_array($_plCfg) ? ($_plCfg['realm_mode'] ?? 'single_pve') : 'single_pve';
-$_hdrModeLbl = $_hdrMode === 'dual' ? 'PvP &amp; PvE' : ($_hdrMode === 'single_pvp' ? 'PvP' : 'PvE');
-$_hdrModeCls = $_hdrMode === 'dual' ? 'b-gm2' : ($_hdrMode === 'single_pvp' ? 'b-gm' : 'b-on');
+$_hdrPrim = (is_array($_plCfg) && ($_plCfg['primary_realm'] ?? '') === 'pvp') || $_hdrMode === 'single_pvp' ? 'pvp' : 'pve';
+$_hdrModeLbl = $_hdrMode === 'dual' ? ($_hdrPrim === 'pvp' ? 'PvP &amp; PvE' : 'PvE &amp; PvP') : ($_hdrPrim === 'pvp' ? 'PvP' : 'PvE');
+$_hdrModeCls = $_hdrMode === 'dual' ? 'b-gm2' : ($_hdrPrim === 'pvp' ? 'b-gm' : 'b-on');
 $subParts = [$botTargetStr, number_format($playerLimit) . " Human Slot Cap + Admin Bypass"];
 if ($backupStr !== "") $subParts[] = $backupStr;
 $dynamicSub = implode(" &bull; ", $subParts);
@@ -1203,15 +1215,16 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <span id="hwScalePlain" class="sub" style="font-size:.8rem;">67% of your machine &rarr; 1,500–2,000 AI bots &bull; 30 human players &bull; 30,000 AH items</span>
         </div>
         <div class="create-form" style="align-items:center;gap:7px;flex-wrap:wrap;">
-          <?php $_rModeUi = in_array($_rstCfg['realm_mode'] ?? '', ['single_pve', 'single_pvp', 'dual'], true) ? $_rstCfg['realm_mode'] : 'single_pve'; ?>
-          <label class="sub" style="font-size:.8rem;">Mode:</label><select id="realmModeSel" name="realm_mode" onchange="evalCapacityWarn(true)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><option value="single_pve"<?= $_rModeUi === 'single_pve' ? ' selected' : '' ?>>Single Realm — PvE</option><option value="single_pvp"<?= $_rModeUi === 'single_pvp' ? ' selected' : '' ?>>Single Realm — PvP</option><option value="dual"<?= $_rModeUi === 'dual' ? ' selected' : '' ?>>Dual-Realm — PvE + PvP</option></select>
-          <label class="sub" style="font-size:.8rem;">Realm:</label><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars(preg_replace('/\s*\((PvE|PvP)\)$/', '', $realmName)) ?>" style="width:120px;" required>
+          <?php $_rModeUi = (($_rstCfg['realm_mode'] ?? '') === 'dual') ? 'dual' : 'single'; $_pRealmUi = ((($_rstCfg['primary_realm'] ?? '') === 'pvp') || (($_rstCfg['realm_mode'] ?? '') === 'single_pvp')) ? 'pvp' : 'pve'; ?>
+          <label class="sub" style="font-size:.8rem;">Mode:</label><select id="realmModeSel" name="realm_mode" onchange="evalCapacityWarn(true)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><option value="single"<?= $_rModeUi === 'single' ? ' selected' : '' ?>>Single Realm</option><option value="dual"<?= $_rModeUi === 'dual' ? ' selected' : '' ?>>Dual-Realm</option></select>
+          <label class="sub" style="font-size:.8rem;">Primary:</label><select id="primaryRealmSel" name="primary_realm" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" title="Ruleset for your main Realm 1 (port 8085)"><option value="pve"<?= $_pRealmUi === 'pve' ? ' selected' : '' ?>>PvE</option><option value="pvp"<?= $_pRealmUi === 'pvp' ? ' selected' : '' ?>>PvP</option></select>
+          <label class="sub" style="font-size:.8rem;">Realm:</label><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars(preg_replace('/\s*\((PvE|PvP)\)$/', '', $realmName)) ?>" style="width:110px;" required>
           <input type="hidden" name="ah_auto" value="1">
-          <label class="sub" style="font-size:.8rem;">Bots Min:</label><input type="number" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>" readonly tabindex="-1" style="width:62px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">Bots Max:</label><input type="number" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>" readonly tabindex="-1" style="width:62px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">Human Cap:</label><input type="number" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>" readonly tabindex="-1" style="width:58px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">AH Min (15&times;):</label><input type="number" id="ahMinInp" name="ah_min" value="<?= $_ahMinUi ?>" readonly tabindex="-1" style="width:68px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">AH Max (15&times;):</label><input type="number" id="ahMaxInp" name="ah_max" value="<?= $_ahMaxUi ?>" readonly tabindex="-1" style="width:68px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">Bots Min:</label><input type="number" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>" readonly tabindex="-1" style="width:56px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">Bots Max:</label><input type="number" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>" readonly tabindex="-1" style="width:56px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">Human Cap:</label><input type="number" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>" readonly tabindex="-1" style="width:52px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">AH Min (15&times;):</label><input type="number" id="ahMinInp" name="ah_min" value="<?= $_ahMinUi ?>" readonly tabindex="-1" style="width:62px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">AH Max (15&times;):</label><input type="number" id="ahMaxInp" name="ah_max" value="<?= $_ahMaxUi ?>" readonly tabindex="-1" style="width:62px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
         </div>
         <div id="capSmartWarn" style="margin-top:8px;font-size:.82rem;color:#94a3b8;line-height:1.45;"></div>
       </div>

@@ -90,7 +90,7 @@ services:
       - dual
     ports:
       - "8086:8085"
-      - "7879:7878"
+      - "7880:7878"
     mem_limit: 24g
     restart: unless-stopped
     volumes:
