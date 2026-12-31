@@ -49,6 +49,30 @@ $guilds = intval($charDb->query("SELECT COUNT(*) c FROM guild")->fetch_assoc()['
 echo json_encode([
     'ok' => true,
     'uptime' => 'Uptime: ' . $uptimeStr,
+    'realm_state' => (function() use ($authDb) {
+        $cfg = is_file('/ac_backups/.reset_schedule.json') ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
+        $dm = ($cfg['realm_mode'] ?? '') === 'dual';
+        $pr = (($cfg['primary_realm'] ?? '') === 'pvp' || ($cfg['realm_mode'] ?? '') === 'single_pvp') ? 'pvp' : 'pve';
+        $fl = [];
+        $rs = @$authDb->query("SELECT id, flag FROM realmlist WHERE id IN (1, 2)");
+        while ($rs && ($rr = $rs->fetch_assoc())) $fl[intval($rr['id'])] = intval($rr['flag']);
+        $r1 = (($fl[1] ?? 2) === 0) && (($f1 = @fsockopen('ac-worldserver', 8085, $e1, $s1, 0.25)) ? (fclose($f1) || true) : false);
+        if (!$dm) return 'Realm: ' . ($r1 ? 'Online' : 'Booting');
+        $r2 = (($fl[2] ?? 2) === 0) && (($f2 = @fsockopen('ac-worldserver-pvp', 8085, $e2, $s2, 0.25)) ? (fclose($f2) || true) : false);
+        $t1 = $pr === 'pvp' ? 'PvP' : 'PvE'; $t2 = $pr === 'pvp' ? 'PvE' : 'PvP';
+        return $t1 . ': ' . ($r1 ? 'Online' : 'Booting') . ' &bull; ' . $t2 . ': ' . ($r2 ? 'Online' : 'Booting');
+    })(),
+    'realm_state_cls' => (function() use ($authDb) {
+        $cfg = is_file('/ac_backups/.reset_schedule.json') ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
+        $dm = ($cfg['realm_mode'] ?? '') === 'dual';
+        $fl = [];
+        $rs = @$authDb->query("SELECT id, flag FROM realmlist WHERE id IN (1, 2)");
+        while ($rs && ($rr = $rs->fetch_assoc())) $fl[intval($rr['id'])] = intval($rr['flag']);
+        $r1 = (($fl[1] ?? 2) === 0) && (($f1 = @fsockopen('ac-worldserver', 8085, $e1, $s1, 0.25)) ? (fclose($f1) || true) : false);
+        if (!$dm) return $r1 ? 'b-on' : 'b-gm';
+        $r2 = (($fl[2] ?? 2) === 0) && (($f2 = @fsockopen('ac-worldserver-pvp', 8085, $e2, $s2, 0.25)) ? (fclose($f2) || true) : false);
+        return ($r1 && $r2) ? 'b-on' : (($r1 || $r2) ? 'b-gm' : 'b-ban');
+    })(),
     'app_version' => $appVer,
     'update_available' => $updAvail,
     'cards' => [

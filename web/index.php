@@ -354,12 +354,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($_sPass === '') {
             $flash = 'SOAP credentials missing — save GM 3 password once in Live Console.'; $flashType = 'err';
         } else {
-            $_cmdTxt = 'announce [TEST] ' . $_tMsg;
+            $_cmdTxt = 'announce [TEST] ' . str_replace(["\xe2\x80\x94", "\xe2\x80\x93"], '-', $_tMsg);
             $_xml = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_cmdTxt, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
             $_ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sUser . ':' . $_sPass) . "\r\nContent-Length: " . strlen($_xml) . "\r\n", 'content' => $_xml, 'timeout' => 6, 'ignore_errors' => true]]);
-            $_resp = @file_get_contents('http://ac-worldserver:7878/', false, $_ctx);
-            $flash = ($_resp !== false && strpos($_resp, '<result>') !== false && stripos($_resp, 'permission') === false && stripos($_resp, 'There is no such command') === false) ? ('Sent live in-game broadcast: ' . $_cmdTxt) : 'SOAP broadcast failed — check ac-worldserver.';
-            $flashType = ($_resp !== false && strpos($_resp, '<result>') !== false && stripos($_resp, 'permission') === false && stripos($_resp, 'There is no such command') === false) ? 'ok' : 'err';
+            $_okCnt = 0; $_errInfo = '';
+            foreach (['ac-worldserver', 'ac-worldserver-pvp'] as $_wsB) {
+                $_resp = @file_get_contents('http://' . $_wsB . ':7878/', false, $_ctx);
+                if ($_resp !== false && strpos($_resp, '<result>') !== false && stripos($_resp, 'permission') === false && stripos($_resp, 'There is no such command') === false) {
+                    $_okCnt++;
+                } elseif (preg_match('/<faultstring>(.*?)<\/faultstring>/s', (string)$_resp, $_fm)) {
+                    $_errInfo = ' (' . trim(html_entity_decode($_fm[1], ENT_QUOTES | ENT_XML1, 'UTF-8')) . ')';
+                }
+            }
+            $flash = $_okCnt > 0 ? ('Sent live in-game broadcast to ' . $_okCnt . ' realm(s): ' . $_cmdTxt) : ('SOAP broadcast failed — worldserver may still be booting' . $_errInfo);
+            $flashType = $_okCnt > 0 ? 'ok' : 'err';
         }
     } elseif ($action === 'reset_maint_defaults' && $isOwner) {
         $_SESSION['ac_next_tab'] = 'maintenance';
@@ -583,6 +591,15 @@ $_hdrMode = is_array($_plCfg) ? ($_plCfg['realm_mode'] ?? 'single_pve') : 'singl
 $_hdrPrim = (is_array($_plCfg) && ($_plCfg['primary_realm'] ?? '') === 'pvp') || $_hdrMode === 'single_pvp' ? 'pvp' : 'pve';
 $_hdrModeLbl = $_hdrMode === 'dual' ? ($_hdrPrim === 'pvp' ? 'PvP &amp; PvE' : 'PvE &amp; PvP') : ($_hdrPrim === 'pvp' ? 'PvP' : 'PvE');
 $_hdrModeCls = $_hdrMode === 'dual' ? 'b-gm2' : ($_hdrPrim === 'pvp' ? 'b-gm' : 'b-on');
+$_rlFlags = [];
+$_rlRes = @$authDb->query("SELECT id, flag FROM realmlist WHERE id IN (1, 2)");
+while ($_rlRes && ($_rr = $_rlRes->fetch_assoc())) $_rlFlags[intval($_rr['id'])] = intval($_rr['flag']);
+$_r1Up = (($_rlFlags[1] ?? 2) === 0) && (($fp1 = @fsockopen('ac-worldserver', 8085, $_e1, $_s1, 0.25)) ? (fclose($fp1) || true) : false);
+$_r2Up = ($_hdrMode === 'dual') ? ((($_rlFlags[2] ?? 2) === 0) && (($fp2 = @fsockopen('ac-worldserver-pvp', 8085, $_e2, $_s2, 0.25)) ? (fclose($fp2) || true) : false)) : false;
+$_r1Tag = $_hdrPrim === 'pvp' ? 'PvP' : 'PvE';
+$_r2Tag = $_hdrPrim === 'pvp' ? 'PvE' : 'PvP';
+$_rStateTxt = ($_hdrMode === 'dual') ? ($_r1Tag . ': ' . ($_r1Up ? 'Online' : 'Booting') . ' &bull; ' . $_r2Tag . ': ' . ($_r2Up ? 'Online' : 'Booting')) : ('Realm: ' . ($_r1Up ? 'Online' : 'Booting'));
+$_rStateCls = ($_hdrMode === 'dual') ? (($_r1Up && $_r2Up) ? 'b-on' : (($_r1Up || $_r2Up) ? 'b-gm' : 'b-ban')) : ($_r1Up ? 'b-on' : 'b-gm');
 $subParts = [$botTargetStr, number_format($playerLimit) . " Human Slot Cap + Admin Bypass"];
 if ($backupStr !== "") $subParts[] = $backupStr;
 $dynamicSub = implode(" &bull; ", $subParts);
@@ -757,25 +774,24 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
 <body>
 <div class="wrap">
   <div class="topbar" style="flex-direction:column;align-items:stretch;gap:8px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <h1 style="white-space:nowrap;">AzerothCore <?= htmlspecialchars($wowVer) ?> — Realm Control &amp; Telemetry Portal</h1>
-        <span id="appVerBadge" class="badge b-off" style="font-size:.8rem;padding:3px 9px;"><?= APP_VERSION ?></span>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h1 style="white-space:nowrap;">AzerothCore <?= htmlspecialchars($wowVer) ?> Portal</h1>
+        <span id="appVerBadge" class="badge b-off" style="font-size:.78rem;padding:3px 9px;"><?= APP_VERSION ?></span>
+        <span class="badge b-on" style="font-size:.78rem;padding:3px 9px;"><span id="uptimeBadge">Uptime: <?= $uptimeStr ?></span></span>
+        <span class="badge <?= $_hdrModeCls ?>" style="font-size:.78rem;padding:3px 9px;"><?= $_hdrModeLbl ?></span>
+        <span id="realmStateBadge" class="badge <?= $_rStateCls ?>" style="font-size:.78rem;padding:3px 9px;"><?= $_rStateTxt ?></span>
         <?php if ($isOwner && !empty($_updState['available']) && version_compare(ltrim($_updState['latest'] ?? '', 'v'), ltrim(APP_VERSION, 'v'), '>')): ?><span id="updPillBadge" class="badge" title="Click to review and install update" style="cursor:pointer;font-size:.78rem;padding:3px 10px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.48);transition:all .15s;" onmouseover="this.style.background='rgba(239,68,68,.3)';this.style.borderColor='#f87171'" onmouseout="this.style.background='rgba(239,68,68,.18)';this.style.borderColor='rgba(239,68,68,.48)'" onclick="document.getElementById('updModal').classList.add('open')">&rarr; Update Available &bull; <?= htmlspecialchars($_updState['latest']) ?> &larr;</span><?php endif; ?>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-dark" onclick="openClModal()">Changelog</button>
         <button type="button" class="btn btn-dark" onclick="openAboutModal(1)">About</button>
-        <a href="https://github.com/MoreBloodWine/AzerothCore-Portal" target="_blank" rel="noopener noreferrer" class="btn btn-dark">GitHub</a>
+        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="btn btn-dark">GitHub</a>
         <a href="/?logout=1" class="btn btn-dark">Logout</a>
       </div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span class="badge b-on" style="font-size:.8rem;padding:3px 9px;"><span id="uptimeBadge">Uptime: <?= $uptimeStr ?></span></span>
-        <span class="badge <?= $_hdrModeCls ?>" style="font-size:.8rem;padding:3px 9px;"><?= $_hdrModeLbl ?></span>
-        <span class="sub" style="white-space:nowrap;"><?= $dynamicSub ?></span>
-      </div>
+      <span class="sub" style="white-space:nowrap;"><?= $dynamicSub ?></span>
       <span class="sub" style="white-space:nowrap;font-variant-numeric:tabular-nums;">Last refreshed: <span id="refTime"></span> &bull; Live sync in <span id="refSec" style="display:inline-block;min-width:3ch;text-align:left;">15s</span></span>
     </div>
   </div>
@@ -1068,6 +1084,8 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       if(d&&d.ok){
         const ub=document.getElementById("uptimeBadge");
         if(ub) ub.textContent=d.uptime;
+        const rsb=document.getElementById("realmStateBadge");
+        if(rsb&&d.realm_state){rsb.innerHTML=d.realm_state;rsb.className="badge "+(d.realm_state_cls||"b-on");}
         const vb=document.getElementById("appVerBadge");
         if(vb&&d.app_version) vb.textContent=d.app_version;
         const pb=document.getElementById("updPillBadge");
@@ -1220,11 +1238,16 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <label class="sub" style="font-size:.8rem;">Primary:</label><select id="primaryRealmSel" name="primary_realm" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" title="Ruleset for your main Realm 1 (port 8085)"><option value="pve"<?= $_pRealmUi === 'pve' ? ' selected' : '' ?>>PvE</option><option value="pvp"<?= $_pRealmUi === 'pvp' ? ' selected' : '' ?>>PvP</option></select>
           <label class="sub" style="font-size:.8rem;">Realm:</label><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars(preg_replace('/\s*\((PvE|PvP)\)$/', '', $realmName)) ?>" style="width:110px;" required>
           <input type="hidden" name="ah_auto" value="1">
-          <label class="sub" style="font-size:.8rem;">Bots Min:</label><input type="number" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>" readonly tabindex="-1" style="width:56px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">Bots Max:</label><input type="number" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>" readonly tabindex="-1" style="width:56px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">Human Cap:</label><input type="number" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>" readonly tabindex="-1" style="width:52px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">AH Min (15&times;):</label><input type="number" id="ahMinInp" name="ah_min" value="<?= $_ahMinUi ?>" readonly tabindex="-1" style="width:62px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">AH Max (15&times;):</label><input type="number" id="ahMaxInp" name="ah_max" value="<?= $_ahMaxUi ?>" readonly tabindex="-1" style="width:62px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <input type="hidden" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>">
+          <input type="hidden" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>">
+          <input type="hidden" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>">
+          <input type="hidden" id="ahMinInp" name="ah_min" value="<?= $_ahMinUi ?>">
+          <input type="hidden" id="ahMaxInp" name="ah_max" value="<?= $_ahMaxUi ?>">
+          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">Bots Min: <strong id="botMinPill" style="color:#fff;margin-left:3px;"><?= number_format($_curBMin) ?></strong></span>
+          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">Bots Max: <strong id="botMaxPill" style="color:#fff;margin-left:3px;"><?= number_format($_curBMax) ?></strong></span>
+          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">Human Cap: <strong id="pLimPill" style="color:#fff;margin-left:3px;"><?= number_format($playerLimit) ?></strong></span>
+          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">AH Min (15&times;): <strong id="ahMinPill" style="color:#fff;margin-left:3px;"><?= number_format($_ahMinUi) ?></strong></span>
+          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">AH Max (15&times;): <strong id="ahMaxPill" style="color:#fff;margin-left:3px;"><?= number_format($_ahMaxUi) ?></strong></span>
         </div>
         <div id="capSmartWarn" style="margin-top:8px;font-size:.82rem;color:#94a3b8;line-height:1.45;"></div>
       </div>
@@ -1259,7 +1282,7 @@ function applyHwScale(pct){
   let bMin=Math.max(25,Math.round((bMax*0.75)/25)*25);
   let pCap=Math.min(10000,Math.max(5,Math.round((maxPlayers*(pct/100)*mult)/5)*5));
   const iB0=document.getElementById("botMinInp"),iB1=document.getElementById("botMaxInp"),iP=document.getElementById("pLimInp");
-  if(iB0)iB0.value=bMin; if(iB1)iB1.value=bMax; if(iP)iP.value=pCap;
+  if(iB0)iB0.value=bMin; if(iB1)iB1.value=bMax; if(iP)iP.value=pCap; const pB0=document.getElementById('botMinPill'),pB1=document.getElementById('botMaxPill'),pP=document.getElementById('pLimPill'); if(pB0)pB0.textContent=bMin.toLocaleString(); if(pB1)pB1.textContent=bMax.toLocaleString(); if(pP)pP.textContent=pCap.toLocaleString();
   evalCapacityWarn(true);
 }
 function evalCapacityWarn(fromSlider){
@@ -1274,7 +1297,7 @@ function evalCapacityWarn(fromSlider){
   const bKeep=parseInt(document.getElementById("bkpKeepInp")?.value||"750",10);
   const a0=Math.max(1000,bMin*15),a1=Math.max(a0,bMax*15);
   const i0=document.getElementById("ahMinInp"),i1=document.getElementById("ahMaxInp");
-  if(i0)i0.value=a0; if(i1)i1.value=a1;
+  if(i0)i0.value=a0; if(i1)i1.value=a1; const pA0=document.getElementById('ahMinPill'),pA1=document.getElementById('ahMaxPill'),pB0b=document.getElementById('botMinPill'),pB1b=document.getElementById('botMaxPill'),pPb=document.getElementById('pLimPill'); if(pA0)pA0.textContent=a0.toLocaleString(); if(pA1)pA1.textContent=a1.toLocaleString(); if(pB0b)pB0b.textContent=bMin.toLocaleString(); if(pB1b)pB1b.textContent=bMax.toLocaleString(); if(pPb)pPb.textContent=pCap.toLocaleString();
   const ahMax=a1;
   const rMode=document.getElementById("realmModeSel")?.value||"single_pve";
   const isDual=(rMode==="dual");

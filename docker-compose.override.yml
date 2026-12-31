@@ -94,7 +94,7 @@ services:
     mem_limit: 24g
     restart: unless-stopped
     volumes:
-      - ${DOCKER_VOL_ETC:-./env/dist/etc}:/azerothcore/env/dist/etc
+      - ./env/dist/etc_pvp:/azerothcore/env/dist/etc
       - ./env/dist/logs_pvp:/azerothcore/env/dist/logs_pvp:delegated
       - ${DOCKER_VOL_DATA:-ac-client-data}:/azerothcore/env/dist/data/:ro
       - /etc/localtime:/etc/localtime:ro
