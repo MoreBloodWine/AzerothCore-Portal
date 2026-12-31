@@ -155,7 +155,7 @@ Ensure SOAP and your desired realm caps are enabled in `docker-compose.override.
       - ./env/dist/logs:/ac_logs:ro
       - ./backups:/ac_backups
       - /var/spool/cron/crontabs/root:/etc/host_crontab:ro
-    command: apache2-foreground
+    command: sh -c 'chown -R root:www-data /ac_backups /etc/playerbots.conf 2>/dev/null; chmod 775 /ac_backups 2>/dev/null; chmod 664 /ac_backups/.reset_schedule* /etc/playerbots.conf 2>/dev/null || true; exec docker-php-entrypoint apache2-foreground'
 ```
 
 > **Host Port Note:** Default exposed ports are **`8088`** (Web Portal), **`3724`** (Authserver), and **`8085`** (Worldserver). Remap the host side in `docker-compose.override.yml` (e.g., `"8089:80"`) if another service on your host already occupies those ports.
@@ -211,8 +211,8 @@ Run every 3 hours for backups and watchdog recovery, plus an optional weekly/sch
 
 ### Owner-Only Maintenance Tab (`Reset Scheduler`, `Broadcast Messages`, `Cron Jobs` & `Backups`)
 - **Owner-Only Navigation:** Completely hidden from all non-Owner staff (`Mod`, `GM`, `Admin`), collapsing the top tab bar for non-Owner staff into a single streamlined **Dashboard & Moderation** view.
-- **Flexible Server Reset & Custom In-Game Broadcasts:** Defaults to **Disabled** (`Daily @ 6:00 AM`, `5`-minute warning lead-time) and lets the Realm **Owner** configure **Daily**, **Weekly**, or **Monthly** automated server resets at any exact time (`HH:MM`), warning lead-time (`1`–`30` minutes prior), and custom in-game SOAP broadcast message templates (`{cadence}`, `{time}`, `{mins}`) with a live preview and **Test In-Game Broadcast** button.
-- **Hardware-Aware Realm Identity, AI Bots & Player Capacity (Auto-Detects Host RAM & CPU Threads):** Preserves the `32GB` sweet-spot defaults (`1,500–2,000` AI bots, `30` human slots + `GM 1+` bypass, `750` snapshots kept) while letting the Realm **Owner** customize **Realm Name**, **AI Bots Min/Max**, **Human Slot Cap**, **Auto-Scaling Auction House Bot Listings (`15×` Bots or manual `AH Min/Max`)**, and **Max Snapshots Kept** with live RAM, disk footprint, retention-day, and restart advisories whenever scaling above defaults.
+- **Flexible Server Reset & Custom In-Game Broadcasts:** Defaults to **Disabled** (`Daily @ 6:00 AM`, `5`-minute warning lead-time) and lets the Realm **Owner** configure **Daily**, **Weekly**, or **Monthly** automated server resets at any exact time (`HH:MM`), warning lead-time (`1`–`30` minutes prior), and custom in-game SOAP broadcast message templates (`{cadence}`, `{time}`, `{mins}`) with a live preview and instant direct-SOAP **Test Broadcast** button (supporting unsaved draft previews).
+- **Hardware-Aware Realm Identity, AI Bots & Player Capacity (Auto-Detects Host RAM & CPU Threads):** Preserves the `32GB` sweet-spot defaults (`1,500–2,000` AI bots, `30` human slots + `GM 1+` bypass, `750` snapshots kept) while letting the Realm **Owner** customize **Realm Name**, **AI Bots Min/Max**, **Human Slot Cap**, **Auto-Scaling Auction House Bot Listings (`15×` Bots or manual `AH Min/Max`)**, and **Max Snapshots Kept** with a live **Configured Peak RAM & Tier** readout (`~18.1 GB RAM [32GB Baseline Tier]`), host hardware ceiling badge, disk footprint, retention-day, and restart advisories.
 - **Background Backup & Core Update Cron Controls:** Configures the automated MariaDB backup interval (`1h`–`24h`, dynamically recalculating header retention days immediately) and weekly upstream core/module update schedule (`auto_maintain.sh backup` & `update`), syncing all three cron jobs safely to the host within 60 seconds.
 - **Database Backups & Atomic Restore:** Displays all `.sql.gz` snapshots (`10` per page) with timestamps, sizes, age, and one-click `RESTORE`-confirmed atomic database recovery.
 

@@ -1,4 +1,9 @@
 #!/bin/bash
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+chown -R root:33 "$SCRIPT_DIR/backups" "$SCRIPT_DIR/etc/modules/playerbots.conf" 2>/dev/null || true
+chmod 775 "$SCRIPT_DIR/backups" 2>/dev/null || true
+chmod 664 "$SCRIPT_DIR/backups/.reset_schedule"* "$SCRIPT_DIR/etc/modules/playerbots.conf" 2>/dev/null || true
+[ -f "$SCRIPT_DIR/.soap_maint.env" ] && cp -f "$SCRIPT_DIR/.soap_maint.env" "$SCRIPT_DIR/backups/.soap_maint.env" && chown root:33 "$SCRIPT_DIR/backups/.soap_maint.env" && chmod 640 "$SCRIPT_DIR/backups/.soap_maint.env" 2>/dev/null || true
 
 if [ "$1" = "restart_warn" ] || [ "$1" = "test_warn" ]; then
     ENV_FILE="/volume1/docker/azerothcore/.soap_maint.env"
