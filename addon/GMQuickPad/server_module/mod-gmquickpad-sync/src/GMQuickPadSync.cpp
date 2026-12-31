@@ -56,7 +56,7 @@ public:
             "LEFT JOIN acore_characters.characters c ON c.account = a.id "
             "LEFT JOIN acore_auth.account_banned ab ON ab.id = a.id AND ab.active = 1 "
             "LEFT JOIN acore_characters.character_banned cb ON cb.guid = c.guid AND cb.active = 1 "
-            "WHERE a.username NOT LIKE 'RNDBOT%' "
+            "WHERE a.username NOT LIKE 'RNDBOT%' AND UPPER(a.username) <> 'AC_MAINT_SOAP' "
             "GROUP BY a.id, c.guid "
             "ORDER BY a.username ASC, c.name ASC "
             "LIMIT {} OFFSET {}", pageSize, offset
