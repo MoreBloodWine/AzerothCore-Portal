@@ -1,3 +1,6 @@
+> [!CAUTION]
+> **DO NOT USE — LIVE TESTING IN PROGRESS (Updated: 2026-12-30 07:01 PM EST)** This repository is currently undergoing active live testing and deployment verification. Please wait until this notice is removed before cloning or installing.
+
 # AzerothCore Portal
 
 A lightweight, single-container PHP realm control, moderation, and live telemetry portal built for self-hosted **Wrath of the Lich King (3.3.5a)** Docker deployments running `mod-playerbots`, `mod-ah-bot`, `mod-transmog`, `mod-1v1-arena`, `mod-challenge-modes`, `mod-solocraft`, and `mod-aoe-loot`.
@@ -69,6 +72,9 @@ For players using browsers without File System Access API support (such as Firef
 * **90-Day Last-Updated Badges & In-Place Updating:** Automatically displays `(M/d/yy)` badges beside any addon modified within the past 90 days (showing the server deploy date on fresh setups) and includes one-click `.zip` **Install Selected**, **Uninstall Selected**, and in-place **Update Selected** actions powered by built-in PHP `PharData` (no `php-zip` extension required).
 
 ![AzerothCore Addon Manager](screenshots/addon-installer.png)
+
+### Owner-Only Maintenance Suite (`Cron Schedules`, `Broadcasts` & `Hardware Capacity`)
+![Owner-Only Maintenance Suite](screenshots/maintenance.png)
 
 ### Database Backups & Atomic Restore
 ![Database Backups](screenshots/backups.png)
@@ -145,9 +151,9 @@ Ensure SOAP and your desired realm caps are enabled in `docker-compose.override.
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
       - ./web:/var/www/html
-      - ./etc/modules/playerbots.conf:/etc/playerbots.conf:ro
+      - ./etc/modules/playerbots.conf:/etc/playerbots.conf
       - ./env/dist/logs:/ac_logs:ro
-      - ./backups:/ac_backups:ro
+      - ./backups:/ac_backups
       - /var/spool/cron/crontabs/root:/etc/host_crontab:ro
     command: apache2-foreground
 ```
@@ -198,17 +204,17 @@ Run every 3 hours for backups and watchdog recovery, plus an optional weekly/sch
 
 ### What `auto_maintain.sh` Automates
 * **Staff RBAC Policy Enforcement:** Automatically enforces the universal 20-second outdoor logout timer across all GM tiers (`linkedId = 1` removed) so GM 1+ staff follow the same outdoor logout rule as regular players.
-* **AuctionHouseBot Auto-Binding & 15k–30k Pool:** Binds `AuctionHouseBot.Account` and `GUID` in `etc/modules/mod_ahbot.conf` if unset (`0`), and enforces `minitems = 15000` / `maxitems = 30000` on the shared Cross-Faction Auction House (`auctionhouse = 7`, `15,000`–`30,000` total listings) in `acore_world.mod_auctionhousebot`.
-* **Rolling Compressed Backups:** Dumps and gzips `acore_auth`, `acore_characters`, and `acore_playerbots` into `./backups/`, retains the newest **750** snapshots (~94 days at 3-hour intervals), and writes `.backup_meta.json` for live portal telemetry.
+* **AuctionHouseBot Auto-Binding & Dynamic Pool:** Binds `AuctionHouseBot.Account` and `GUID` in `etc/modules/mod_ahbot.conf` if unset (`0`), and enforces the configured or auto-scaled (`15×` AI bots, default `22,500–30,000`) listing bounds on the shared Cross-Faction Auction House (`auctionhouse = 7`) in `acore_world.mod_auctionhousebot`.
+* **Rolling Compressed Backups:** Dumps and gzips `acore_auth`, `acore_characters`, and `acore_playerbots` into `./backups/`, retains the configured snapshot count (default **750** snapshots / ~94 days at 3-hour intervals), and writes `.backup_meta.json` for live portal telemetry.
 * **24-Hour Rolling Log Pruning:** Trims entries older than 24 hours from `Server.log`, `Playerbots.log`, `Errors.log`, and `Auth.log` using copy-truncate (`cat tmp > log`) so open container file descriptors stay intact.
 * **Container & Bot Watchdog:** Restarts `ac-worldserver` automatically if the container stops or if active Playerbots drop to `0` after 40 minutes of uptime.
 
 ### Owner-Only Maintenance Tab (`Reset Scheduler`, `Broadcast Messages`, `Cron Jobs` & `Backups`)
 - **Owner-Only Navigation:** Completely hidden from all non-Owner staff (`Mod`, `GM`, `Admin`), collapsing the top tab bar for non-Owner staff into a single streamlined **Dashboard & Moderation** view.
 - **Flexible Server Reset & Custom In-Game Broadcasts:** Defaults to **Disabled** (`Daily @ 6:00 AM`, `5`-minute warning lead-time) and lets the Realm **Owner** configure **Daily**, **Weekly**, or **Monthly** automated server resets at any exact time (`HH:MM`), warning lead-time (`1`–`30` minutes prior), and custom in-game SOAP broadcast message templates (`{cadence}`, `{time}`, `{mins}`) with a live preview and **Test In-Game Broadcast** button.
+- **Hardware-Aware Realm Identity, AI Bots & Player Capacity (Auto-Detects Host RAM & CPU Threads):** Preserves the `32GB` sweet-spot defaults (`1,500–2,000` AI bots, `30` human slots + `GM 1+` bypass, `750` snapshots kept) while letting the Realm **Owner** customize **Realm Name**, **AI Bots Min/Max**, **Human Slot Cap**, **Auto-Scaling Auction House Bot Listings (`15×` Bots or manual `AH Min/Max`)**, and **Max Snapshots Kept** with live RAM, disk footprint, retention-day, and restart advisories whenever scaling above defaults.
 - **Background Backup & Core Update Cron Controls:** Configures the automated MariaDB backup interval (`1h`–`24h`, dynamically recalculating header retention days immediately) and weekly upstream core/module update schedule (`auto_maintain.sh backup` & `update`), syncing all three cron jobs safely to the host within 60 seconds.
 - **Database Backups & Atomic Restore:** Displays all `.sql.gz` snapshots (`10` per page) with timestamps, sizes, age, and one-click `RESTORE`-confirmed atomic database recovery.
-- **Planned Expansion Hooks (`.reset_schedule.json`):** Ready to extend with customizable warning lead-time (`warn_min`), custom in-game broadcast message templates (`{time}`), and a live SOAP test announcement preview.
 
 ---
 

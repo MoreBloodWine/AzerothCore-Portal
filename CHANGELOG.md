@@ -2,8 +2,9 @@
 
 All notable changes to **AzerothCore Portal** will be documented in this file.
 
-## [v1.0.2] - UNRELEASED (2026-12-30)
+## [v1.0.2] - FINAL (2026-12-30)
 * **Owner-Only Maintenance Suite (`Cron Schedules`, `Broadcast Messages` & `Database Backups`):** Consolidated **Database Backups & Atomic Restore**, a flexible **Server Reset Scheduler** (`Daily`, `Weekly`, or `Monthly` at any `HH:MM`, `1`–`30` min warning lead-time, custom `{cadence}`/`{time}`/`{mins}` SOAP broadcast templates, and safe **Test In-Game Broadcast**), and **DB Backup / Weekly Core Update** cron controls inside a dedicated `Maintenance` tab visible strictly to the Realm Owner—hiding the tab bar completely for non-Owner staff (`Mod`, `GM`, `Admin`).
+* **Hardware-Aware Realm Identity, AI Bots & Player Capacity Controls:** Auto-detects host RAM & CPU threads (`/proc/meminfo` & `/proc/cpuinfo`) to dynamically scale the sweet-spot pill and live RAM/CPU/disk advisories; Added Owner-only controls in the `Maintenance` tab for **Realm Name**, **AI Bots Min/Max** (`playerbots.conf`), **Human Slot Cap** (`PlayerLimit` / `AC_PLAYER_LIMIT`), **Auto-Scaling AH Listings (`15×` Bots or manual `AH Min/Max`)**, and **Max Snapshots Kept**, keeping `32GB` defaults untouched while providing real-time RAM, disk footprint, retention-day, and restart advisories when scaling above defaults.
 * **Service Account Isolation (`AC_MAINT_SOAP`) & Canonical `PUBLIC_URL` Redirect:** Excluded the automated `AC_MAINT_SOAP` service account from human account/character tables, counters, and moderation actions, and added optional `PUBLIC_URL` canonical domain redirection for reverse-proxy / Cloudflare Tunnel setups.
 
 ## [v1.0.1] - 2026-12-24

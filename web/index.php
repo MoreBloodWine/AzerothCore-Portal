@@ -12,7 +12,7 @@ if ($__pubUrl !== '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isse
     }
 }
 
-define('APP_VERSION', 'v1.0.1');
+define('APP_VERSION', 'v1.0.2 - FINAL');
 define('GITHUB_REPO', 'MoreBloodWine/AzerothCore-Portal');
 
 function acFetchGithubFile($relPath){ $rel=ltrim($relPath,"/"); $ctx=stream_context_create(["http"=>["timeout"=>10,"header"=>"User-Agent: AzerothCore-Portal\r\nAccept: application/vnd.github.raw\r\n"]]); $rawUrl=sprintf("https://%s.%s/%s/main/%s?t=%d","raw","githubusercontent.com",GITHUB_REPO,$rel,time()); $body=@file_get_contents($rawUrl,false,$ctx); if(is_string($body)&&strlen($body)>50&&strpos($body,"<?php")!==false)return $body; $apiUrl=sprintf("https://%s.%s/repos/%s/contents/%s?ref=main","api","github.com",GITHUB_REPO,$rel); $apiBody=@file_get_contents($apiUrl,false,$ctx); if(is_string($apiBody)&&strlen($apiBody)>50){ if(strpos($apiBody,"<?php")!==false)return $apiBody; $j=json_decode($apiBody,true); if(is_array($j)&&!empty($j["content"])){ $dec=base64_decode($j["content"]); if(is_string($dec)&&strlen($dec)>50)return $dec; } } return false; }
@@ -50,7 +50,13 @@ try {
     $authDb = new mysqli($DB_HOST, $DB_USER, $DB_PASS, 'acore_auth');
 // Ensure Cross-Faction AH Bot (house 7) holds 15k-30k listings on Day-1 first boot
 if (isset($authDb) && $authDb instanceof mysqli && !$authDb->connect_errno) {
-    @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=15000, maxitems=30000 WHERE auctionhouse=7 AND (minitems < 15000 OR maxitems < 30000)");
+    $_ahCfg = is_file('/ac_backups/.reset_schedule.json') ? json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) : null;
+    $_ahAuto = !is_array($_ahCfg) || !array_key_exists('ah_auto', $_ahCfg) || !empty($_ahCfg['ah_auto']);
+    $_bMin0 = is_array($_ahCfg) && isset($_ahCfg['bot_min']) ? intval($_ahCfg['bot_min']) : 1500;
+    $_bMax0 = is_array($_ahCfg) && isset($_ahCfg['bot_max']) ? intval($_ahCfg['bot_max']) : 2000;
+    $_ahMin0 = $_ahAuto ? max(1000, $_bMin0 * 15) : max(0, intval($_ahCfg['ah_min'] ?? 15000));
+    $_ahMax0 = $_ahAuto ? max($_ahMin0, $_bMax0 * 15) : max($_ahMin0, intval($_ahCfg['ah_max'] ?? 30000));
+    @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=$_ahMin0, maxitems=$_ahMax0 WHERE auctionhouse=7 AND (minitems <> $_ahMin0 OR maxitems <> $_ahMax0)");
     @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=0, maxitems=0 WHERE auctionhouse IN (2,6) AND (minitems > 0 OR maxitems > 0)");
 }
 } catch (Throwable $e) {
@@ -359,12 +365,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             @chmod('/ac_backups/.reset_schedule.json', 0666);
             @file_put_contents('/ac_backups/.reset_schedule_dirty', '1');
             @chmod('/ac_backups/.reset_schedule_dirty', 0666);
+            $realmIn = trim((string)($_POST['realm_name'] ?? ''));
+            if ($realmIn !== '' && strlen($realmIn) <= 32) {
+                $stR = $authDb->prepare("UPDATE realmlist SET name = ? WHERE id = 1");
+                if ($stR) { $stR->bind_param('s', $realmIn); $stR->execute(); }
+            }
+            $botMinIn = max(0, min(5000, intval($_POST['bot_min'] ?? 1500)));
+            $botMaxIn = max($botMinIn, min(5000, intval($_POST['bot_max'] ?? 2000)));
+            if (is_file('/etc/playerbots.conf') && is_writable('/etc/playerbots.conf')) {
+                $pbTxt = (string)@file_get_contents('/etc/playerbots.conf');
+                $pbTxt = preg_replace('/^Playerbots\.MinRandomBots\s*=\s*\d+/m', 'Playerbots.MinRandomBots = ' . $botMinIn, $pbTxt);
+                $pbTxt = preg_replace('/^Playerbots\.MaxRandomBots\s*=\s*\d+/m', 'Playerbots.MaxRandomBots = ' . $botMaxIn, $pbTxt);
+                @file_put_contents('/etc/playerbots.conf', $pbTxt);
+            }
+            $pLimIn = max(1, min(2000, intval($_POST['player_limit'] ?? 30)));
+            $bkpKeepIn = max(10, min(3000, intval($_POST['backup_max_keep'] ?? 750)));
+            $fullArr = json_decode($payload, true) ?: [];
+            $fullArr['player_limit'] = $pLimIn;
+            $fullArr['backup_max_keep'] = $bkpKeepIn;
+            $ahAutoIn = !empty($_POST['ah_auto']);
+            $ahMinIn = $ahAutoIn ? max(1000, $botMinIn * 15) : max(0, min(150000, intval($_POST['ah_min'] ?? 15000)));
+            $ahMaxIn = $ahAutoIn ? max($ahMinIn, $botMaxIn * 15) : max($ahMinIn, min(150000, intval($_POST['ah_max'] ?? 30000)));
+            @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=$ahMinIn, maxitems=$ahMaxIn WHERE auctionhouse=7");
+            $fullArr['bot_min'] = $botMinIn;
+            $fullArr['bot_max'] = $botMaxIn;
+            $fullArr['ah_auto'] = $ahAutoIn;
+            $fullArr['ah_min'] = $ahMinIn;
+            $fullArr['ah_max'] = $ahMaxIn;
+            @file_put_contents('/ac_backups/.reset_schedule.json', json_encode($fullArr, JSON_PRETTY_PRINT));
             $bmFile = '/var/www/html/.backup_meta.json';
             $bm = is_file($bmFile) ? (json_decode((string)@file_get_contents($bmFile), true) ?: []) : [];
             $bm['interval_hours'] = $bkpHrs;
-            if (empty($bm['max_keep'])) $bm['max_keep'] = 750;
+            $bm['max_keep'] = $bkpKeepIn;
             @file_put_contents($bmFile, json_encode($bm));
-            $flash = 'Maintenance schedules & broadcast message saved — header retention & host cron updated.';
+            $flash = 'Realm capacity, AI bot targets, backup retention & maintenance schedules saved.';
             $flashType = 'ok';
         }
     } elseif ($action === 'restore_backup' && $isOwner) {
@@ -449,7 +483,8 @@ $realmName = $realmRow['name'] ?? 'AzerothCore';
 $gameBuild = intval($realmRow['gamebuild'] ?? 12340);
 $buildMap = [12340 => '3.3.5a', 15595 => '4.3.4', 18414 => '5.4.8'];
 $wowVer = $buildMap[$gameBuild] ?? ("Build " . number_format($gameBuild));
-$playerLimit = intval(getenv('AC_PLAYER_LIMIT') ?: 30);
+$_plCfg = is_file('/ac_backups/.reset_schedule.json') ? json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) : null;
+$playerLimit = (is_array($_plCfg) && !empty($_plCfg['player_limit'])) ? max(1, min(2000, intval($_plCfg['player_limit']))) : intval(getenv('AC_PLAYER_LIMIT') ?: 30);
 $botMin = 0; $botMax = 0;
 if (file_exists('/etc/playerbots.conf')) {
     $conf = file_get_contents('/etc/playerbots.conf');
@@ -1073,6 +1108,62 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <strong style="color:#e2e8f0;">In-Game Preview:</strong> <code>[SERVER] Restart in <?= $_warnMin ?>:00 &mdash; <?= htmlspecialchars($_previewMsg) ?></code>
         </div>
       </div>
+      <?php
+        $_memKb = (is_readable('/proc/meminfo') && preg_match('/^MemTotal:\s+(\d+)\s+kB/m', (string)@file_get_contents('/proc/meminfo'), $_mm)) ? intval($_mm[1]) : 0;
+        $_hostRamGb = $_memKb > 0 ? max(4, (int)round($_memKb / 1048576)) : 32;
+        $_cpuCores = is_readable('/proc/cpuinfo') ? max(1, (int)preg_match_all('/^processor\s*:/m', (string)@file_get_contents('/proc/cpuinfo'))) : 4;
+        $_recMaxBots = max(250, min(5000, min((int)(floor(max(250, (($_hostRamGb * 0.72) - 6.5) / 0.0055) / 50) * 50), $_cpuCores * 250)));
+        $_recMinBots = max(100, (int)(floor(($_recMaxBots * 0.75) / 50) * 50));
+        $_recHumanCap = $_hostRamGb <= 16 ? 20 : ($_hostRamGb >= 64 ? 60 : 30);
+      ?>
+      <div class="card" style="margin-top:18px;" id="capCard" data-ram-gb="<?= $_hostRamGb ?>" data-cpu-cores="<?= $_cpuCores ?>" data-rec-max="<?= $_recMaxBots ?>" data-rec-cap="<?= $_recHumanCap ?>">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h2 style="margin:0;border:none;padding:0;">Realm Identity, AI Bots &amp; Player Capacity</h2>
+            <span id="capHostPill" class="badge b-on"><?= $_hostRamGb ?>GB / <?= $_cpuCores ?>-Thread Ceiling: <?= number_format($_recMinBots) ?>–<?= number_format($_recMaxBots) ?> Bots &bull; <?= $_recHumanCap ?> Cap &bull; Peak Est: ~18.1 GB</span>
+          </div>
+          <span class="sub" style="font-size:.82rem;">Admin/Staff (<code>GM 1+</code>) always bypass the human slot cap</span>
+        </div>
+        <?php
+          $_ahAutoUi = !array_key_exists('ah_auto', $_rstCfg) || !empty($_rstCfg['ah_auto']);
+          $_curBMin = $botMin > 0 ? $botMin : 1500;
+          $_curBMax = $botMax > 0 ? $botMax : 2000;
+          $_ahMinUi = $_ahAutoUi ? max(1000, $_curBMin * 15) : intval($_rstCfg['ah_min'] ?? 15000);
+          $_ahMaxUi = $_ahAutoUi ? max($_ahMinUi, $_curBMax * 15) : intval($_rstCfg['ah_max'] ?? 30000);
+        ?>
+        <div class="create-form" style="align-items:center;gap:14px;flex-wrap:wrap;">
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="realmNameInp" class="sub" style="font-size:.82rem;">Realm Name:</label>
+            <input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars($realmName) ?>" style="width:170px;" required>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="botMinInp" class="sub" style="font-size:.82rem;">AI Bots Min:</label>
+            <input type="number" id="botMinInp" name="bot_min" min="0" max="5000" step="50" value="<?= $_curBMin ?>" oninput="evalCapacityWarn()" style="width:88px;" required>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="botMaxInp" class="sub" style="font-size:.82rem;">AI Bots Max:</label>
+            <input type="number" id="botMaxInp" name="bot_max" min="0" max="5000" step="50" value="<?= $_curBMax ?>" oninput="evalCapacityWarn()" style="width:88px;" required>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="pLimInp" class="sub" style="font-size:.82rem;">Human Slot Cap:</label>
+            <input type="number" id="pLimInp" name="player_limit" min="1" max="2000" value="<?= $playerLimit ?>" oninput="evalCapacityWarn()" style="width:80px;" required>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.84rem;cursor:pointer;">
+            <input type="checkbox" id="ahAutoChk" name="ah_auto" value="1"<?= $_ahAutoUi ? ' checked' : '' ?> onchange="toggleAhAuto()" style="width:15px;height:15px;accent-color:#238636;">
+            Auto-Scale AH (15&times; Bots)
+          </label>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="ahMinInp" class="sub" style="font-size:.82rem;">AH Min:</label>
+            <input type="number" id="ahMinInp" name="ah_min" min="0" max="150000" step="500" value="<?= $_ahMinUi ?>" oninput="evalCapacityWarn()" style="width:88px;"<?= $_ahAutoUi ? ' readonly' : '' ?> required>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="ahMaxInp" class="sub" style="font-size:.82rem;">AH Max:</label>
+            <input type="number" id="ahMaxInp" name="ah_max" min="0" max="150000" step="500" value="<?= $_ahMaxUi ?>" oninput="evalCapacityWarn()" style="width:88px;"<?= $_ahAutoUi ? ' readonly' : '' ?> required>
+          </div>
+        </div>
+        <div id="capSmartWarn" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:.82rem;color:#94a3b8;line-height:1.5;"></div>
+      </div>
+
       <div class="card" style="margin-top:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
           <h2 style="margin:0;border:none;padding:0;">Automated Backup &amp; Core Update Crons</h2>
@@ -1081,9 +1172,13 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         <div class="create-form" style="align-items:center;gap:14px;flex-wrap:wrap;">
           <div style="display:inline-flex;align-items:center;gap:6px;">
             <label for="bkpHrsSel" class="sub" style="font-size:.82rem;">DB Backup Interval:</label>
-            <select id="bkpHrsSel" name="backup_hours" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
+            <select id="bkpHrsSel" name="backup_hours" onchange="evalCapacityWarn()" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
               <?php foreach ([1, 2, 3, 4, 6, 12, 24] as $_bh): ?><option value="<?= $_bh ?>"<?= $_bkpHrs === $_bh ? ' selected' : '' ?>>Every <?= $_bh ?> hour<?= $_bh === 1 ? '' : 's' ?></option><?php endforeach; ?>
             </select>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <label for="bkpKeepInp" class="sub" style="font-size:.82rem;">Max Snapshots Kept:</label>
+            <input type="number" id="bkpKeepInp" name="backup_max_keep" min="10" max="3000" step="10" value="<?= intval($bm['max_keep'] ?? 750) ?>" oninput="evalCapacityWarn()" style="width:86px;" required>
           </div>
           <span style="color:var(--border);">|</span>
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:.84rem;cursor:pointer;">
@@ -1101,7 +1196,49 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         </div>
       </div>
     </form>
-    <script>function toggleResetCadence(v){document.getElementById('resetDowWrap').style.display=(v==='weekly')?'inline-flex':'none';document.getElementById('resetDomWrap').style.display=(v==='monthly')?'inline-flex':'none';}</script>
+    <script>function toggleResetCadence(v){document.getElementById('resetDowWrap').style.display=(v==='weekly')?'inline-flex':'none';document.getElementById('resetDomWrap').style.display=(v==='monthly')?'inline-flex':'none';}
+function evalCapacityWarn(){
+  const c=document.getElementById('capCard'),hR=+c?.dataset.ramGb||32,hC=+c?.dataset.cpuCores||8,rM=+c?.dataset.recMax||2000,rC=+c?.dataset.recCap||30;
+  const bMin=+document.getElementById('botMinInp')?.value||0,bMax=+document.getElementById('botMaxInp')?.value||0,pCap=+document.getElementById('pLimInp')?.value||30;
+  const aMax=+document.getElementById('ahMaxInp')?.value||30000,bHrs=+document.getElementById('bkpHrsSel')?.value||3,bKeep=+document.getElementById('bkpKeepInp')?.value||750;
+  const eR=+(6.5+bMax*0.0055+pCap*0.015+aMax*0.000006).toFixed(1),eD=((bKeep*30+aMax*0.006)/1024).toFixed(1),rD=Math.round((bHrs*bKeep)/24);
+  const tier=eR<=24?'32GB Baseline Tier':(eR<=52?'64GB Tier':'128GB+ Tier');
+  const pill=document.getElementById('capHostPill'),box=document.getElementById('capSmartWarn'); if(!box)return;
+  let w=[],sev=eR>hR*0.88||bMax>rM*1.5;
+  if(bMax<bMin)w.push('AI Bots Max should be >= Min.');
+  if(sev)w.push('HOST OVERLOAD RISK: '+bMax.toLocaleString()+' bots requires ~'+eR+' GB peak RAM on '+hR+'GB / '+hC+'-thread host (rec max: '+rM.toLocaleString()+').');
+  else if(bMax>rM)w.push('ABOVE '+hR+'GB / '+hC+'-THREAD CEILING ('+rM.toLocaleString()+' bots): ~'+eR+' GB peak RAM — watch worldserver tick diff.');
+  if(pCap>rC*3)w.push('High human cap ('+pCap.toLocaleString()+' vs '+rC+' ceiling).');
+  if(aMax>75000)w.push('High AH pool ('+aMax.toLocaleString()+' listings increases DB backup size & scan latency).');
+  if(bKeep>1500)w.push('Large disk retention (~'+eD+' GB).');
+  if(pill){
+    pill.className='badge '+(sev?'b-ban':(w.length?'b-gm':'b-on'));
+    pill.innerHTML=hR+'GB / '+hC+'-Thread Ceiling: '+Math.max(100,Math.floor(rM*0.75/50)*50).toLocaleString()+'–'+rM.toLocaleString()+' Bots &bull; '+rC+' Cap &bull; Peak Est: ~'+eR+' GB';
+  }
+  const topColor=sev?'#f87171':(w.length?'#fbbf24':'#34d399');
+  const topLine='<div style="font-weight:700;color:'+topColor+';margin-bottom:3px;">Configured Peak: ~'+eR+' GB RAM ('+tier+')</div>';
+  const subLine=w.length
+    ?'<div style="color:'+(sev?'#fca5a5':'#fcd34d')+';font-size:.78rem;"><strong>'+(sev?'Critical Warning':'Advisory')+':</strong> '+w.join(' ')+' <span class="sub">(&bull; Host Ceiling: '+hR+' GB / '+hC+' Threads &bull; ~'+eD+' GB Disk &bull; ~'+rD+'d Retention)</span></div>'
+    :'<div class="sub" style="font-size:.78rem;">Host Ceiling: '+hR+' GB / '+hC+' Threads &bull; ~'+eD+' GB Backup Disk &bull; ~'+rD+'d Retention &mdash; Realm Name &amp; AH bounds update immediately; bots &amp; slot cap apply on next restart.</div>';
+  box.innerHTML=topLine+subLine;
+}
+function toggleAhAuto(){
+  const auto=document.getElementById('ahAutoChk')?.checked;
+  const aMin=document.getElementById('ahMinInp'),aMax=document.getElementById('ahMaxInp');
+  if(!aMin||!aMax)return;
+  aMin.readOnly=!!auto;aMax.readOnly=!!auto;
+  aMin.style.opacity=auto?'0.65':'1';aMax.style.opacity=auto?'0.65':'1';
+  if(auto){
+    const bMin=+document.getElementById('botMinInp')?.value||0,bMax=+document.getElementById('botMaxInp')?.value||0;
+    aMin.value=Math.max(1000,bMin*15);aMax.value=Math.max(+aMin.value,bMax*15);
+  }
+  evalCapacityWarn();
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('botMinInp')?.addEventListener('input',()=>{if(document.getElementById('ahAutoChk')?.checked)toggleAhAuto();});
+  document.getElementById('botMaxInp')?.addEventListener('input',()=>{if(document.getElementById('ahAutoChk')?.checked)toggleAhAuto();});
+  toggleAhAuto();
+});</script>
     <div class="card" id="bkpCard" style="margin-top:18px;">
       <h2>Database Backups &amp; Atomic Restore (<?= number_format($totalBkpRows) ?>)</h2>
       <p class="sub" style="margin:-6px 0 12px;">Archives cover <code>acore_auth</code>, <code>acore_characters</code>, and <code>acore_playerbots</code> (10 per page).</p>
