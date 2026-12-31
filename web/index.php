@@ -1141,14 +1141,20 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h2 style="margin:0;border:none;padding:0;">Realm Identity, AI Bots &amp; Player Capacity</h2><span id="capHostPill" class="badge b-on"><?= $_hostRamGb ?>GB / <?= $_cpuCores ?>-Thread Ceiling: <?= number_format($_recMinBots) ?>–<?= number_format($_recMaxBots) ?> Bots &bull; <?= $_recHumanCap ?> Cap &bull; Peak Est: ~18.1 GB</span></div>
           <span class="sub" style="font-size:.8rem;">Staff (<code>GM 1+</code>) always bypass the human slot cap</span>
         </div>
-        <div class="create-form" style="align-items:center;gap:9px;flex-wrap:wrap;">
-          <label class="sub" style="font-size:.8rem;">Realm:</label><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars($realmName) ?>" style="width:135px;" required>
-          <label class="sub" style="font-size:.8rem;">Bots Min:</label><input type="number" id="botMinInp" name="bot_min" min="0" max="5000" step="50" value="<?= $_curBMin ?>" oninput="evalCapacityWarn()" style="width:72px;" required>
-          <label class="sub" style="font-size:.8rem;">Bots Max:</label><input type="number" id="botMaxInp" name="bot_max" min="0" max="5000" step="50" value="<?= $_curBMax ?>" oninput="evalCapacityWarn()" style="width:72px;" required>
-          <label class="sub" style="font-size:.8rem;">Human Cap:</label><input type="number" id="pLimInp" name="player_limit" min="1" max="2000" value="<?= $playerLimit ?>" oninput="evalCapacityWarn()" style="width:64px;" required>
-          <label style="display:inline-flex;align-items:center;gap:5px;font-size:.8rem;cursor:pointer;"><input type="checkbox" id="ahAutoChk" name="ah_auto" value="1"<?= $_ahAutoUi ? " checked" : "" ?> onchange="toggleAhAuto()" style="width:14px;height:14px;accent-color:#238636;">Auto AH (15&times;)</label>
-          <label class="sub" style="font-size:.8rem;">AH Min:</label><input type="number" id="ahMinInp" name="ah_min" min="0" max="150000" step="500" value="<?= $_ahMinUi ?>" oninput="evalCapacityWarn()" style="width:76px;"<?= $_ahAutoUi ? " readonly" : "" ?> required>
-          <label class="sub" style="font-size:.8rem;">AH Max:</label><input type="number" id="ahMaxInp" name="ah_max" min="0" max="150000" step="500" value="<?= $_ahMaxUi ?>" oninput="evalCapacityWarn()" style="width:76px;"<?= $_ahAutoUi ? " readonly" : "" ?> required>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#101319;border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:10px;">
+          <label for="hwScaleSlider" style="font-size:.82rem;font-weight:600;color:#e2e8f0;white-space:nowrap;">Quick Hardware Scale:</label>
+          <input type="range" id="hwScaleSlider" min="1" max="100" value="3" oninput="applyHwScale(this.value)" style="flex:1;min-width:180px;accent-color:#238636;cursor:pointer;">
+          <span id="hwScalePct" class="badge b-on" style="min-width:52px;text-align:center;">67%</span>
+          <span id="hwScalePlain" class="sub" style="font-size:.8rem;">67% of your machine &rarr; 1,500–2,000 AI bots &bull; 30 human players &bull; 30,000 AH items</span>
+        </div>
+        <div class="create-form" style="align-items:center;gap:10px;flex-wrap:wrap;">
+          <label class="sub" style="font-size:.8rem;">Realm:</label><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars($realmName) ?>" style="width:145px;" required>
+          <input type="hidden" name="ah_auto" value="1">
+          <label class="sub" style="font-size:.8rem;">Bots Min:</label><input type="number" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>" readonly tabindex="-1" style="width:72px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">Bots Max:</label><input type="number" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>" readonly tabindex="-1" style="width:72px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">Human Cap:</label><input type="number" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>" readonly tabindex="-1" style="width:66px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">AH Min (15&times;):</label><input type="number" id="ahMinInp" name="ah_min" value="<?= $_ahMinUi ?>" readonly tabindex="-1" style="width:78px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">AH Max (15&times;):</label><input type="number" id="ahMaxInp" name="ah_max" value="<?= $_ahMaxUi ?>" readonly tabindex="-1" style="width:78px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
         </div>
         <div id="capSmartWarn" style="margin-top:8px;font-size:.82rem;color:#94a3b8;line-height:1.45;"></div>
       </div>
@@ -1171,30 +1177,57 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       </div>
     </form>
     <script>function toggleResetCadence(v){document.getElementById('resetDowWrap').style.display=(v==='weekly')?'inline-flex':'none';document.getElementById('resetDomWrap').style.display=(v==='monthly')?'inline-flex':'none';}
-function evalCapacityWarn(){
-  const c=document.getElementById('capCard'),hR=+c?.dataset.ramGb||32,hC=+c?.dataset.cpuCores||8,rM=+c?.dataset.recMax||2000,rC=+c?.dataset.recCap||30;
-  const bMin=+document.getElementById('botMinInp')?.value||0,bMax=+document.getElementById('botMaxInp')?.value||0,pCap=+document.getElementById('pLimInp')?.value||30;
-  const aMax=+document.getElementById('ahMaxInp')?.value||30000,bHrs=+document.getElementById('bkpHrsSel')?.value||3,bKeep=+document.getElementById('bkpKeepInp')?.value||750;
-  const eR=+(6.5+bMax*0.0055+pCap*0.015+aMax*0.000006).toFixed(1),eD=((bKeep*30+aMax*0.006)/1024).toFixed(1),rD=Math.round((bHrs*bKeep)/24);
-  const tier=eR<=24?'32GB Baseline Tier':(eR<=52?'64GB Tier':'128GB+ Tier');
-  const pill=document.getElementById('capHostPill'),box=document.getElementById('capSmartWarn'); if(!box)return;
-  let w=[],sev=eR>hR*0.88||bMax>rM*1.5;
-  if(bMax<bMin)w.push('AI Bots Max should be >= Min.');
-  if(sev)w.push('HOST OVERLOAD RISK: '+bMax.toLocaleString()+' bots requires ~'+eR+' GB peak RAM on '+hR+'GB / '+hC+'-thread host (rec max: '+rM.toLocaleString()+').');
-  else if(bMax>rM)w.push('ABOVE '+hR+'GB / '+hC+'-THREAD CEILING ('+rM.toLocaleString()+' bots): ~'+eR+' GB peak RAM — watch worldserver tick diff.');
-  if(pCap>rC*3)w.push('High human cap ('+pCap.toLocaleString()+' vs '+rC+' ceiling).');
-  if(aMax>75000)w.push('High AH pool ('+aMax.toLocaleString()+' listings increases DB backup size & scan latency).');
-  if(bKeep>1500)w.push('Large disk retention (~'+eD+' GB).');
-  if(pill){
-    pill.className='badge '+(sev?'b-ban':(w.length?'b-gm':'b-on'));
-    pill.innerHTML=hR+'GB / '+hC+'-Thread Ceiling: '+Math.max(100,Math.floor(rM*0.75/50)*50).toLocaleString()+'–'+rM.toLocaleString()+' Bots &bull; '+rC+' Cap &bull; Peak Est: ~'+eR+' GB';
+function applyHwScale(pct){
+  pct=Math.max(1,Math.min(100,parseInt(pct||"67",10)));
+  const card=document.getElementById("capCard");
+  const recMax=parseInt(card?.dataset.recMax||"3000",10);
+  const ramGb=parseInt(card?.dataset.ramGb||"32",10);
+  const safeRam=Math.max(8,Math.round(ramGb*0.85));
+  const maxPlayers=Math.min(1000,Math.max(30,Math.floor((safeRam-6.5-(recMax*0.0055))*40)));
+  let bMax=Math.max(50,Math.round((recMax*(pct/100))/50)*50);
+  let bMin=Math.max(25,Math.round((bMax*0.75)/25)*25);
+  let pCap=Math.max(5,Math.round((maxPlayers*(pct/100))/5)*5);
+  const iB0=document.getElementById("botMinInp"),iB1=document.getElementById("botMaxInp"),iP=document.getElementById("pLimInp");
+  if(iB0)iB0.value=bMin; if(iB1)iB1.value=bMax; if(iP)iP.value=pCap;
+  evalCapacityWarn(true);
+}
+function evalCapacityWarn(fromSlider){
+  const card=document.getElementById("capCard"),box=document.getElementById("capSmartWarn");
+  if(!card||!box)return;
+  const ramGb=parseInt(card.dataset.ramGb||"32",10),cores=parseInt(card.dataset.cpuCores||"4",10);
+  const recMax=parseInt(card.dataset.recMax||"3000",10);
+  const bMin=parseInt(document.getElementById("botMinInp")?.value||"1500",10);
+  const bMax=parseInt(document.getElementById("botMaxInp")?.value||"2000",10);
+  const pCap=parseInt(document.getElementById("pLimInp")?.value||"30",10);
+  const bHrs=parseInt(document.getElementById("bkpHrsSel")?.value||"3",10);
+  const bKeep=parseInt(document.getElementById("bkpKeepInp")?.value||"750",10);
+  if(true){
+    const a0=Math.max(1000,bMin*15),a1=Math.max(a0,bMax*15);
+    const i0=document.getElementById("ahMinInp"),i1=document.getElementById("ahMaxInp");
+    if(i0)i0.value=a0; if(i1)i1.value=a1;
   }
-  const topColor=sev?'#f87171':(w.length?'#fbbf24':'#34d399');
-  const topLine='<div style="font-weight:700;color:'+topColor+';margin-bottom:3px;">Configured Peak: ~'+eR+' GB RAM ('+tier+')</div>';
-  const subLine=w.length
-    ?'<div style="color:'+(sev?'#fca5a5':'#fcd34d')+';font-size:.78rem;"><strong>'+(sev?'Critical Warning':'Advisory')+':</strong> '+w.join(' ')+' <span class="sub">(&bull; Host Ceiling: '+hR+' GB / '+hC+' Threads &bull; ~'+eD+' GB Disk &bull; ~'+rD+'d Retention)</span></div>'
-    :'<div class="sub" style="font-size:.78rem;">Host Ceiling: '+hR+' GB / '+hC+' Threads &bull; ~'+eD+' GB Backup Disk &bull; ~'+rD+'d Retention &mdash; Realm Name &amp; AH bounds update immediately; bots &amp; slot cap apply on next restart.</div>';
-  box.innerHTML=topLine+subLine;
+  const ahMax=parseInt(document.getElementById("ahMaxInp")?.value||"30000",10);
+  const safeRam=Math.max(8,Math.round(ramGb*0.85));
+  const peakGb=6.5+(bMax*0.0055)+(pCap*0.02)+(ahMax*0.000005);
+  const leftGb=Math.max(0,safeRam-peakGb).toFixed(1);
+  const pctRam=Math.min(999,Math.round((peakGb/safeRam)*100));
+  const maxSafePlayers=Math.min(1000,Math.max(30,Math.floor((safeRam-6.5-(bMax*0.0055))*40)));
+  const scalePct=(pCap===30&&bMax===2000)?3:Math.max(1,Math.min(100,Math.round((pCap/maxSafePlayers)*100)));
+  const sld=document.getElementById("hwScaleSlider"),pctBadge=document.getElementById("hwScalePct"),plainTxt=document.getElementById("hwScalePlain");
+  if(sld&&!fromSlider)sld.value=scalePct;
+  const dispPct=sld?parseInt(sld.value,10):scalePct;
+  if(pctBadge)pctBadge.textContent=dispPct+"%";
+  if(plainTxt)plainTxt.innerHTML=dispPct+"% of your machine &rarr; <strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>";
+  const diskGb=(bKeep*0.0295).toFixed(1),retDays=Math.round((bKeep*bHrs)/24);
+  let color="#4ade80",label="Safe",msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &bull; At 100% scale, your "+ramGb+" GB / "+cores+"-Thread host handles up to ~"+recMax.toLocaleString()+" AI bots + ~"+maxSafePlayers.toLocaleString()+" human players.";
+  if(bMin>bMax){
+    color="#fbbf24"; label="Check Numbers"; msg="Bots Min ("+bMin.toLocaleString()+") cannot be higher than Bots Max ("+bMax.toLocaleString()+").";
+  }else if(peakGb>safeRam){
+    color="#f87171"; label="Overload Risk"; msg="Needs ~"+peakGb.toFixed(1)+" GB RAM, which exceeds your "+safeRam+" GB safe limit ("+ramGb+" GB total) &mdash; slide Quick Hardware Scale below 100%.";
+  }else if(bMax>recMax||pCap>maxSafePlayers){
+    color="#fbbf24"; label="Heavy Load"; msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &mdash; above 100% safe ceiling (~"+recMax.toLocaleString()+" bots / ~"+maxSafePlayers.toLocaleString()+" players).";
+  }
+  box.innerHTML="<strong style=\"color:"+color+";\">"+label+" &mdash;</strong> "+msg+"<br><span class=\"sub\">What you get: "+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots + "+pCap.toLocaleString()+" human players + "+ahMax.toLocaleString()+" AH items (~"+leftGb+" GB RAM headroom left) &bull; Backups: ~"+diskGb+" GB disk (~"+retDays+" days kept).</span>";
 }
 function toggleAhAuto(){
   const auto=document.getElementById('ahAutoChk')?.checked;
