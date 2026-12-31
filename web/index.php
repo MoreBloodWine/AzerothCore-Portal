@@ -12,7 +12,7 @@ if ($__pubUrl !== '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isse
     }
 }
 
-define('APP_VERSION', 'v1.0.2 - FINAL');
+define('APP_VERSION', 'v1.0.3 - FINAL');
 define('GITHUB_REPO', 'MoreBloodWine/AzerothCore-Portal');
 
 function acFetchGithubFile($relPath){ $rel=ltrim($relPath,"/"); $ctx=stream_context_create(["http"=>["timeout"=>10,"header"=>"User-Agent: AzerothCore-Portal\r\nAccept: application/vnd.github.raw\r\n"]]); $rawUrl=sprintf("https://%s.%s/%s/main/%s?t=%d","raw","githubusercontent.com",GITHUB_REPO,$rel,time()); $body=@file_get_contents($rawUrl,false,$ctx); if(is_string($body)&&strlen($body)>50&&strpos($body,"<?php")!==false)return $body; $apiUrl=sprintf("https://%s.%s/repos/%s/contents/%s?ref=main","api","github.com",GITHUB_REPO,$rel); $apiBody=@file_get_contents($apiUrl,false,$ctx); if(is_string($apiBody)&&strlen($apiBody)>50){ if(strpos($apiBody,"<?php")!==false)return $apiBody; $j=json_decode($apiBody,true); if(is_array($j)&&!empty($j["content"])){ $dec=base64_decode($j["content"]); if(is_string($dec)&&strlen($dec)>50)return $dec; } } return false; }
@@ -1143,8 +1143,9 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#101319;border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:10px;">
           <label for="hwScaleSlider" style="font-size:.82rem;font-weight:600;color:#e2e8f0;white-space:nowrap;">Quick Hardware Scale:</label>
-          <input type="range" id="hwScaleSlider" min="1" max="100" value="3" oninput="applyHwScale(this.value)" style="flex:1;min-width:180px;accent-color:#238636;cursor:pointer;">
-          <span id="hwScalePct" class="badge b-on" style="min-width:52px;text-align:center;">67%</span>
+          <select id="hwScaleMult" onchange="applyHwScale(document.getElementById('hwScaleSlider').value)" style="background:#181b22;border:1px solid var(--border);color:#fff;padding:4px 7px;border-radius:5px;font-size:.8rem;font-weight:600;" title="Capacity Multiplier"><option value="1" selected>1&times;</option><option value="2">2&times;</option><option value="3">3&times;</option><option value="4">4&times;</option></select>
+          <input type="range" id="hwScaleSlider" min="1" max="100" value="66" oninput="applyHwScale(this.value)" style="flex:1;min-width:160px;accent-color:#238636;cursor:pointer;">
+          <span id="hwScalePct" class="badge b-on" style="min-width:64px;text-align:center;">66% (1&times;)</span>
           <span id="hwScalePlain" class="sub" style="font-size:.8rem;">67% of your machine &rarr; 1,500–2,000 AI bots &bull; 30 human players &bull; 30,000 AH items</span>
         </div>
         <div class="create-form" style="align-items:center;gap:10px;flex-wrap:wrap;">
@@ -1178,15 +1179,16 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     </form>
     <script>function toggleResetCadence(v){document.getElementById('resetDowWrap').style.display=(v==='weekly')?'inline-flex':'none';document.getElementById('resetDomWrap').style.display=(v==='monthly')?'inline-flex':'none';}
 function applyHwScale(pct){
-  pct=Math.max(1,Math.min(100,parseInt(pct||"67",10)));
+  pct=Math.max(1,Math.min(100,parseInt(pct||"66",10)));
+  const mult=Math.max(1,Math.min(4,parseInt(document.getElementById("hwScaleMult")?.value||"1",10)));
   const card=document.getElementById("capCard");
   const recMax=parseInt(card?.dataset.recMax||"3000",10);
   const ramGb=parseInt(card?.dataset.ramGb||"32",10);
   const safeRam=Math.max(8,Math.round(ramGb*0.85));
   const maxPlayers=Math.min(1000,Math.max(30,Math.floor((safeRam-6.5-(recMax*0.0055))*40)));
-  let bMax=Math.max(50,Math.round((recMax*(pct/100))/50)*50);
+  let bMax=Math.min(20000,Math.max(50,Math.round((recMax*(pct/100)*mult)/50)*50));
   let bMin=Math.max(25,Math.round((bMax*0.75)/25)*25);
-  let pCap=Math.max(5,Math.round((maxPlayers*(pct/100))/5)*5);
+  let pCap=Math.min(10000,Math.max(5,Math.round((maxPlayers*(pct/100)*mult)/5)*5));
   const iB0=document.getElementById("botMinInp"),iB1=document.getElementById("botMaxInp"),iP=document.getElementById("pLimInp");
   if(iB0)iB0.value=bMin; if(iB1)iB1.value=bMax; if(iP)iP.value=pCap;
   evalCapacityWarn(true);
@@ -1201,31 +1203,36 @@ function evalCapacityWarn(fromSlider){
   const pCap=parseInt(document.getElementById("pLimInp")?.value||"30",10);
   const bHrs=parseInt(document.getElementById("bkpHrsSel")?.value||"3",10);
   const bKeep=parseInt(document.getElementById("bkpKeepInp")?.value||"750",10);
-  if(true){
-    const a0=Math.max(1000,bMin*15),a1=Math.max(a0,bMax*15);
-    const i0=document.getElementById("ahMinInp"),i1=document.getElementById("ahMaxInp");
-    if(i0)i0.value=a0; if(i1)i1.value=a1;
-  }
-  const ahMax=parseInt(document.getElementById("ahMaxInp")?.value||"30000",10);
+  const a0=Math.max(1000,bMin*15),a1=Math.max(a0,bMax*15);
+  const i0=document.getElementById("ahMinInp"),i1=document.getElementById("ahMaxInp");
+  if(i0)i0.value=a0; if(i1)i1.value=a1;
+  const ahMax=a1;
   const safeRam=Math.max(8,Math.round(ramGb*0.85));
   const peakGb=6.5+(bMax*0.0055)+(pCap*0.02)+(ahMax*0.000005);
   const leftGb=Math.max(0,safeRam-peakGb).toFixed(1);
   const pctRam=Math.min(999,Math.round((peakGb/safeRam)*100));
   const maxSafePlayers=Math.min(1000,Math.max(30,Math.floor((safeRam-6.5-(bMax*0.0055))*40)));
-  const scalePct=(pCap===30&&bMax===2000)?3:Math.max(1,Math.min(100,Math.round((pCap/maxSafePlayers)*100)));
+  const multEl=document.getElementById("hwScaleMult");
+  if(!fromSlider&&multEl){
+    const autoMult=Math.max(1,Math.min(4,Math.ceil(Math.max(bMax/recMax,pCap/maxSafePlayers))));
+    multEl.value=String(autoMult);
+  }
+  const mult=Math.max(1,Math.min(4,parseInt(multEl?.value||"1",10)));
+  const scalePct=(pCap===30&&bMax===2000&&mult===1)?3:Math.max(1,Math.min(100,Math.round((pCap/(maxSafePlayers*mult))*100)));
   const sld=document.getElementById("hwScaleSlider"),pctBadge=document.getElementById("hwScalePct"),plainTxt=document.getElementById("hwScalePlain");
   if(sld&&!fromSlider)sld.value=scalePct;
   const dispPct=sld?parseInt(sld.value,10):scalePct;
-  if(pctBadge)pctBadge.textContent=dispPct+"%";
-  if(plainTxt)plainTxt.innerHTML=dispPct+"% of your machine &rarr; <strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>";
+  if(pctBadge){
+    pctBadge.textContent=dispPct+"% ("+mult+"×)";
+    pctBadge.className="badge "+(peakGb>safeRam?"b-ban":((bMax>recMax||pCap>maxSafePlayers)?"b-gm":"b-on"));
+  }
+  if(plainTxt)plainTxt.innerHTML=dispPct+"% @ "+mult+"&times; &rarr; <strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>";
   const diskGb=(bKeep*0.0295).toFixed(1),retDays=Math.round((bKeep*bHrs)/24);
-  let color="#4ade80",label="Safe",msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &bull; At 100% scale, your "+ramGb+" GB / "+cores+"-Thread host handles up to ~"+recMax.toLocaleString()+" AI bots + ~"+maxSafePlayers.toLocaleString()+" human players.";
-  if(bMin>bMax){
-    color="#fbbf24"; label="Check Numbers"; msg="Bots Min ("+bMin.toLocaleString()+") cannot be higher than Bots Max ("+bMax.toLocaleString()+").";
-  }else if(peakGb>safeRam){
-    color="#f87171"; label="Overload Risk"; msg="Needs ~"+peakGb.toFixed(1)+" GB RAM, which exceeds your "+safeRam+" GB safe limit ("+ramGb+" GB total) &mdash; slide Quick Hardware Scale below 100%.";
+  let color="#4ade80",label="Safe",msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &bull; At 100% (1&times;), your "+ramGb+" GB / "+cores+"-Thread host handles up to ~"+recMax.toLocaleString()+" AI bots + ~"+maxSafePlayers.toLocaleString()+" human players.";
+  if(peakGb>safeRam){
+    color="#f87171"; label="Overload Risk"; msg="Needs ~"+peakGb.toFixed(1)+" GB RAM ("+pctRam+"%), which exceeds your "+safeRam+" GB safe limit ("+ramGb+" GB total) &mdash; lower the multiplier or slider.";
   }else if(bMax>recMax||pCap>maxSafePlayers){
-    color="#fbbf24"; label="Heavy Load"; msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &mdash; above 100% safe ceiling (~"+recMax.toLocaleString()+" bots / ~"+maxSafePlayers.toLocaleString()+" players).";
+    color="#fbbf24"; label="Heavy Load"; msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &mdash; above 100% (1&times;) safe ceiling (~"+recMax.toLocaleString()+" bots / ~"+maxSafePlayers.toLocaleString()+" players).";
   }
   box.innerHTML="<strong style=\"color:"+color+";\">"+label+" &mdash;</strong> "+msg+"<br><span class=\"sub\">What you get: "+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots + "+pCap.toLocaleString()+" human players + "+ahMax.toLocaleString()+" AH items (~"+leftGb+" GB RAM headroom left) &bull; Backups: ~"+diskGb+" GB disk (~"+retDays+" days kept).</span>";
 }
