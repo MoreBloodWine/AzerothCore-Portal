@@ -358,8 +358,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_xml = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_cmdTxt, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
             $_ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sUser . ':' . $_sPass) . "\r\nContent-Length: " . strlen($_xml) . "\r\n", 'content' => $_xml, 'timeout' => 6, 'ignore_errors' => true]]);
             $_resp = @file_get_contents('http://ac-worldserver:7878/', false, $_ctx);
-            $flash = ($_resp !== false && strpos($_resp, '<result>') !== false) ? ('Sent live in-game broadcast: ' . $_cmdTxt) : 'SOAP broadcast failed — check ac-worldserver.';
-            $flashType = ($_resp !== false && strpos($_resp, '<result>') !== false) ? 'ok' : 'err';
+            $flash = ($_resp !== false && strpos($_resp, '<result>') !== false && stripos($_resp, 'permission') === false && stripos($_resp, 'There is no such command') === false) ? ('Sent live in-game broadcast: ' . $_cmdTxt) : 'SOAP broadcast failed — check ac-worldserver.';
+            $flashType = ($_resp !== false && strpos($_resp, '<result>') !== false && stripos($_resp, 'permission') === false && stripos($_resp, 'There is no such command') === false) ? 'ok' : 'err';
         }
     } elseif ($action === 'save_reset_schedule' && $isOwner) {
         $_SESSION['ac_next_tab'] = 'maintenance';
