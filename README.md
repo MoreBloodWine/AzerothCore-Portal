@@ -74,6 +74,7 @@ For players using browsers without File System Access API support (such as Firef
 ![AzerothCore Addon Manager](screenshots/addon-installer.png)
 
 ### Owner-Only Maintenance Suite (`Cron Schedules`, `Broadcasts` & `Hardware Capacity`)
+Features a flexible **Server Reset & In-Game Broadcast** scheduler (with instant direct-SOAP **Test Broadcast**), a layman-friendly **`1% – 100%` Quick Hardware Scale** slider with **`1× – 4×`** multiplier (auto-scaling **AI Bots Min/Max**, **Human Slot Cap**, and **`15×` Auto-AH Listings** with live Green/Yellow/Red RAM headroom readouts), automated **DB Backup / Weekly Core Update** cron controls, and one-click **Reset Defaults**.
 ![Owner-Only Maintenance Suite](screenshots/maintenance.png)
 
 ### Database Backups & Atomic Restore
