@@ -2,6 +2,10 @@
 
 All notable changes to **AzerothCore Portal** will be documented in this file.
 
+## [v1.0.5] (2026-12-31)
+* **Single-Scale Multi-Realm Mode (`Single PvE`, `Single PvP`, `Dual-Realm PvE + PvP`):** Added a **Realm Mode** selector inside the **Maintenance** tab that lets the Realm Owner switch seamlessly between a single PvE realm, a single PvP realm, or a side-by-side **Dual-Realm (`PvE` on `8085` + `PvP` on `8086`)** deployment—automatically provisioning `acore_world_pvp` / `acore_characters_pvp` / `acore_playerbots_pvp`, adding second-worldserver RAM overhead into the live Green/Yellow/Red scale math, and mirroring the configured bots, player cap, and AH listings onto each realm (doubling combined RAM and upload load)—preserving existing characters with **zero wipes** when switching `Single PvE` ↔ `Single PvP` or expanding `Single PvE` → `Dual-Realm`.
+* **Immediate `Save & Restart (5m Warn)` Live SOAP Countdown:** Added a confirmation-gated **Save & Restart (5m Warn)** action button that saves all Maintenance & Realm Capacity changes and broadcasts an immediate 5-minute in-game restart warning (`server restart 300`) across active worldservers.
+
 ## [v1.0.4] (2026-12-31)
 * **ISP Connection Tier Selector & Upload Bottleneck Delineation (`Coax 100M–2G`, `High-Split Coax`, `Fiber 300M–10G`, `DSL/5G/Starlink`):** Added a grouped ISP connection selector with a built-in `?` plain-English upload guide directly beside the **Quick Hardware Scale** slider and `1× – 4×` multiplier—evaluating both hardware RAM/CPU headroom and real-world upload bandwidth (`~70 Kbps/player`) so asymmetric cable/coax users get accurate player-cap warnings alongside fiber users.
 

@@ -12,7 +12,7 @@ if ($__pubUrl !== '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isse
     }
 }
 
-define('APP_VERSION', 'v1.0.4');
+define('APP_VERSION', 'v1.0.5');
 define('GITHUB_REPO', 'MoreBloodWine/AzerothCore-Portal');
 
 function acFetchGithubFile($relPath){ $rel=ltrim($relPath,"/"); $ctx=stream_context_create(["http"=>["timeout"=>10,"header"=>"User-Agent: AzerothCore-Portal\r\nAccept: application/vnd.github.raw\r\n"]]); $rawUrl=sprintf("https://%s.%s/%s/main/%s?t=%d","raw","githubusercontent.com",GITHUB_REPO,$rel,time()); $body=@file_get_contents($rawUrl,false,$ctx); if(is_string($body)&&strlen($body)>50&&strpos($body,"<?php")!==false)return $body; $apiUrl=sprintf("https://%s.%s/repos/%s/contents/%s?ref=main","api","github.com",GITHUB_REPO,$rel); $apiBody=@file_get_contents($apiUrl,false,$ctx); if(is_string($apiBody)&&strlen($apiBody)>50){ if(strpos($apiBody,"<?php")!==false)return $apiBody; $j=json_decode($apiBody,true); if(is_array($j)&&!empty($j["content"])){ $dec=base64_decode($j["content"]); if(is_string($dec)&&strlen($dec)>50)return $dec; } } return false; }
@@ -369,7 +369,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'message' => '{cadence} {time} maintenance — back in ~2 minutes!',
             'backup_hours' => 3, 'backup_max_keep' => 750,
             'upd_enabled' => true, 'upd_dow' => 0, 'upd_time' => '04:00',
-            'realm_name' => 'AzerothCore', 'bot_min' => 1500, 'bot_max' => 2000,
+            'realm_mode' => 'single_pve', 'realm_name' => 'AzerothCore', 'bot_min' => 1500, 'bot_max' => 2000,
             'player_limit' => 30, 'ah_auto' => true, 'ah_min' => 22500, 'ah_max' => 30000
         ];
         if (@file_put_contents('/ac_backups/.reset_schedule.json', json_encode($defArr, JSON_PRETTY_PRINT)) === false) {
@@ -443,13 +443,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fullArr['ah_auto'] = $ahAutoIn;
             $fullArr['ah_min'] = $ahMinIn;
             $fullArr['ah_max'] = $ahMaxIn;
+            $fullArr['realm_mode'] = in_array($_POST['realm_mode'] ?? '', ['single_pve', 'single_pvp', 'dual'], true) ? $_POST['realm_mode'] : 'single_pve';
+            if (!empty($_POST['apply_restart_now'])) {
+                $_cmdApply = 'server restart 300 Realm configuration updated - server restarting in 5 minutes to apply new settings. Please wrap up and find a safe spot!';
+                $_sU = $curUser; $_sP = '';
+                if (is_file('/ac_backups/.soap_maint.env')) {
+                    foreach (@file('/ac_backups/.soap_maint.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $_el) {
+                        if (strpos($_el, 'SOAP_USER=') === 0) $_sU = trim(substr($_el, 10));
+                        if (strpos($_el, 'SOAP_PASS=') === 0) $_sP = trim(substr($_el, 10));
+                    }
+                }
+                if ($_sP !== '') {
+                    $_ns = 'http://' . 'schemas.xmlsoap.org' . '/soap/envelope/';
+                    $_xBody = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="' . $_ns . '" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_cmdApply, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
+                    foreach (['ac-worldserver', 'ac-worldserver-pvp'] as $_wsH) {
+                        $_ctxA = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sU . ':' . $_sP) . "\r\nContent-Length: " . strlen($_xBody) . "\r\n", 'content' => $_xBody, 'timeout' => 4, 'ignore_errors' => true]]);
+                        @file_get_contents('http://' . $_wsH . ':7878/', false, $_ctxA);
+                    }
+                }
+            }
             if (@file_put_contents('/ac_backups/.reset_schedule.json', json_encode($fullArr, JSON_PRETTY_PRINT)) === false) { $flash = 'Save failed: /ac_backups/.reset_schedule.json is not writable by www-data.'; $flashType = 'err'; }
             $bmFile = '/var/www/html/.backup_meta.json';
             $bm = is_file($bmFile) ? (json_decode((string)@file_get_contents($bmFile), true) ?: []) : [];
             $bm['interval_hours'] = $bkpHrs;
             $bm['max_keep'] = $bkpKeepIn;
             @file_put_contents($bmFile, json_encode($bm));
-            if ($flashType !== 'err') { $flash = 'Realm capacity, AI bot targets, backup retention & maintenance schedules saved.'; $flashType = 'ok'; }
+            if ($flashType !== 'err') { $flash = !empty($_POST['apply_restart_now']) ? 'Settings saved & 5-minute in-game restart countdown broadcast sent!' : 'Realm capacity, AI bot targets, backup retention & maintenance schedules saved.'; $flashType = 'ok'; }
         }
     } elseif ($action === 'restore_backup' && $isOwner) {
         $bFile = basename(trim($_POST['backup_file'] ?? ''));
@@ -549,7 +568,10 @@ if (file_exists('/var/www/html/.backup_meta.json')) {
         $ih = intval($bm['interval_hours']); $mk = intval($bm['max_keep'] ?? 0); $cnt = is_dir('/ac_backups') ? count(array_filter(@scandir('/ac_backups') ?: [], fn($f) => preg_match('/^ac_backup_.*\.sql\.gz$/', $f))) : intval($bm['count'] ?? 0); $days = ($ih > 0 && $mk > 0) ? round(($ih * $mk) / 24) : 0; $backupStr = "Auto-Backups Every " . number_format($ih) . "h" . ($mk > 0 ? " (" . number_format($cnt) . "/" . number_format($mk) . " Kept &bull; ~" . number_format($days) . "d Retention)" : "");
     }
 }
-$subParts = [htmlspecialchars($realmName), $botTargetStr, number_format($playerLimit) . " Human Slot Cap + Admin Bypass"];
+$_hdrMode = is_array($_plCfg) ? ($_plCfg['realm_mode'] ?? 'single_pve') : 'single_pve';
+$_hdrModeLbl = $_hdrMode === 'dual' ? 'PvP &amp; PvE' : ($_hdrMode === 'single_pvp' ? 'PvP' : 'PvE');
+$_hdrModeCls = $_hdrMode === 'dual' ? 'b-gm2' : ($_hdrMode === 'single_pvp' ? 'b-gm' : 'b-on');
+$subParts = [$botTargetStr, number_format($playerLimit) . " Human Slot Cap + Admin Bypass"];
 if ($backupStr !== "") $subParts[] = $backupStr;
 $dynamicSub = implode(" &bull; ", $subParts);
 $uptimeStr = sprintf('%sd %dh %dm', number_format(floor($uptimeSec/86400)), floor(($uptimeSec%86400)/3600), floor(($uptimeSec%3600)/60));
@@ -739,6 +761,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:10px;">
         <span class="badge b-on" style="font-size:.8rem;padding:3px 9px;"><span id="uptimeBadge">Uptime: <?= $uptimeStr ?></span></span>
+        <span class="badge <?= $_hdrModeCls ?>" style="font-size:.8rem;padding:3px 9px;"><?= $_hdrModeLbl ?></span>
         <span class="sub" style="white-space:nowrap;"><?= $dynamicSub ?></span>
       </div>
       <span class="sub" style="white-space:nowrap;font-variant-numeric:tabular-nums;">Last refreshed: <span id="refTime"></span> &bull; Live sync in <span id="refSec" style="display:inline-block;min-width:3ch;text-align:left;">15s</span></span>
@@ -1179,14 +1202,16 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <span id="hwScalePct" class="badge b-on" style="min-width:64px;text-align:center;">66% (1&times;)</span>
           <span id="hwScalePlain" class="sub" style="font-size:.8rem;">67% of your machine &rarr; 1,500–2,000 AI bots &bull; 30 human players &bull; 30,000 AH items</span>
         </div>
-        <div class="create-form" style="align-items:center;gap:10px;flex-wrap:wrap;">
-          <label class="sub" style="font-size:.8rem;">Realm:</label><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars($realmName) ?>" style="width:145px;" required>
+        <div class="create-form" style="align-items:center;gap:7px;flex-wrap:wrap;">
+          <?php $_rModeUi = in_array($_rstCfg['realm_mode'] ?? '', ['single_pve', 'single_pvp', 'dual'], true) ? $_rstCfg['realm_mode'] : 'single_pve'; ?>
+          <label class="sub" style="font-size:.8rem;">Mode:</label><select id="realmModeSel" name="realm_mode" onchange="evalCapacityWarn(true)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><option value="single_pve"<?= $_rModeUi === 'single_pve' ? ' selected' : '' ?>>Single Realm — PvE</option><option value="single_pvp"<?= $_rModeUi === 'single_pvp' ? ' selected' : '' ?>>Single Realm — PvP</option><option value="dual"<?= $_rModeUi === 'dual' ? ' selected' : '' ?>>Dual-Realm — PvE + PvP</option></select>
+          <label class="sub" style="font-size:.8rem;">Realm:</label><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars(preg_replace('/\s*\((PvE|PvP)\)$/', '', $realmName)) ?>" style="width:120px;" required>
           <input type="hidden" name="ah_auto" value="1">
-          <label class="sub" style="font-size:.8rem;">Bots Min:</label><input type="number" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>" readonly tabindex="-1" style="width:72px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">Bots Max:</label><input type="number" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>" readonly tabindex="-1" style="width:72px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">Human Cap:</label><input type="number" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>" readonly tabindex="-1" style="width:66px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">AH Min (15&times;):</label><input type="number" id="ahMinInp" name="ah_min" value="<?= $_ahMinUi ?>" readonly tabindex="-1" style="width:78px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
-          <label class="sub" style="font-size:.8rem;">AH Max (15&times;):</label><input type="number" id="ahMaxInp" name="ah_max" value="<?= $_ahMaxUi ?>" readonly tabindex="-1" style="width:78px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">Bots Min:</label><input type="number" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>" readonly tabindex="-1" style="width:62px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">Bots Max:</label><input type="number" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>" readonly tabindex="-1" style="width:62px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">Human Cap:</label><input type="number" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>" readonly tabindex="-1" style="width:58px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">AH Min (15&times;):</label><input type="number" id="ahMinInp" name="ah_min" value="<?= $_ahMinUi ?>" readonly tabindex="-1" style="width:68px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
+          <label class="sub" style="font-size:.8rem;">AH Max (15&times;):</label><input type="number" id="ahMaxInp" name="ah_max" value="<?= $_ahMaxUi ?>" readonly tabindex="-1" style="width:68px;background:#0b0d11;color:#94a3b8;border-color:#1f2430;pointer-events:none;">
         </div>
         <div id="capSmartWarn" style="margin-top:8px;font-size:.82rem;color:#94a3b8;line-height:1.45;"></div>
       </div>
@@ -1204,7 +1229,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
             <select name="upd_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_updDow === $_di ? " selected" : "" ?>><?= $_dn ?></option><?php endforeach; ?></select>
             <input type="time" name="upd_time" value="<?= htmlspecialchars($_updTime) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" required>
           </div>
-          <div style="display:inline-flex;align-items:center;gap:8px;"><button type="submit" name="action" value="reset_maint_defaults" class="btn btn-sm btn-dark" onclick="return confirm('Restore all Maintenance & Realm Capacity settings to factory defaults?');">Reset Defaults</button><button type="submit" class="btn btn-sm btn-green">Save All Maintenance Settings</button></div>
+          <div style="display:inline-flex;align-items:center;gap:8px;"><button type="submit" name="action" value="reset_maint_defaults" class="btn btn-sm btn-dark" onclick="return confirm('Restore all Maintenance & Realm Capacity settings to factory defaults?');">Reset Defaults</button><button type="submit" name="apply_restart_now" value="1" class="btn btn-sm btn-amber" onclick="return confirm('Save settings and broadcast a 5-minute restart countdown in-game right now?');">Save &amp; Restart (5m Warn)</button><button type="submit" class="btn btn-sm btn-green">Save All Maintenance Settings</button></div>
         </div>
       </div>
     </form>
@@ -1238,11 +1263,14 @@ function evalCapacityWarn(fromSlider){
   const i0=document.getElementById("ahMinInp"),i1=document.getElementById("ahMaxInp");
   if(i0)i0.value=a0; if(i1)i1.value=a1;
   const ahMax=a1;
+  const rMode=document.getElementById("realmModeSel")?.value||"single_pve";
+  const isDual=(rMode==="dual");
+  const totBMin=isDual?bMin*2:bMin, totBMax=isDual?bMax*2:bMax, totPCap=isDual?pCap*2:pCap, totAhMax=isDual?ahMax*2:ahMax;
   const safeRam=Math.max(8,Math.round(ramGb*0.85));
-  const peakGb=6.5+(bMax*0.0055)+(pCap*0.02)+(ahMax*0.000005);
+  const peakGb=(isDual?12.0:6.5)+(totBMax*0.0055)+(totPCap*0.02)+(totAhMax*0.000005);
   const leftGb=Math.max(0,safeRam-peakGb).toFixed(1);
   const pctRam=Math.min(999,Math.round((peakGb/safeRam)*100));
-  const maxSafePlayers=Math.min(1000,Math.max(30,Math.floor((safeRam-6.5-(bMax*0.0055))*40)));
+  const maxSafePlayers=Math.min(1000,Math.max(30,Math.floor((safeRam-(isDual?12.0:6.5)-(totBMax*0.0055))*40)));
   const multEl=document.getElementById("hwScaleMult");
   if(!fromSlider&&multEl){
     const autoMult=Math.max(1,Math.min(4,Math.ceil(Math.max(bMax/recMax,pCap/maxSafePlayers))));
@@ -1271,16 +1299,19 @@ function evalCapacityWarn(fromSlider){
     sat_leo:{up:20,safe:140,name:"Starlink / Satellite"}
   };
   const ci=connMap[connType]||connMap.coax_1g;
-  const upMbps=Math.max(2,Math.round(pCap*0.07));
+  const upMbps=Math.max(2,Math.round(totPCap*0.07));
   const netOver=upMbps>ci.up;
   const netWarn=!netOver&&upMbps>(ci.up*0.65);
   const hwOver=peakGb>safeRam;
-  const hwHeavy=bMax>recMax||pCap>maxSafePlayers;
+  const hwHeavy=totBMax>recMax||totPCap>maxSafePlayers;
   if(pctBadge){
     pctBadge.textContent=dispPct+"% ("+mult+"×)";
     pctBadge.className="badge "+((hwOver||netOver)?"b-ban":((hwHeavy||netWarn)?"b-gm":"b-on"));
   }
-  if(plainTxt)plainTxt.innerHTML=dispPct+"% @ "+mult+"&times; &rarr; <strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>";
+  if(plainTxt){
+    const splitNote=isDual?(" <span class=\"sub\">per realm &rarr; <strong>"+totBMin.toLocaleString()+"–"+totBMax.toLocaleString()+" total bots</strong> &bull; <strong>"+totPCap.toLocaleString()+" total players</strong></span>"):"";
+    plainTxt.innerHTML=dispPct+"% @ "+mult+"&times; &rarr; <strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>"+splitNote;
+  }
   const diskGb=(bKeep*0.0295).toFixed(1),retDays=Math.round((bKeep*bHrs)/24);
   const recPct=Math.max(1,Math.min(100,Math.round((ci.safe/maxSafePlayers)*100)));
   let color="#4ade80",label="Safe",msg="Hardware ("+peakGb.toFixed(1)+"/"+safeRam+" GB RAM, "+pctRam+"%) and "+ci.name+" (~"+upMbps+" of ~"+ci.up.toLocaleString()+" Mbps upload) both have plenty of headroom.";
@@ -1295,7 +1326,7 @@ function evalCapacityWarn(fromSlider){
   }else if(hwHeavy){
     color="#fbbf24"; label="Heavy Hardware Load"; msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &mdash; above 100% (1&times;) safe ceiling (~"+recMax.toLocaleString()+" bots / ~"+maxSafePlayers.toLocaleString()+" players).";
   }
-  box.innerHTML="<strong style=\"color:"+color+";\">"+label+" &mdash;</strong> "+msg+"<br><span class=\"sub\">What you get: "+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots + "+pCap.toLocaleString()+" human players + "+ahMax.toLocaleString()+" AH items (~"+leftGb+" GB RAM headroom left &bull; ~"+upMbps+" Mbps upload) &bull; Backups: ~"+diskGb+" GB disk (~"+retDays+" days kept).</span>";
+  box.innerHTML="<strong style=\"color:"+color+";\">"+label+" &mdash;</strong> "+msg+"<br><span class=\"sub\">What you get: "+totBMin.toLocaleString()+"–"+totBMax.toLocaleString()+" AI bots + "+totPCap.toLocaleString()+" human players + "+totAhMax.toLocaleString()+" AH items (~"+leftGb+" GB RAM headroom left &bull; ~"+upMbps+" Mbps upload) &bull; Backups: ~"+diskGb+" GB disk (~"+retDays+" days kept).</span>";
 }
 function toggleAhAuto(){
   const auto=document.getElementById('ahAutoChk')?.checked;

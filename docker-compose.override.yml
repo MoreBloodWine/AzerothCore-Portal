@@ -79,6 +79,81 @@ services:
       AC_APPENDER_PLAYERBOTS: "2,6,1,Playerbots.log,w"
       AC_LOGGER_PLAYERBOTS: "6,Playerbots"
 
+  ac-worldserver-pvp:
+    container_name: ac-worldserver-pvp
+    image: acore/ac-wotlk-worldserver:${DOCKER_IMAGE_TAG:-master}
+    networks:
+      - ac-network
+    env_file:
+      ${DOCKER_AC_ENV_FILE:-conf/dist/env.ac}
+    profiles:
+      - dual
+    ports:
+      - "8086:8085"
+      - "7879:7878"
+    mem_limit: 24g
+    restart: unless-stopped
+    volumes:
+      - ${DOCKER_VOL_ETC:-./env/dist/etc}:/azerothcore/env/dist/etc
+      - ./env/dist/logs_pvp:/azerothcore/env/dist/logs_pvp:delegated
+      - ${DOCKER_VOL_DATA:-ac-client-data}:/azerothcore/env/dist/data/:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./modules:/azerothcore/modules:ro
+      - ./etc/modules/playerbots.conf:/azerothcore/env/dist/etc/modules/playerbots.conf:ro
+      - ./etc/modules/mod_ahbot.conf:/azerothcore/env/dist/etc/modules/mod_ahbot.conf:ro
+      - ./etc/modules/Solocraft.conf:/azerothcore/env/dist/etc/modules/Solocraft.conf:ro
+      - ./etc/modules/mod_aoe_loot.conf:/azerothcore/env/dist/etc/modules/mod_aoe_loot.conf:ro
+    environment:
+      AC_REALM_ID: "2"
+      AC_GAME_TYPE: "1"
+      AC_DATA_DIR: "/azerothcore/env/dist/data"
+      AC_LOGS_DIR: "/azerothcore/env/dist/logs_pvp"
+      AC_LOGIN_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
+      AC_WORLD_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_world_pvp"
+      AC_CHARACTER_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_characters_pvp"
+      AC_PLAYERBOTS_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_playerbots_pvp"
+      AC_PLAYER_LIMIT: "30"
+      AC_ALLOW_TWO_SIDE_INTERACTION_CALENDAR: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_CHAT: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_CHANNEL: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_GROUP: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_GUILD: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_AUCTION: "1"
+      AC_ALLOW_TWO_SIDE_INTERACTION_MAIL: "1"
+      AC_ALLOW_TWO_SIDE_WHO_LIST: "1"
+      AC_ALLOW_TWO_SIDE_ADD_FRIEND: "1"
+      AC_ALLOW_TWO_SIDE_TRADE: "1"
+      AC_BATTLEGROUND_CROSSFACTION_ENABLED: "1"
+      AC_ENABLE_PLAYER_SETTINGS: "1"
+      AC_RATE_XP_KILL: "1"
+      AC_RATE_XP_QUEST: "1"
+      AC_RATE_XP_EXPLORE: "1"
+      AC_SOAP_ENABLED: "1"
+      AC_SOAP_IP: "0.0.0.0"
+      AC_GM_LOGIN_STATE: "0"
+      AC_GM_VISIBLE: "1"
+      AC_PRELOAD_ALL_NON_INSTANCED_MAP_GRIDS: "1"
+      AC_MAP_UPDATE_THREADS: "6"
+      AC_QUESTS_IGNORE_AUTO_ACCEPT: "1"
+      AC_LEAVE_GROUP_ON_LOGOUT_ENABLED: "1"
+      AC_AI_PLAYERBOT_RANDOM_BOT_AUTOLOGIN: "1"
+      AC_AI_PLAYERBOT_MIN_RANDOM_BOTS: "1500"
+      AC_AI_PLAYERBOT_MAX_RANDOM_BOTS: "2000"
+      AC_AI_PLAYERBOT_BOT_ACTIVE_ALONE: "50"
+      AC_AI_PLAYERBOT_ENABLE_GUILD: "1"
+      AC_AUCTION_HOUSE_BOT_ENABLE: "1"
+      AC_APPENDER_SERVER: "2,6,1,Server.log,w"
+      AC_APPENDER_ERRORS: "2,3,1,Errors.log,w"
+      AC_LOGGER_ROOT: "4,Console Server Errors"
+      AC_LOGGER_SERVER: "6,Console Server Errors"
+      AC_LOGGER_SCRIPTS: "2,Console Server Errors"
+      AC_LOGGER_SQL_SQL: "2,Console Server Errors"
+      AC_LOGGER_ENTITIES_PLAYER_CHEAT: "2,Console Server Errors"
+      AC_LOGGER_MAPS: "2,Console Server Errors"
+      AC_APPENDER_PLAYERBOTS: "2,6,1,Playerbots.log,w"
+      AC_LOGGER_PLAYERBOTS: "6,Playerbots"
+
   ac-web:
     build:
       context: ./web

@@ -5,6 +5,32 @@ chmod 775 "$SCRIPT_DIR/backups" 2>/dev/null || true
 chmod 664 "$SCRIPT_DIR/backups/.reset_schedule"* "$SCRIPT_DIR/etc/modules/playerbots.conf" 2>/dev/null || true
 [ -f "$SCRIPT_DIR/.soap_maint.env" ] && cp -f "$SCRIPT_DIR/.soap_maint.env" "$SCRIPT_DIR/backups/.soap_maint.env" && chown root:33 "$SCRIPT_DIR/backups/.soap_maint.env" && chmod 640 "$SCRIPT_DIR/backups/.soap_maint.env" 2>/dev/null || true
 
+if [ "$1" = "apply_now" ]; then
+    ENV_FILE="$SCRIPT_DIR/.soap_maint.env"
+    [ -f "$ENV_FILE" ] && . "$ENV_FILE"
+    MSG="Realm configuration updated - server restarting in 5 minutes to apply new settings. Please wrap up and find a safe spot!"
+    for CTR in ac-worldserver ac-worldserver-pvp; do
+        if docker ps --format '{{.Names}}' | grep -qx "$CTR" && [ -n "$SOAP_USER" ] && [ -n "$SOAP_PASS" ]; then
+            docker exec -e SOAP_U="$SOAP_USER" -e SOAP_P="$SOAP_PASS" -e SOAP_CMD="server restart 300 $MSG" "$CTR" bash -c '
+                AUTH=$(printf "%s:%s" "$SOAP_U" "$SOAP_P" | base64 -w0)
+                NS="http://""schemas.xmlsoap.org""/soap/envelope/"
+                BODY="<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="$NS" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>${SOAP_CMD}</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>"
+                exec 3<>/dev/tcp/127.0.0.1/7878
+                printf "POST / HTTP/1.1
+Host: 127.0.0.1:7878
+Authorization: Basic %s
+Content-Type: text/xml; charset=utf-8
+Content-Length: %d
+Connection: close
+
+%s" "$AUTH" "${#BODY}" "$BODY" >&3
+                cat <&3 >/dev/null
+            ' >/dev/null 2>&1 || true
+        fi
+    done
+    exit 0
+fi
+
 if [ "$1" = "restart_warn" ] || [ "$1" = "test_warn" ]; then
     ENV_FILE="/volume1/docker/azerothcore/.soap_maint.env"
     [ -f "$ENV_FILE" ] || ENV_FILE="$(dirname "$(readlink -f "$0")")/.soap_maint.env"
@@ -54,6 +80,40 @@ PY
     exit 0
 fi
 
+# Sync Single (PvE/PvP) vs Dual-Realm (PvE + PvP) topology from .reset_schedule.json
+if [ -f "$SCRIPT_DIR/backups/.reset_schedule.json" ]; then
+    eval "$(python3 - << 'PY'
+import json, shlex
+d = json.load(open("/volume1/docker/azerothcore/backups/.reset_schedule.json"))
+rm = d.get("realm_mode", "single_pve")
+rn = str(d.get("realm_name") or "AzerothCore").strip()[:28]
+bmin = max(0, int(d.get("bot_min", 1500)))
+bmax = max(bmin, int(d.get("bot_max", 2000)))
+plim = max(1, int(d.get("player_limit", 30)))
+ahmin = max(0, int(d.get("ah_min", 22500)))
+ahmax = max(ahmin, int(d.get("ah_max", 30000)))
+print(f"R_MODE={shlex.quote(rm)}; R_NAME={shlex.quote(rn)}; R_BMIN={bmin}; R_BMAX={bmax}; R_PLIM={plim}; R_AHMIN={ahmin}; R_AHMAX={ahmax}")
+PY
+)"
+    if [ "$R_MODE" = "dual" ]; then
+        docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS acore_world_pvp; CREATE DATABASE IF NOT EXISTS acore_characters_pvp; CREATE DATABASE IF NOT EXISTS acore_playerbots_pvp;"' >/dev/null 2>&1
+        HAS_TBL=$(docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='acore_world_pvp';"' 2>/dev/null)
+        if [ "${HAS_TBL:-0}" -eq 0 ]; then
+            docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world_pvp' >/dev/null 2>&1
+            docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_characters | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters_pvp' >/dev/null 2>&1
+            docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_playerbots | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_playerbots_pvp' >/dev/null 2>&1
+        fi
+        docker exec ac-database sh -c "mysql -uroot -p"\$MYSQL_ROOT_PASSWORD" acore_auth -e "UPDATE realmlist SET name='${R_NAME} (PvE)', icon=0, port=8085 WHERE id=1; INSERT INTO realmlist (id, name, address, localAddress, localSubnetMask, port, icon, flag, timezone, allowedSecurityLevel, population, gamebuild) SELECT 2, '${R_NAME} (PvP)', address, localAddress, localSubnetMask, 8086, 1, 0, timezone, allowedSecurityLevel, 0, gamebuild FROM realmlist WHERE id=1 ON DUPLICATE KEY UPDATE name='${R_NAME} (PvP)', port=8086, icon=1;"" >/dev/null 2>&1
+        docker exec ac-database sh -c "mysql -uroot -p"\$MYSQL_ROOT_PASSWORD" acore_world_pvp -e "UPDATE mod_auctionhousebot SET minitems=${R_AHMIN}, maxitems=${R_AHMAX} WHERE auctionhouse=7;"" >/dev/null 2>&1
+        cd "$SCRIPT_DIR" && docker compose -f docker-compose.yml -f docker-compose.override.yml --profile dual up -d ac-worldserver-pvp >/dev/null 2>&1 || true
+    else
+        G_TYPE=0; G_ICON=0
+        [ "$R_MODE" = "single_pvp" ] && G_TYPE=1 && G_ICON=1
+        docker exec ac-database sh -c "mysql -uroot -p"\$MYSQL_ROOT_PASSWORD" acore_auth -e "UPDATE realmlist SET name='${R_NAME}', icon=${G_ICON}, port=8085 WHERE id=1; DELETE FROM realmlist WHERE id=2;"" >/dev/null 2>&1
+        docker exec ac-worldserver sed -i "s/^GameType\s*=.*/GameType = ${G_TYPE}/" /azerothcore/env/dist/etc/worldserver.conf >/dev/null 2>&1 || true
+        cd "$SCRIPT_DIR" && docker compose -f docker-compose.yml -f docker-compose.override.yml --profile dual stop ac-worldserver-pvp >/dev/null 2>&1 || true
+    fi
+fi
 # Ensure SOAP is enabled and bound to 0.0.0.0 in worldserver.conf
 docker exec ac-worldserver sed -i 's/^SOAP\.Enabled\s*=.*/SOAP.Enabled = 1/; s/^SOAP\.IP\s*=.*/SOAP.IP = "0.0.0.0"/; s/^SOAP\.AllowedIPs\s*=/#SOAP.AllowedIPs =/' /azerothcore/env/dist/etc/worldserver.conf >/dev/null 2>&1 || true
 cd /volume1/docker/azerothcore || exit 1
