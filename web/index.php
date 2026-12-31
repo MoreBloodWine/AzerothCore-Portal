@@ -361,6 +361,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flash = ($_resp !== false && strpos($_resp, '<result>') !== false && stripos($_resp, 'permission') === false && stripos($_resp, 'There is no such command') === false) ? ('Sent live in-game broadcast: ' . $_cmdTxt) : 'SOAP broadcast failed — check ac-worldserver.';
             $flashType = ($_resp !== false && strpos($_resp, '<result>') !== false && stripos($_resp, 'permission') === false && stripos($_resp, 'There is no such command') === false) ? 'ok' : 'err';
         }
+    } elseif ($action === 'reset_maint_defaults' && $isOwner) {
+        $_SESSION['ac_next_tab'] = 'maintenance';
+        $defArr = [
+            'enabled' => false, 'freq' => 'daily', 'dow' => 0, 'dom' => 1,
+            'reset_time' => '06:00', 'warn_min' => 5,
+            'message' => '{cadence} {time} maintenance — back in ~2 minutes!',
+            'backup_hours' => 3, 'backup_max_keep' => 750,
+            'upd_enabled' => true, 'upd_dow' => 0, 'upd_time' => '04:00',
+            'realm_name' => 'AzerothCore', 'bot_min' => 1500, 'bot_max' => 2000,
+            'player_limit' => 30, 'ah_auto' => true, 'ah_min' => 22500, 'ah_max' => 30000
+        ];
+        if (@file_put_contents('/ac_backups/.reset_schedule.json', json_encode($defArr, JSON_PRETTY_PRINT)) === false) {
+            $flash = 'Reset failed: /ac_backups/.reset_schedule.json is not writable by www-data.'; $flashType = 'err';
+        } else {
+            @touch('/ac_backups/.reset_schedule_dirty'); @chmod('/ac_backups/.reset_schedule_dirty', 0666);
+            @$authDb->query("UPDATE acore_auth.realmlist SET name='AzerothCore' WHERE id=1");
+            @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=22500, maxitems=30000 WHERE auctionhouse=7");
+            $pbRaw = is_file('/etc/playerbots.conf') ? (string)@file_get_contents('/etc/playerbots.conf') : '';
+            if ($pbRaw !== '') {
+                $pbRaw = preg_replace('/^AiPlayerbot\.MinRandomBots\s*=.*$/m', 'AiPlayerbot.MinRandomBots = 1500', $pbRaw, 1);
+                $pbRaw = preg_replace('/^AiPlayerbot\.MaxRandomBots\s*=.*$/m', 'AiPlayerbot.MaxRandomBots = 2000', $pbRaw, 1);
+                @file_put_contents('/etc/playerbots.conf', $pbRaw);
+            }
+            $flash = 'All Maintenance & Realm Capacity settings restored to factory defaults.'; $flashType = 'ok';
+        }
     } elseif ($action === 'save_reset_schedule' && $isOwner) {
         $_SESSION['ac_next_tab'] = 'maintenance';
         $enabled = !empty($_POST['reset_enabled']);
@@ -1141,7 +1166,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
             <select name="upd_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_updDow === $_di ? " selected" : "" ?>><?= $_dn ?></option><?php endforeach; ?></select>
             <input type="time" name="upd_time" value="<?= htmlspecialchars($_updTime) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" required>
           </div>
-          <button type="submit" class="btn btn-sm btn-green">Save All Maintenance Settings</button>
+          <div style="display:inline-flex;align-items:center;gap:8px;"><button type="submit" name="action" value="reset_maint_defaults" class="btn btn-sm btn-dark" onclick="return confirm('Restore all Maintenance & Realm Capacity settings to factory defaults?');">Reset Defaults</button><button type="submit" class="btn btn-sm btn-green">Save All Maintenance Settings</button></div>
         </div>
       </div>
     </form>
