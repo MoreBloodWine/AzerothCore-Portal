@@ -13,12 +13,12 @@ $dbPass = getenv('MYSQL_ROOT_PASSWORD') ?: '';
 if ($dbPass === '' && preg_match('/\$DB_PASS\s*=\s*[\'"]([^\'"]+)[\'"]/', $idxRaw, $m)) {
     $dbPass = $m[1];
 }
-$curVer = preg_match('/define\(\'APP_VERSION\',\s*\'(v[0-9.]+)\'\)/', $idxRaw, $vm) ? $vm[1] : 'v1.0.0';
+$appVer = preg_match("/define\('APP_VERSION',\s*'([^']+)'\)/", $idxRaw, $vm) ? $vm[1] : 'v1.0.2 - FINAL';
 $uSt = is_file(__DIR__ . '/.update_state.json') ? json_decode(@file_get_contents(__DIR__ . '/.update_state.json'), true) : null;
 $authDb = new mysqli('ac-database', 'root', $dbPass, 'acore_auth');
 // Ensure Cross-Faction AH Bot (house 7) holds 15k-30k listings on Day-1 first boot
 if (isset($authDb) && $authDb instanceof mysqli && !$authDb->connect_errno) {
-    @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=15000, maxitems=30000 WHERE auctionhouse=7 AND (minitems < 15000 OR maxitems < 30000)");
+    $_ahC = is_file("/ac_backups/.reset_schedule.json") ? json_decode((string)@file_get_contents("/ac_backups/.reset_schedule.json"), true) : null; $_ahA = !is_array($_ahC) || !array_key_exists("ah_auto", $_ahC) || !empty($_ahC["ah_auto"]); $_b0 = is_array($_ahC) && isset($_ahC["bot_min"]) ? intval($_ahC["bot_min"]) : 1500; $_b1 = is_array($_ahC) && isset($_ahC["bot_max"]) ? intval($_ahC["bot_max"]) : 2000; $_m0 = $_ahA ? max(1000, $_b0 * 15) : max(0, intval($_ahC["ah_min"] ?? 15000)); $_m1 = $_ahA ? max($_m0, $_b1 * 15) : max($_m0, intval($_ahC["ah_max"] ?? 30000)); @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=$_m0, maxitems=$_m1 WHERE auctionhouse=7 AND (minitems <> $_m0 OR maxitems <> $_m1)");
     @$authDb->query("UPDATE acore_world.mod_auctionhousebot SET minitems=0, maxitems=0 WHERE auctionhouse IN (2,6) AND (minitems > 0 OR maxitems > 0)");
 }
 $charDb = new mysqli('ac-database', 'root', $dbPass, 'acore_characters');
@@ -33,7 +33,7 @@ $curU = strtoupper($_SESSION['ac_admin'] ?? '');
 $cRow = $curU !== '' ? $authDb->query("SELECT id FROM account WHERE username = '" . $authDb->real_escape_string($curU) . "'")->fetch_assoc() : null;
 $curUid = intval($cRow['id'] ?? 0);
 $isOwnerApi = ($ownerUid > 0 && $curUid === $ownerUid);
-$updAvail = $isOwnerApi && is_array($uSt) && !empty($uSt['available']) && version_compare(ltrim($uSt['latest'] ?? '', 'v'), ltrim($curVer, 'v'), '>');
+$updAvail = $isOwnerApi && is_array($uSt) && !empty($uSt['available']) && version_compare(ltrim($uSt['latest'] ?? '', 'v'), ltrim($appVer, 'v'), '>');
 $upRow = $authDb->query("SELECT starttime FROM uptime WHERE realmid = 1 ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
 $uptimeSec = $upRow ? max(0, time() - intval($upRow['starttime'])) : 0;
 $uptimeStr = sprintf('%sd %dh %dm', number_format(floor($uptimeSec/86400)), floor(($uptimeSec%86400)/3600), floor(($uptimeSec%3600)/60));
@@ -49,7 +49,7 @@ $guilds = intval($charDb->query("SELECT COUNT(*) c FROM guild")->fetch_assoc()['
 echo json_encode([
     'ok' => true,
     'uptime' => 'Uptime: ' . $uptimeStr,
-    'app_version' => $curVer,
+    'app_version' => $appVer,
     'update_available' => $updAvail,
     'cards' => [
         number_format($onlineHumans),

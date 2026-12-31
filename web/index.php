@@ -332,11 +332,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } elseif ($action === 'test_reset_warn' && $isOwner) {
-        @file_put_contents('/ac_backups/.reset_test_warn', '1');
-        @chmod('/ac_backups/.reset_test_warn', 0666);
-        $flash = 'Test in-game warning broadcast queued via SOAP (delivers within 60s without restarting).';
-        $flashType = 'ok';
+        $_SESSION['ac_next_tab'] = 'maintenance';
+        $_tCfg = is_file('/ac_backups/.reset_schedule.json') ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
+        $_tFreqRaw = in_array($_POST['reset_freq'] ?? '', ['daily', 'weekly', 'monthly'], true) ? $_POST['reset_freq'] : (string)($_tCfg['freq'] ?? 'daily');
+        $_tTimeRaw = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', trim((string)($_POST['reset_time'] ?? ''))) ? trim((string)$_POST['reset_time']) : (string)($_tCfg['reset_time'] ?? '06:00');
+        $_tMinsVal = isset($_POST['warn_min']) ? max(1, min(30, intval($_POST['warn_min']))) : max(1, min(30, intval($_tCfg['warn_min'] ?? 5)));
+        $_tTmplRaw = isset($_POST['reset_message']) && trim((string)$_POST['reset_message']) !== '' ? mb_substr(trim((string)$_POST['reset_message']), 0, 140) : trim((string)($_tCfg['message'] ?? '{cadence} {time} maintenance — back in ~2 minutes!'));
+        $_tOverride = ['freq' => $_tFreqRaw, 'reset_time' => $_tTimeRaw, 'warn_min' => $_tMinsVal, 'message' => $_tTmplRaw];
+        $_tMsg = str_replace(['{cadence}', '{time}', '{mins}'], [ucfirst($_tFreqRaw), date('g:i A', strtotime($_tTimeRaw)), strval($_tMinsVal)], $_tTmplRaw);
+        $_sUser = $curUser; $_sPass = '';
+        if (is_file('/ac_backups/.soap_maint.env')) {
+            foreach (@file('/ac_backups/.soap_maint.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $_el) {
+                if (strpos($_el, 'SOAP_USER=') === 0) $_sUser = trim(substr($_el, 10));
+                if (strpos($_el, 'SOAP_PASS=') === 0) $_sPass = trim(substr($_el, 10));
+            }
+        }
+        if ($_sPass === '') {
+            $_sec = is_file(__DIR__ . '/.soap_secret') ? (json_decode((string)@file_get_contents(__DIR__ . '/.soap_secret'), true) ?: []) : [];
+            $_sPass = $_sec[$curUser] ?? '';
+        }
+        if ($_sPass === '') {
+            $flash = 'SOAP credentials missing — save GM 3 password once in Live Console.'; $flashType = 'err';
+        } else {
+            $_cmdTxt = 'announce [TEST] ' . $_tMsg;
+            $_xml = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_cmdTxt, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
+            $_ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sUser . ':' . $_sPass) . "\r\nContent-Length: " . strlen($_xml) . "\r\n", 'content' => $_xml, 'timeout' => 6, 'ignore_errors' => true]]);
+            $_resp = @file_get_contents('http://ac-worldserver:7878/', false, $_ctx);
+            $flash = ($_resp !== false && strpos($_resp, '<result>') !== false) ? ('Sent live in-game broadcast: ' . $_cmdTxt) : 'SOAP broadcast failed — check ac-worldserver.';
+            $flashType = ($_resp !== false && strpos($_resp, '<result>') !== false) ? 'ok' : 'err';
+        }
     } elseif ($action === 'save_reset_schedule' && $isOwner) {
+        $_SESSION['ac_next_tab'] = 'maintenance';
         $enabled = !empty($_POST['reset_enabled']);
         $freq = in_array($_POST['reset_freq'] ?? '', ['daily', 'weekly', 'monthly'], true) ? $_POST['reset_freq'] : 'daily';
         $dow = max(0, min(6, intval($_POST['reset_dow'] ?? 0)));
@@ -392,14 +418,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fullArr['ah_auto'] = $ahAutoIn;
             $fullArr['ah_min'] = $ahMinIn;
             $fullArr['ah_max'] = $ahMaxIn;
-            @file_put_contents('/ac_backups/.reset_schedule.json', json_encode($fullArr, JSON_PRETTY_PRINT));
+            if (@file_put_contents('/ac_backups/.reset_schedule.json', json_encode($fullArr, JSON_PRETTY_PRINT)) === false) { $flash = 'Save failed: /ac_backups/.reset_schedule.json is not writable by www-data.'; $flashType = 'err'; }
             $bmFile = '/var/www/html/.backup_meta.json';
             $bm = is_file($bmFile) ? (json_decode((string)@file_get_contents($bmFile), true) ?: []) : [];
             $bm['interval_hours'] = $bkpHrs;
             $bm['max_keep'] = $bkpKeepIn;
             @file_put_contents($bmFile, json_encode($bm));
-            $flash = 'Realm capacity, AI bot targets, backup retention & maintenance schedules saved.';
-            $flashType = 'ok';
+            if ($flashType !== 'err') { $flash = 'Realm capacity, AI bot targets, backup retention & maintenance schedules saved.'; $flashType = 'ok'; }
         }
     } elseif ($action === 'restore_backup' && $isOwner) {
         $bFile = basename(trim($_POST['backup_file'] ?? ''));
@@ -584,7 +609,8 @@ foreach ($chars as $_c) {
     $_aid = intval($_c['account'] ?? 0);
     $toonCounts[$_aid] = ($toonCounts[$_aid] ?? 0) + 1;
 }
-$activeTab = ($isOwner && (($_GET['tab'] ?? '') === 'maintenance' || isset($_GET['bkp_p']))) ? 'maintenance' : 'overview';
+$_sessTab = $_SESSION['ac_next_tab'] ?? ''; unset($_SESSION['ac_next_tab']);
+$activeTab = ($isOwner && ($_sessTab === 'maintenance' || isset($_GET['bkp_p']))) ? 'maintenance' : 'overview';
 $backupFiles = [];
 if (is_dir('/ac_backups')) {
     foreach (@scandir('/ac_backups') ?: [] as $_fn) {
@@ -625,7 +651,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
 <title>AzerothCore Control & Telemetry Portal</title>
 <style>
   :root { --bg:#0f1115; --card:#181b22; --border:#2a2f3d; --text:#e2e8f0; --muted:#94a3b8; --blue:#1f2430; --green:#10b981; --red:#ef4444; --amber:#f59e0b; }
-  * { box-sizing:border-box; }
+  html { overflow-y:scroll; } * { box-sizing:border-box; }
   body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; margin:0; padding:24px 24px 20px; }
   .wrap { max-width:1380px; margin:0 auto; }
   .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
@@ -993,7 +1019,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       if(ac||cc){
         const tr=await fetch(window._tblRefreshUrl||location.href,{cache:"no-store"});
         const tdoc=new DOMParser().parseFromString(await tr.text(),"text/html");
-        if(ac&&!ac.querySelector("input.acc-chk:checked")&&(!document.activeElement||!ac.contains(document.activeElement))){
+        if(ac&&!ac.querySelector("input.acc-chk:checked")&&(!document.activeElement||!ac.contains(document.activeElement)||!/^(INPUT|SELECT)$/.test(document.activeElement.tagName))){
           const anext=tdoc.getElementById("accCard");
           if(anext) ac.innerHTML=anext.innerHTML;
         }
@@ -1033,6 +1059,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       if (is_file('/ac_backups/.reset_schedule.json')) {
           $_tmpRst = json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true);
           if (is_array($_tmpRst)) $_rstCfg = array_merge($_rstCfg, $_tmpRst);
+      if (!empty($_tOverride)) $_rstCfg = array_merge($_rstCfg, $_tOverride);
       }
       $_rstEnabled = !empty($_rstCfg['enabled']);
       $_rstFreq = in_array($_rstCfg['freq'] ?? '', ['daily', 'weekly', 'monthly'], true) ? $_rstCfg['freq'] : 'daily';
@@ -1053,146 +1080,68 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       $_badgeTxt = !$_rstEnabled ? 'Disabled' : ($_rstFreq === 'weekly' ? ('Active &bull; Weekly (' . $_dowNames[$_rstDow] . ' ' . $_rstDisp . ')') : ($_rstFreq === 'monthly' ? ('Active &bull; Monthly (' . $_ordFn($_rstDom) . ' ' . $_rstDisp . ')') : ('Active &bull; Daily (' . $_rstDisp . ')')));
       $_previewMsg = str_replace(['{cadence}', '{time}', '{mins}'], [ucfirst($_rstFreq), $_rstDisp, (string)$_warnMin], $_msgTmpl);
     ?>
-    <form method="post" action="/?tab=maintenance" style="margin:0;">
+    <form method="post" action="/" class="card" style="margin:0;">
       <input type="hidden" name="action" value="save_reset_schedule">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <h2 style="margin:0;border:none;padding:0;">Server Reset Schedule &amp; In-Game Broadcast</h2>
-            <span class="badge <?= $_rstEnabled ? 'b-on' : 'b-off' ?>"><?= $_badgeTxt ?></span>
-          </div>
-          <span class="sub" style="font-size:.82rem;"><?= $_rstEnabled ? "In-game {$_warnMin}-min warning broadcasts at {$_warnDisp}" : 'Automated server restart disabled by default' ?></span>
-        </div>
-        <div class="create-form" style="align-items:center;gap:12px;margin-top:8px;">
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.84rem;cursor:pointer;">
-            <input type="checkbox" name="reset_enabled" value="1"<?= $_rstEnabled ? ' checked' : '' ?> style="width:15px;height:15px;accent-color:#238636;">
-            Enable Automated Reset
-          </label>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="resetFreqSel" class="sub" style="font-size:.82rem;">Cadence:</label>
-            <select id="resetFreqSel" name="reset_freq" onchange="toggleResetCadence(this.value)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
-              <option value="daily"<?= $_rstFreq === 'daily' ? ' selected' : '' ?>>Daily</option>
-              <option value="weekly"<?= $_rstFreq === 'weekly' ? ' selected' : '' ?>>Weekly</option>
-              <option value="monthly"<?= $_rstFreq === 'monthly' ? ' selected' : '' ?>>Monthly</option>
-            </select>
-          </div>
-          <div id="resetDowWrap" style="display:<?= $_rstFreq === 'weekly' ? 'inline-flex' : 'none' ?>;align-items:center;gap:6px;">
-            <label for="resetDowSel" class="sub" style="font-size:.82rem;">Day:</label>
-            <select id="resetDowSel" name="reset_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
-              <?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_rstDow === $_di ? ' selected' : '' ?>><?= $_dn ?></option><?php endforeach; ?>
-            </select>
-          </div>
-          <div id="resetDomWrap" style="display:<?= $_rstFreq === 'monthly' ? 'inline-flex' : 'none' ?>;align-items:center;gap:6px;">
-            <label for="resetDomSel" class="sub" style="font-size:.82rem;">Day of Month:</label>
-            <select id="resetDomSel" name="reset_dom" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
-              <?php for ($_m = 1; $_m <= 28; $_m++): ?><option value="<?= $_m ?>"<?= $_rstDom === $_m ? ' selected' : '' ?>><?= $_ordFn($_m) ?></option><?php endfor; ?>
-            </select>
-          </div>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="resetTimeInp" class="sub" style="font-size:.82rem;">Reset Time:</label>
-            <input type="time" id="resetTimeInp" name="reset_time" value="<?= htmlspecialchars($_rstTimeVal) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;" required>
-          </div>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="warnMinSel" class="sub" style="font-size:.82rem;">Warning Lead:</label>
-            <select id="warnMinSel" name="warn_min" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
-              <?php foreach ([1, 2, 3, 5, 10, 15, 20, 30] as $_wm): ?><option value="<?= $_wm ?>"<?= $_warnMin === $_wm ? ' selected' : '' ?>><?= $_wm ?> min<?= $_wm === 1 ? '' : 's' ?> prior</option><?php endforeach; ?>
-            </select>
-          </div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;">
-          <label for="resetMsgInp" class="sub" style="font-size:.82rem;white-space:nowrap;">Broadcast Message:</label>
-          <input type="text" id="resetMsgInp" name="reset_message" maxlength="140" value="<?= htmlspecialchars($_msgTmpl) ?>" placeholder="{cadence} {time} maintenance — back in ~2 minutes!" style="flex:1;min-width:260px;">
-          <span class="sub" style="font-size:.76rem;">Tokens: <code>{cadence}</code> <code>{time}</code> <code>{mins}</code></span>
-        </div>
-        <div style="margin-top:8px;padding:7px 10px;background:#0d1117;border:1px solid var(--border);border-radius:6px;font-size:.78rem;color:#94a3b8;">
-          <strong style="color:#e2e8f0;">In-Game Preview:</strong> <code>[SERVER] Restart in <?= $_warnMin ?>:00 &mdash; <?= htmlspecialchars($_previewMsg) ?></code>
-        </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;"><h2 style="margin:0;border:none;padding:0;">Server Reset &amp; In-Game Broadcast</h2><span class="badge <?= $_rstEnabled ? 'b-on' : 'b-off' ?>"><?= $_badgeTxt ?></span></div>
+        <span class="sub" style="font-size:.8rem;"><?= $_rstEnabled ? "Warns {$_warnMin}m prior ({$_warnDisp})" : 'Automated restart disabled by default' ?></span>
       </div>
+      <div class="create-form" style="align-items:center;gap:10px;">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:.82rem;cursor:pointer;"><input type="checkbox" name="reset_enabled" value="1"<?= $_rstEnabled ? ' checked' : '' ?> style="width:15px;height:15px;accent-color:#238636;">Enable Reset</label>
+        <select id="resetFreqSel" name="reset_freq" onchange="toggleResetCadence(this.value)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><option value="daily"<?= $_rstFreq === 'daily' ? ' selected' : '' ?>>Daily</option><option value="weekly"<?= $_rstFreq === 'weekly' ? ' selected' : '' ?>>Weekly</option><option value="monthly"<?= $_rstFreq === 'monthly' ? ' selected' : '' ?>>Monthly</option></select>
+        <div id="resetDowWrap" style="display:<?= $_rstFreq === 'weekly' ? 'inline-flex' : 'none' ?>;"><select id="resetDowSel" name="reset_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_rstDow === $_di ? ' selected' : '' ?>><?= $_dn ?></option><?php endforeach; ?></select></div>
+        <div id="resetDomWrap" style="display:<?= $_rstFreq === 'monthly' ? 'inline-flex' : 'none' ?>;"><select id="resetDomSel" name="reset_dom" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php for ($_m = 1; $_m <= 28; $_m++): ?><option value="<?= $_m ?>"<?= $_rstDom === $_m ? ' selected' : '' ?>><?= $_ordFn($_m) ?></option><?php endfor; ?></select></div>
+        <input type="time" id="resetTimeInp" name="reset_time" value="<?= htmlspecialchars($_rstTimeVal) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" required>
+        <select id="warnMinSel" name="warn_min" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ([1, 2, 3, 5, 10, 15, 20, 30] as $_wm): ?><option value="<?= $_wm ?>"<?= $_warnMin === $_wm ? ' selected' : '' ?>><?= $_wm ?>m lead</option><?php endforeach; ?></select>
+        <input type="text" id="resetMsgInp" name="reset_message" maxlength="140" value="<?= htmlspecialchars($_msgTmpl) ?>" style="flex:1;min-width:220px;">
+        <button type="submit" name="action" value="test_reset_warn" class="btn btn-sm btn-dark">Test Broadcast</button>
+      </div>
+      <div style="margin-top:8px;font-size:.77rem;color:#94a3b8;"><strong style="color:#e2e8f0;">Preview:</strong> <code>[SERVER] Restart in <?= $_warnMin ?>:00 &mdash; <?= htmlspecialchars($_previewMsg) ?></code> <span class="sub">(Tokens: <code>{cadence}</code> <code>{time}</code> <code>{mins}</code>)</span></div>
+
       <?php
-        $_memKb = (is_readable('/proc/meminfo') && preg_match('/^MemTotal:\s+(\d+)\s+kB/m', (string)@file_get_contents('/proc/meminfo'), $_mm)) ? intval($_mm[1]) : 0;
+        $_memKb = (is_readable("/proc/meminfo") && preg_match("/^MemTotal:\s+(\d+)\s+kB/m", (string)@file_get_contents("/proc/meminfo"), $_mm)) ? intval($_mm[1]) : 0;
         $_hostRamGb = $_memKb > 0 ? max(4, (int)round($_memKb / 1048576)) : 32;
-        $_cpuCores = is_readable('/proc/cpuinfo') ? max(1, (int)preg_match_all('/^processor\s*:/m', (string)@file_get_contents('/proc/cpuinfo'))) : 4;
+        $_cpuCores = is_readable("/proc/cpuinfo") ? max(1, (int)preg_match_all("/^processor\s*:/m", (string)@file_get_contents("/proc/cpuinfo"))) : 4;
         $_recMaxBots = max(250, min(5000, min((int)(floor(max(250, (($_hostRamGb * 0.72) - 6.5) / 0.0055) / 50) * 50), $_cpuCores * 250)));
         $_recMinBots = max(100, (int)(floor(($_recMaxBots * 0.75) / 50) * 50));
         $_recHumanCap = $_hostRamGb <= 16 ? 20 : ($_hostRamGb >= 64 ? 60 : 30);
+        $_ahAutoUi = !array_key_exists("ah_auto", $_rstCfg) || !empty($_rstCfg["ah_auto"]);
+        $_curBMin = $botMin > 0 ? $botMin : 1500;
+        $_curBMax = $botMax > 0 ? $botMax : 2000;
+        $_ahMinUi = $_ahAutoUi ? max(1000, $_curBMin * 15) : intval($_rstCfg["ah_min"] ?? 15000);
+        $_ahMaxUi = $_ahAutoUi ? max($_ahMinUi, $_curBMax * 15) : intval($_rstCfg["ah_max"] ?? 30000);
       ?>
-      <div class="card" style="margin-top:18px;" id="capCard" data-ram-gb="<?= $_hostRamGb ?>" data-cpu-cores="<?= $_cpuCores ?>" data-rec-max="<?= $_recMaxBots ?>" data-rec-cap="<?= $_recHumanCap ?>">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <h2 style="margin:0;border:none;padding:0;">Realm Identity, AI Bots &amp; Player Capacity</h2>
-            <span id="capHostPill" class="badge b-on"><?= $_hostRamGb ?>GB / <?= $_cpuCores ?>-Thread Ceiling: <?= number_format($_recMinBots) ?>–<?= number_format($_recMaxBots) ?> Bots &bull; <?= $_recHumanCap ?> Cap &bull; Peak Est: ~18.1 GB</span>
-          </div>
-          <span class="sub" style="font-size:.82rem;">Admin/Staff (<code>GM 1+</code>) always bypass the human slot cap</span>
+      <div id="capCard" data-ram-gb="<?= $_hostRamGb ?>" data-cpu-cores="<?= $_cpuCores ?>" data-rec-max="<?= $_recMaxBots ?>" data-rec-cap="<?= $_recHumanCap ?>" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h2 style="margin:0;border:none;padding:0;">Realm Identity, AI Bots &amp; Player Capacity</h2><span id="capHostPill" class="badge b-on"><?= $_hostRamGb ?>GB / <?= $_cpuCores ?>-Thread Ceiling: <?= number_format($_recMinBots) ?>–<?= number_format($_recMaxBots) ?> Bots &bull; <?= $_recHumanCap ?> Cap &bull; Peak Est: ~18.1 GB</span></div>
+          <span class="sub" style="font-size:.8rem;">Staff (<code>GM 1+</code>) always bypass the human slot cap</span>
         </div>
-        <?php
-          $_ahAutoUi = !array_key_exists('ah_auto', $_rstCfg) || !empty($_rstCfg['ah_auto']);
-          $_curBMin = $botMin > 0 ? $botMin : 1500;
-          $_curBMax = $botMax > 0 ? $botMax : 2000;
-          $_ahMinUi = $_ahAutoUi ? max(1000, $_curBMin * 15) : intval($_rstCfg['ah_min'] ?? 15000);
-          $_ahMaxUi = $_ahAutoUi ? max($_ahMinUi, $_curBMax * 15) : intval($_rstCfg['ah_max'] ?? 30000);
-        ?>
-        <div class="create-form" style="align-items:center;gap:14px;flex-wrap:wrap;">
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="realmNameInp" class="sub" style="font-size:.82rem;">Realm Name:</label>
-            <input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars($realmName) ?>" style="width:170px;" required>
-          </div>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="botMinInp" class="sub" style="font-size:.82rem;">AI Bots Min:</label>
-            <input type="number" id="botMinInp" name="bot_min" min="0" max="5000" step="50" value="<?= $_curBMin ?>" oninput="evalCapacityWarn()" style="width:88px;" required>
-          </div>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="botMaxInp" class="sub" style="font-size:.82rem;">AI Bots Max:</label>
-            <input type="number" id="botMaxInp" name="bot_max" min="0" max="5000" step="50" value="<?= $_curBMax ?>" oninput="evalCapacityWarn()" style="width:88px;" required>
-          </div>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="pLimInp" class="sub" style="font-size:.82rem;">Human Slot Cap:</label>
-            <input type="number" id="pLimInp" name="player_limit" min="1" max="2000" value="<?= $playerLimit ?>" oninput="evalCapacityWarn()" style="width:80px;" required>
-          </div>
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.84rem;cursor:pointer;">
-            <input type="checkbox" id="ahAutoChk" name="ah_auto" value="1"<?= $_ahAutoUi ? ' checked' : '' ?> onchange="toggleAhAuto()" style="width:15px;height:15px;accent-color:#238636;">
-            Auto-Scale AH (15&times; Bots)
-          </label>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="ahMinInp" class="sub" style="font-size:.82rem;">AH Min:</label>
-            <input type="number" id="ahMinInp" name="ah_min" min="0" max="150000" step="500" value="<?= $_ahMinUi ?>" oninput="evalCapacityWarn()" style="width:88px;"<?= $_ahAutoUi ? ' readonly' : '' ?> required>
-          </div>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="ahMaxInp" class="sub" style="font-size:.82rem;">AH Max:</label>
-            <input type="number" id="ahMaxInp" name="ah_max" min="0" max="150000" step="500" value="<?= $_ahMaxUi ?>" oninput="evalCapacityWarn()" style="width:88px;"<?= $_ahAutoUi ? ' readonly' : '' ?> required>
-          </div>
+        <div class="create-form" style="align-items:center;gap:9px;flex-wrap:wrap;">
+          <label class="sub" style="font-size:.8rem;">Realm:</label><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars($realmName) ?>" style="width:135px;" required>
+          <label class="sub" style="font-size:.8rem;">Bots Min:</label><input type="number" id="botMinInp" name="bot_min" min="0" max="5000" step="50" value="<?= $_curBMin ?>" oninput="evalCapacityWarn()" style="width:72px;" required>
+          <label class="sub" style="font-size:.8rem;">Bots Max:</label><input type="number" id="botMaxInp" name="bot_max" min="0" max="5000" step="50" value="<?= $_curBMax ?>" oninput="evalCapacityWarn()" style="width:72px;" required>
+          <label class="sub" style="font-size:.8rem;">Human Cap:</label><input type="number" id="pLimInp" name="player_limit" min="1" max="2000" value="<?= $playerLimit ?>" oninput="evalCapacityWarn()" style="width:64px;" required>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:.8rem;cursor:pointer;"><input type="checkbox" id="ahAutoChk" name="ah_auto" value="1"<?= $_ahAutoUi ? " checked" : "" ?> onchange="toggleAhAuto()" style="width:14px;height:14px;accent-color:#238636;">Auto AH (15&times;)</label>
+          <label class="sub" style="font-size:.8rem;">AH Min:</label><input type="number" id="ahMinInp" name="ah_min" min="0" max="150000" step="500" value="<?= $_ahMinUi ?>" oninput="evalCapacityWarn()" style="width:76px;"<?= $_ahAutoUi ? " readonly" : "" ?> required>
+          <label class="sub" style="font-size:.8rem;">AH Max:</label><input type="number" id="ahMaxInp" name="ah_max" min="0" max="150000" step="500" value="<?= $_ahMaxUi ?>" oninput="evalCapacityWarn()" style="width:76px;"<?= $_ahAutoUi ? " readonly" : "" ?> required>
         </div>
-        <div id="capSmartWarn" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:.82rem;color:#94a3b8;line-height:1.5;"></div>
+        <div id="capSmartWarn" style="margin-top:8px;font-size:.82rem;color:#94a3b8;line-height:1.45;"></div>
       </div>
-
-      <div class="card" style="margin-top:18px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
           <h2 style="margin:0;border:none;padding:0;">Automated Backup &amp; Core Update Crons</h2>
-          <span class="sub" style="font-size:.82rem;">Host <code>auto_maintain.sh</code> background jobs</span>
+          <span class="sub" style="font-size:.8rem;">Host <code>auto_maintain.sh</code> background jobs</span>
         </div>
-        <div class="create-form" style="align-items:center;gap:14px;flex-wrap:wrap;">
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="bkpHrsSel" class="sub" style="font-size:.82rem;">DB Backup Interval:</label>
-            <select id="bkpHrsSel" name="backup_hours" onchange="evalCapacityWarn()" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
-              <?php foreach ([1, 2, 3, 4, 6, 12, 24] as $_bh): ?><option value="<?= $_bh ?>"<?= $_bkpHrs === $_bh ? ' selected' : '' ?>>Every <?= $_bh ?> hour<?= $_bh === 1 ? '' : 's' ?></option><?php endforeach; ?>
-            </select>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div class="create-form" style="align-items:center;gap:10px;flex-wrap:wrap;">
+            <label class="sub" style="font-size:.8rem;">DB Backups:</label><select id="bkpHrsSel" name="backup_hours" onchange="evalCapacityWarn()" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ([1, 2, 3, 4, 6, 12, 24] as $_bh): ?><option value="<?= $_bh ?>"<?= $_bkpHrs === $_bh ? " selected" : "" ?>>Every <?= $_bh ?>h</option><?php endforeach; ?></select>
+            <label class="sub" style="font-size:.8rem;">Max Kept:</label><input type="number" id="bkpKeepInp" name="backup_max_keep" min="10" max="3000" step="10" value="<?= intval($bm["max_keep"] ?? 750) ?>" oninput="evalCapacityWarn()" style="width:74px;" required>
+            <span style="color:var(--border);">|</span>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:.82rem;cursor:pointer;"><input type="checkbox" name="upd_enabled" value="1"<?= $_updEn ? " checked" : "" ?> style="width:15px;height:15px;accent-color:#238636;">Weekly Core Update</label>
+            <select name="upd_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_updDow === $_di ? " selected" : "" ?>><?= $_dn ?></option><?php endforeach; ?></select>
+            <input type="time" name="upd_time" value="<?= htmlspecialchars($_updTime) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" required>
           </div>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <label for="bkpKeepInp" class="sub" style="font-size:.82rem;">Max Snapshots Kept:</label>
-            <input type="number" id="bkpKeepInp" name="backup_max_keep" min="10" max="3000" step="10" value="<?= intval($bm['max_keep'] ?? 750) ?>" oninput="evalCapacityWarn()" style="width:86px;" required>
-          </div>
-          <span style="color:var(--border);">|</span>
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.84rem;cursor:pointer;">
-            <input type="checkbox" name="upd_enabled" value="1"<?= $_updEn ? ' checked' : '' ?> style="width:15px;height:15px;accent-color:#238636;">
-            Weekly Core &amp; Module Update
-          </label>
-          <select name="upd_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;">
-            <?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_updDow === $_di ? ' selected' : '' ?>><?= $_dn ?></option><?php endforeach; ?>
-          </select>
-          <input type="time" name="upd_time" value="<?= htmlspecialchars($_updTime) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 10px;border-radius:5px;font-size:.84rem;" required>
-        </div>
-        <div style="display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
           <button type="submit" class="btn btn-sm btn-green">Save All Maintenance Settings</button>
-          <button type="submit" name="action" value="test_reset_warn" class="btn btn-sm btn-dark">Test In-Game Broadcast</button>
         </div>
       </div>
     </form>
@@ -1266,7 +1215,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         <?php endif; ?>
         </tbody>
       </table>
-      <?= renderPager($bkpPage, $bkpTotalPages, 'bkp_p', 'tab', 'maintenance', $totalBkpRows, $bkpPerPage) ?>
+      <?= renderPager($bkpPage, $bkpTotalPages, 'bkp_p', '', 0, $totalBkpRows, $bkpPerPage) ?>
     </div>
   </div>
   <?php endif; ?>
@@ -1427,7 +1376,7 @@ document.addEventListener('DOMContentLoaded',()=>{
             <tr><td>Promote / Demote &amp; Moderate Staff (Non-Owner)</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
             <tr><td>Immune to Ban / Demote / Deletion</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
             <tr><td>Create Admin (GM 3) Bypass Accounts</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
-            <tr><td>Delete Accounts &amp; Restore Backups</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+            <tr><td>Delete Accounts &amp; Owner Maintenance Tab</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
             <tr><td>In-App GitHub Self-Updater</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
           </tbody>
         </table>

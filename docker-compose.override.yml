@@ -99,8 +99,8 @@ services:
       - /etc/timezone:/etc/timezone:ro
       - ./web:/var/www/html
       - ./CHANGELOG.md:/var/www/html/CHANGELOG.md:ro
-      - ./etc/modules/playerbots.conf:/etc/playerbots.conf:ro
+      - ./etc/modules/playerbots.conf:/etc/playerbots.conf
       - ./env/dist/logs:/ac_logs:ro
-      - ./backups:/ac_backups:ro
+      - ./backups:/ac_backups
       - /var/spool/cron/crontabs/root:/etc/host_crontab:ro
     command: apache2-foreground
