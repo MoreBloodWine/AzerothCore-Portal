@@ -2,11 +2,14 @@
 
 All notable changes to **AzerothCore Portal** will be documented in this file.
 
-## [v1.0.3] - FINAL (2026-12-31)
+## [v1.0.4] (2026-12-31)
+* **ISP Connection Tier Selector & Upload Bottleneck Delineation (`Coax 100M–2G`, `High-Split Coax`, `Fiber 300M–10G`, `DSL/5G/Starlink`):** Added a grouped ISP connection selector with a built-in `?` plain-English upload guide directly beside the **Quick Hardware Scale** slider and `1× – 4×` multiplier—evaluating both hardware RAM/CPU headroom and real-world upload bandwidth (`~70 Kbps/player`) so asymmetric cable/coax users get accurate player-cap warnings alongside fiber users.
+
+## [v1.0.3] (2026-12-31)
 * **Layman-Friendly `1% – 100%` Quick Hardware Scale & `1× – 4×` Multiplier:** Replaced manual capacity inputs with a single **`1% – 100%` Quick Hardware Scale** slider and **`1× – 4×`** multiplier that smoothly scales **AI Bots Min/Max**, **Human Slot Cap**, and **`15×` Auto-AH Listings** across muted read-only display fields—paired with live **Safe (Green)**, **Heavy Load (Yellow)**, and **Overload Risk (Red)** RAM headroom readouts and a one-click **Reset Defaults** button.
 * **Complete Service Account Isolation (`GMQuickPad` + Portal) & Self-Healing Permissions:** Excluded `AC_MAINT_SOAP` from both the web portal and `mod-gmquickpad-sync` C++ in-game sync queries, hardened SOAP `<result>` verification, and baked automatic `www-data` bind-mount permission self-healing into `auto_maintain.sh` and `ac-web` startup.
 
-## [v1.0.2] - FINAL (2026-12-30)
+## [v1.0.2] (2026-12-30)
 * **Owner-Only Maintenance Suite (`Cron Schedules`, `Broadcast Messages` & `Database Backups`):** Consolidated **Database Backups & Atomic Restore**, a flexible **Server Reset Scheduler** (`Daily`, `Weekly`, or `Monthly` at any `HH:MM`, `1`–`30` min warning lead-time, custom `{cadence}`/`{time}`/`{mins}` SOAP broadcast templates, and instant live-draft **Test Broadcast**), and **DB Backup / Weekly Core Update** cron controls inside a dedicated `Maintenance` tab visible strictly to the Realm Owner—hiding the tab bar completely for non-Owner staff (`Mod`, `GM`, `Admin`).
 * **Hardware-Aware Quick Hardware Scale (`1% – 100%`) & Reset Defaults:** Auto-detects host RAM & CPU threads (`/proc/meminfo` & `/proc/cpuinfo`) and replaces manual capacity guesswork with a single **`1% – 100%` Quick Hardware Scale** slider that smoothly scales **AI Bots Min/Max**, **Human Slot Cap**, and **`15×` Auto-AH Listings** across read-only display fields with a plain-English RAM/headroom readout and a one-click **Reset Defaults** button.
 * **Service Account Isolation (`AC_MAINT_SOAP`) & Canonical `PUBLIC_URL` Redirect:** Excluded the automated `AC_MAINT_SOAP` service account from human account/character tables, counters, and moderation actions, and added optional `PUBLIC_URL` canonical domain redirection for reverse-proxy / Cloudflare Tunnel setups, plus automatic `www-data` bind-mount permission self-healing on container boot and cron execution.

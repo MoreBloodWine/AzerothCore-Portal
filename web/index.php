@@ -12,7 +12,7 @@ if ($__pubUrl !== '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isse
     }
 }
 
-define('APP_VERSION', 'v1.0.3 - FINAL');
+define('APP_VERSION', 'v1.0.4');
 define('GITHUB_REPO', 'MoreBloodWine/AzerothCore-Portal');
 
 function acFetchGithubFile($relPath){ $rel=ltrim($relPath,"/"); $ctx=stream_context_create(["http"=>["timeout"=>10,"header"=>"User-Agent: AzerothCore-Portal\r\nAccept: application/vnd.github.raw\r\n"]]); $rawUrl=sprintf("https://%s.%s/%s/main/%s?t=%d","raw","githubusercontent.com",GITHUB_REPO,$rel,time()); $body=@file_get_contents($rawUrl,false,$ctx); if(is_string($body)&&strlen($body)>50&&strpos($body,"<?php")!==false)return $body; $apiUrl=sprintf("https://%s.%s/repos/%s/contents/%s?ref=main","api","github.com",GITHUB_REPO,$rel); $apiBody=@file_get_contents($apiUrl,false,$ctx); if(is_string($apiBody)&&strlen($apiBody)>50){ if(strpos($apiBody,"<?php")!==false)return $apiBody; $j=json_decode($apiBody,true); if(is_array($j)&&!empty($j["content"])){ $dec=base64_decode($j["content"]); if(is_string($dec)&&strlen($dec)>50)return $dec; } } return false; }
@@ -1144,6 +1144,37 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#101319;border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:10px;">
           <label for="hwScaleSlider" style="font-size:.82rem;font-weight:600;color:#e2e8f0;white-space:nowrap;">Quick Hardware Scale:</label>
           <select id="hwScaleMult" onchange="applyHwScale(document.getElementById('hwScaleSlider').value)" style="background:#181b22;border:1px solid var(--border);color:#fff;padding:4px 7px;border-radius:5px;font-size:.8rem;font-weight:600;" title="Capacity Multiplier"><option value="1" selected>1&times;</option><option value="2">2&times;</option><option value="3">3&times;</option><option value="4">4&times;</option></select>
+          <div style="display:inline-flex;align-items:center;gap:4px;position:relative;">
+            <select id="netConnType" onchange="try{localStorage.setItem('ac_net_conn',this.value);}catch(e){}evalCapacityWarn(true)" style="background:#181b22;border:1px solid var(--border);color:#fff;padding:4px 7px;border-radius:5px;font-size:.8rem;" title="Select your ISP connection type and speed tier">
+              <optgroup label="Cable / Coax (Asymmetric Upload)">
+                <option value="coax_300">Coax 100–300 Mbps (~10 Mbps Up)</option>
+                <option value="coax_500">Coax 500 Mbps (~20 Mbps Up)</option>
+                <option value="coax_1g" selected>Coax 1 Gig (~35 Mbps Up)</option>
+                <option value="coax_2g">Coax 1.2–2 Gig (~40 Mbps Up)</option>
+                <option value="coax_hs">High-Split Coax 1–2 Gig (~200 Mbps Up)</option>
+              </optgroup>
+              <optgroup label="Fiber Internet (Symmetric Up = Down)">
+                <option value="fib_300">Fiber 300 Mbps Symmetric</option>
+                <option value="fib_500">Fiber 500 Mbps Symmetric</option>
+                <option value="fib_1g">Fiber 1 Gig Symmetric</option>
+                <option value="fib_2_5g">Fiber 2.5 Gig Symmetric</option>
+                <option value="fib_5g">Fiber 5 Gig Symmetric</option>
+                <option value="fib_10g">Fiber 10 Gig Symmetric</option>
+              </optgroup>
+              <optgroup label="DSL / Cellular / Satellite">
+                <option value="dsl_cell">DSL / Fixed Wireless / 5G (~10 Mbps Up)</option>
+                <option value="sat_leo">Starlink / Satellite (~20 Mbps Up)</option>
+              </optgroup>
+            </select>
+            <button type="button" onclick="const el=document.getElementById('netHelpPop');el.style.display=el.style.display==='block'?'none':'block';" title="Coax vs. Fiber upload guide" style="background:#181b22;border:1px solid var(--border);color:#94a3b8;width:22px;height:24px;border-radius:5px;font-size:.76rem;font-weight:700;cursor:pointer;padding:0;">?</button>
+            <div id="netHelpPop" style="display:none;position:absolute;top:30px;left:0;z-index:50;width:390px;max-width:90vw;background:#181b22;border:1px solid var(--border);border-radius:8px;padding:12px 14px;box-shadow:0 10px 25px rgba(0,0,0,.65);font-size:.78rem;line-height:1.45;color:#cbd5e1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="color:#fff;">Why Upload Speed Matters (Coax vs. Fiber)</strong><button type="button" onclick="document.getElementById('netHelpPop').style.display='none'" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;line-height:1;">&times;</button></div>
+              <div style="margin-bottom:5px;"><strong style="color:#e2e8f0;">Standard Cable / Coax (100M – 2 Gig):</strong> Fast download, but DOCSIS cable caps upload at <strong>10–40 Mbps</strong>—safely supporting <strong>80–300 players</strong> depending on your plan tier.</div>
+              <div style="margin-bottom:5px;"><strong style="color:#e2e8f0;">High-Split Coax (1–2 Gig):</strong> Upgraded cable areas offering ~200 Mbps upload—easily supporting <strong>1,000+ players</strong>.</div>
+              <div style="margin-bottom:5px;"><strong style="color:#e2e8f0;">Fiber (300M – 10 Gig Symmetric):</strong> Upload matches download (300 to 10,000 Mbps)—network bandwidth is never a bottleneck, so your server scales purely to your RAM &amp; CPU ceiling.</div>
+              <div><strong style="color:#e2e8f0;">DSL / 5G / Satellite:</strong> Lower or variable upload (~10–20 Mbps)—best for smaller friend groups (<strong>80–140 players</strong>).</div>
+            </div>
+          </div>
           <input type="range" id="hwScaleSlider" min="1" max="100" value="66" oninput="applyHwScale(this.value)" style="flex:1;min-width:160px;accent-color:#238636;cursor:pointer;">
           <span id="hwScalePct" class="badge b-on" style="min-width:64px;text-align:center;">66% (1&times;)</span>
           <span id="hwScalePlain" class="sub" style="font-size:.8rem;">67% of your machine &rarr; 1,500–2,000 AI bots &bull; 30 human players &bull; 30,000 AH items</span>
@@ -1222,19 +1253,49 @@ function evalCapacityWarn(fromSlider){
   const sld=document.getElementById("hwScaleSlider"),pctBadge=document.getElementById("hwScalePct"),plainTxt=document.getElementById("hwScalePlain");
   if(sld&&!fromSlider)sld.value=scalePct;
   const dispPct=sld?parseInt(sld.value,10):scalePct;
+  const connSel=document.getElementById("netConnType");
+  const connType=connSel?connSel.value:"coax_1g";
+  const connMap={
+    coax_300:{up:10,safe:80,name:"Coax 100–300 Mbps"},
+    coax_500:{up:20,safe:160,name:"Coax 500 Mbps"},
+    coax_1g:{up:35,safe:250,name:"Coax 1 Gig"},
+    coax_2g:{up:40,safe:300,name:"Coax 1.2–2 Gig"},
+    coax_hs:{up:200,safe:2000,name:"High-Split Coax 1–2 Gig"},
+    fib_300:{up:300,safe:3000,name:"Fiber 300 Mbps"},
+    fib_500:{up:500,safe:5000,name:"Fiber 500 Mbps"},
+    fib_1g:{up:1000,safe:10000,name:"Fiber 1 Gig"},
+    fib_2_5g:{up:2500,safe:10000,name:"Fiber 2.5 Gig"},
+    fib_5g:{up:5000,safe:10000,name:"Fiber 5 Gig"},
+    fib_10g:{up:10000,safe:10000,name:"Fiber 10 Gig"},
+    dsl_cell:{up:10,safe:80,name:"DSL / Fixed Wireless"},
+    sat_leo:{up:20,safe:140,name:"Starlink / Satellite"}
+  };
+  const ci=connMap[connType]||connMap.coax_1g;
+  const upMbps=Math.max(2,Math.round(pCap*0.07));
+  const netOver=upMbps>ci.up;
+  const netWarn=!netOver&&upMbps>(ci.up*0.65);
+  const hwOver=peakGb>safeRam;
+  const hwHeavy=bMax>recMax||pCap>maxSafePlayers;
   if(pctBadge){
     pctBadge.textContent=dispPct+"% ("+mult+"×)";
-    pctBadge.className="badge "+(peakGb>safeRam?"b-ban":((bMax>recMax||pCap>maxSafePlayers)?"b-gm":"b-on"));
+    pctBadge.className="badge "+((hwOver||netOver)?"b-ban":((hwHeavy||netWarn)?"b-gm":"b-on"));
   }
   if(plainTxt)plainTxt.innerHTML=dispPct+"% @ "+mult+"&times; &rarr; <strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>";
   const diskGb=(bKeep*0.0295).toFixed(1),retDays=Math.round((bKeep*bHrs)/24);
-  let color="#4ade80",label="Safe",msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &bull; At 100% (1&times;), your "+ramGb+" GB / "+cores+"-Thread host handles up to ~"+recMax.toLocaleString()+" AI bots + ~"+maxSafePlayers.toLocaleString()+" human players.";
-  if(peakGb>safeRam){
-    color="#f87171"; label="Overload Risk"; msg="Needs ~"+peakGb.toFixed(1)+" GB RAM ("+pctRam+"%), which exceeds your "+safeRam+" GB safe limit ("+ramGb+" GB total) &mdash; lower the multiplier or slider.";
-  }else if(bMax>recMax||pCap>maxSafePlayers){
-    color="#fbbf24"; label="Heavy Load"; msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &mdash; above 100% (1&times;) safe ceiling (~"+recMax.toLocaleString()+" bots / ~"+maxSafePlayers.toLocaleString()+" players).";
+  const recPct=Math.max(1,Math.min(100,Math.round((ci.safe/maxSafePlayers)*100)));
+  let color="#4ade80",label="Safe",msg="Hardware ("+peakGb.toFixed(1)+"/"+safeRam+" GB RAM, "+pctRam+"%) and "+ci.name+" (~"+upMbps+" of ~"+ci.up.toLocaleString()+" Mbps upload) both have plenty of headroom.";
+  if(hwOver){
+    color="#f87171"; label="Hardware Overload Risk"; msg="Needs ~"+peakGb.toFixed(1)+" GB RAM ("+pctRam+"%), exceeding your "+safeRam+" GB safe limit ("+ramGb+" GB total) &mdash; lower the multiplier or slider.";
+  }else if(netOver){
+    color="#f87171"; label="Upload Exceeds "+ci.name; msg="Hardware is safe (~"+peakGb.toFixed(1)+" GB RAM), but "+pCap.toLocaleString()+" players needs ~"+upMbps+" Mbps upload (exceeds "+ci.name+" ~"+ci.up+" Mbps max upload; slide to ~"+recPct+"% for ~"+ci.safe.toLocaleString()+" players or upgrade to High-Split Coax / Fiber).";
+  }else if(hwHeavy&&netWarn){
+    color="#fbbf24"; label="Heavy Hardware & Upload"; msg="Uses ~"+peakGb.toFixed(1)+" GB RAM ("+pctRam+"%) AND ~"+upMbps+" Mbps upload (nearing "+ci.name+" ~"+ci.safe.toLocaleString()+"-player ceiling).";
+  }else if(netWarn){
+    color="#fbbf24"; label="Upload Bottleneck on "+ci.name; msg="Your "+ramGb+" GB RAM is safe (~"+peakGb.toFixed(1)+" GB used), but "+pCap.toLocaleString()+" players needs ~"+upMbps+" Mbps upload ("+ci.name+" ~"+ci.up+" Mbps up safely handles ~"+ci.safe.toLocaleString()+" players; slide to ~"+recPct+"% or switch to High-Split Coax / Fiber).";
+  }else if(hwHeavy){
+    color="#fbbf24"; label="Heavy Hardware Load"; msg="Using ~"+peakGb.toFixed(1)+" GB of "+safeRam+" GB usable RAM ("+pctRam+"%) &mdash; above 100% (1&times;) safe ceiling (~"+recMax.toLocaleString()+" bots / ~"+maxSafePlayers.toLocaleString()+" players).";
   }
-  box.innerHTML="<strong style=\"color:"+color+";\">"+label+" &mdash;</strong> "+msg+"<br><span class=\"sub\">What you get: "+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots + "+pCap.toLocaleString()+" human players + "+ahMax.toLocaleString()+" AH items (~"+leftGb+" GB RAM headroom left) &bull; Backups: ~"+diskGb+" GB disk (~"+retDays+" days kept).</span>";
+  box.innerHTML="<strong style=\"color:"+color+";\">"+label+" &mdash;</strong> "+msg+"<br><span class=\"sub\">What you get: "+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots + "+pCap.toLocaleString()+" human players + "+ahMax.toLocaleString()+" AH items (~"+leftGb+" GB RAM headroom left &bull; ~"+upMbps+" Mbps upload) &bull; Backups: ~"+diskGb+" GB disk (~"+retDays+" days kept).</span>";
 }
 function toggleAhAuto(){
   const auto=document.getElementById('ahAutoChk')?.checked;
@@ -1248,7 +1309,7 @@ function toggleAhAuto(){
   }
   evalCapacityWarn();
 }
-document.addEventListener('DOMContentLoaded',()=>{
+document.addEventListener('DOMContentLoaded',()=>{try{const sc=localStorage.getItem('ac_net_conn');const el=document.getElementById('netConnType');if(sc&&el)el.value=sc;}catch(e){}
   document.getElementById('botMinInp')?.addEventListener('input',()=>{if(document.getElementById('ahAutoChk')?.checked)toggleAhAuto();});
   document.getElementById('botMaxInp')?.addEventListener('input',()=>{if(document.getElementById('ahAutoChk')?.checked)toggleAhAuto();});
   toggleAhAuto();
