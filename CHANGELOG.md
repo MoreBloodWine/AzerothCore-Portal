@@ -2,6 +2,14 @@
 
 All notable changes to **AzerothCore Portal** will be documented in this file.
 
+## [v1.1.0] (2026-12-31)
+- **Unified Capacity & Backup Header + Live-Named Per-Realm Folder Tabs:** Restructured the Maintenance tab so hardware scaling, ISP upload tier, Dual-Realm mode/ruleset configuration, and automated backup/core-update schedules remain unified at the top while each realm (`Realm 1` / `Realm 2`) gets its own dedicated folder tab underneath with independent reset schedules, 1-to-1 SOAP test broadcasts, and per-realm 5-minute restart countdowns (`301s` / `WARN_SEC + 1` tick-1 trigger).
+- **Immediate Ruleset Sync & Per-Realm Character Backups:** Added automatic `ac-authserver` reload on schedule/ruleset changes so `(PVP)` / `Normal` realm flags update immediately in the client, plus `--ignore-error` multi-realm `acore_characters_pvp` inclusion in `auto_maintain.sh`.
+
+## [v1.0.6] (2026-12-31)
+- **Primary Ruleset Selector (`PvE` / `PvP`) & Dual-Realm Live Console Switcher:** Added a dedicated `Primary` (`PvE` / `PvP`) ruleset toggle alongside `Mode` (`Single Realm` / `Dual-Realm`) so Realm 1 and Realm 2 rulesets flip cleanly, plus a live realm tab switcher on the Dashboard Worldserver Console (`Realm 1` / `Realm 2`) and cross-realm character/account telemetry aggregation.
+- **10-Second Live Sync Header Pills & Retention Persistence:** Added live polling (`stats_api.php`) for real-time realm online/booting status badges, uptime counters, and backup retention tracking (`Max Kept` synced across `.reset_schedule.json` and `.backup_meta.json`).
+
 ## [v1.0.5] (2026-12-31)
 * **Single-Scale Multi-Realm Mode (`Single PvE`, `Single PvP`, `Dual-Realm PvE + PvP`):** Added a **Realm Mode** selector inside the **Maintenance** tab that lets the Realm Owner switch seamlessly between a single PvE realm, a single PvP realm, or a side-by-side **Dual-Realm (`PvE` on `8085` + `PvP` on `8086`)** deployment—automatically provisioning `acore_world_pvp` / `acore_characters_pvp` / `acore_playerbots_pvp`, adding second-worldserver RAM overhead into the live Green/Yellow/Red scale math, and mirroring the configured bots, player cap, and AH listings onto each realm (doubling combined RAM and upload load)—preserving existing characters with **zero wipes** when switching `Single PvE` ↔ `Single PvP` or expanding `Single PvE` → `Dual-Realm`.
 * **Immediate `Save & Restart (5m Warn)` Live SOAP Countdown:** Added a confirmation-gated **Save & Restart (5m Warn)** action button that saves all Maintenance & Realm Capacity changes and broadcasts an immediate 5-minute in-game restart warning (`server restart 300`) across active worldservers.

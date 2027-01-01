@@ -12,20 +12,20 @@ if ($__pubUrl !== '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isse
     }
 }
 
-define('APP_VERSION', 'v1.0.5');
+define('APP_VERSION', 'v1.1.0');
 define('GITHUB_REPO', 'MoreBloodWine/AzerothCore-Portal');
 
 function acFetchGithubFile($relPath){ $rel=ltrim($relPath,"/"); $ctx=stream_context_create(["http"=>["timeout"=>10,"header"=>"User-Agent: AzerothCore-Portal\r\nAccept: application/vnd.github.raw\r\n"]]); $rawUrl=sprintf("https://%s.%s/%s/main/%s?t=%d","raw","githubusercontent.com",GITHUB_REPO,$rel,time()); $body=@file_get_contents($rawUrl,false,$ctx); if(is_string($body)&&strlen($body)>50&&strpos($body,"<?php")!==false)return $body; $apiUrl=sprintf("https://%s.%s/repos/%s/contents/%s?ref=main","api","github.com",GITHUB_REPO,$rel); $apiBody=@file_get_contents($apiUrl,false,$ctx); if(is_string($apiBody)&&strlen($apiBody)>50){ if(strpos($apiBody,"<?php")!==false)return $apiBody; $j=json_decode($apiBody,true); if(is_array($j)&&!empty($j["content"])){ $dec=base64_decode($j["content"]); if(is_string($dec)&&strlen($dec)>50)return $dec; } } return false; }
 
 function acLoadUpdateState() {
-    $f = __DIR__ . '/.update_state.json';
+    $f = '/ac_backups/.update_state.json';
     $st = is_file($f) ? json_decode(@file_get_contents($f), true) : null;
     if (!is_array($st)) $st = ['checked_at' => 0, 'latest' => APP_VERSION, 'available' => false];
     return $st;
 }
 
 function acCheckGithubUpdate($force = false) {
-    $f = __DIR__ . '/.update_state.json';
+    $f = '/ac_backups/.update_state.json';
     $st = acLoadUpdateState();
     $st['available'] = version_compare(ltrim($st['latest'] ?? APP_VERSION, 'v'), ltrim(APP_VERSION, 'v'), '>');
     if (!$force && (time() - intval($st['checked_at'] ?? 0)) < 86400) return [true, $st];
@@ -151,7 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $flashType = 'err';
             } else {
                 $doneVer = preg_match("/define\('APP_VERSION',\s*'(v[0-9.]+)'\)/", $code, $vm) ? $vm[1] : ($_updState['latest'] ?? APP_VERSION);
-                @file_put_contents(__DIR__ . '/.update_state.json', json_encode(['checked_at' => time(), 'latest' => $doneVer, 'available' => false]));
+                @file_put_contents('/ac_backups/.update_state.json', json_encode(['checked_at' => time(), 'latest' => $doneVer, 'available' => false]));
                 clearstatcache(true);
                 if (function_exists('opcache_invalidate')) @opcache_invalidate(__DIR__ . '/index.php', true);
                 $_SESSION['ac_flash'] = 'Portal updated cleanly to ' . $doneVer . '.';
@@ -295,7 +295,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'soap_cmd' && $curGm >= 3) {
         $soapCmd = ltrim(trim($_POST['soap_command'] ?? ''), '.');
         $soapPassInput = trim($_POST['soap_pass'] ?? '');
-        $secretFile = __DIR__ . '/.soap_secret';
+        $secretFile = '/ac_backups/.soap_secret';
         $savedSecrets = is_file($secretFile) ? (json_decode(@file_get_contents($secretFile), true) ?: []) : [];
         if ($soapPassInput !== '') {
             $savedSecrets[$curUser] = $soapPassInput;
@@ -318,28 +318,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'ignore_errors' => true,
                 ]
             ]);
-            $rawResp = @file_get_contents('http://ac-worldserver:7878/', false, $ctx);
-            if ($rawResp === false) {
-                $flash = "SOAP connection failed — ensure ac-worldserver is running with SOAP.Enabled = 1."; $flashType = 'err';
-            } elseif (preg_match('/<result>(.*?)<\/result>/s', $rawResp, $m)) {
+            $_wsList = ['ac-worldserver'];
+            $_rlS = @$authDb->query("SELECT id FROM realmlist WHERE id > 1 ORDER BY id ASC");
+            while ($_rlS && ($_rs = $_rlS->fetch_assoc())) { $_rid = intval($_rs['id']); $_wsList[] = ($_rid === 2) ? 'ac-worldserver-pvp' : ('ac-worldserver-' . $_rid); }
+            $_okOutputs = []; $_lastErr = '';
+            foreach ($_wsList as $_wsTarget) {
+                $rawResp = @file_get_contents('http://' . $_wsTarget . ':7878/', false, $ctx);
+                if ($rawResp === false) {
+                    $_lastErr = "SOAP connection failed on {$_wsTarget} — ensure worldserver is running with SOAP.Enabled = 1.";
+                } elseif (preg_match('/<result>(.*?)<\/result>/s', $rawResp, $m)) {
+                    $_outTxt = trim(html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8'));
+                    $_okOutputs[] = (count($_wsList) > 1 ? "[{$_wsTarget}] " : "") . ($_outTxt !== '' ? $_outTxt : 'OK');
+                } elseif (preg_match('/<faultstring>(.*?)<\/faultstring>/s', $rawResp, $m)) {
+                    $_lastErr = "SOAP Error: " . html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8');
+                } else {
+                    $_lastErr = "SOAP authentication failed or unexpected response (check GM 3 password).";
+                }
+            }
+            if (count($_okOutputs) > 0) {
                 $_SESSION['soap_last_cmd'] = "." . $soapCmd;
-                $_SESSION['soap_last_out'] = html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8');
-                $flash = "Command executed: ." . $soapCmd;
-            } elseif (preg_match('/<faultstring>(.*?)<\/faultstring>/s', $rawResp, $m)) {
-                $flash = "SOAP Error: " . html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8'); $flashType = 'err';
+                $_SESSION['soap_last_out'] = implode("\n", $_okOutputs);
+                $flash = "Command executed across " . count($_okOutputs) . " realm(s): ." . $soapCmd;
             } else {
-                $flash = "SOAP authentication failed or unexpected response (check GM 3 password)."; $flashType = 'err';
+                $flash = $_lastErr ?: "SOAP command failed."; $flashType = 'err';
             }
         }
     } elseif ($action === 'test_reset_warn' && $isOwner) {
         $_SESSION['ac_next_tab'] = 'maintenance';
-        $_tCfg = is_file('/ac_backups/.reset_schedule.json') ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
-        $_tFreqRaw = in_array($_POST['reset_freq'] ?? '', ['daily', 'weekly', 'monthly'], true) ? $_POST['reset_freq'] : (string)($_tCfg['freq'] ?? 'daily');
-        $_tTimeRaw = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', trim((string)($_POST['reset_time'] ?? ''))) ? trim((string)$_POST['reset_time']) : (string)($_tCfg['reset_time'] ?? '06:00');
-        $_tMinsVal = isset($_POST['warn_min']) ? max(1, min(30, intval($_POST['warn_min']))) : max(1, min(30, intval($_tCfg['warn_min'] ?? 5)));
-        $_tTmplRaw = isset($_POST['reset_message']) && trim((string)$_POST['reset_message']) !== '' ? mb_substr(trim((string)$_POST['reset_message']), 0, 140) : trim((string)($_tCfg['message'] ?? '{cadence} {time} maintenance — back in ~2 minutes!'));
-        $_tOverride = ['freq' => $_tFreqRaw, 'reset_time' => $_tTimeRaw, 'warn_min' => $_tMinsVal, 'message' => $_tTmplRaw];
-        $_tMsg = str_replace(['{cadence}', '{time}', '{mins}'], [ucfirst($_tFreqRaw), date('g:i A', strtotime($_tTimeRaw)), strval($_tMinsVal)], $_tTmplRaw);
+        $_trId = (intval($_POST['target_realm'] ?? 1) === 2) ? 2 : 1;
+        $_SESSION['ac_maint_realm'] = $_trId;
+        $_tCfg = is_file('/ac_backups/.reset_schedule.json')
+            ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
+        $_tSub = (isset($_tCfg['realms'][strval($_trId)]) && is_array($_tCfg['realms'][strval($_trId)]))
+            ? $_tCfg['realms'][strval($_trId)] : ($_trId === 1 ? $_tCfg : []);
+        $_tFreqRaw = in_array($_POST['reset_freq'] ?? '', ['daily','weekly','monthly'], true)
+            ? $_POST['reset_freq'] : (string)($_tSub['freq'] ?? 'daily');
+        $_tTimeRaw = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', trim((string)($_POST['reset_time'] ?? '')))
+            ? trim((string)($_POST['reset_time'])) : (string)($_tSub['reset_time'] ?? '06:00');
+        $_tMinsVal = isset($_POST['warn_min'])
+            ? max(1, min(30, intval($_POST['warn_min']))) : max(1, min(30, intval($_tSub['warn_min'] ?? 5)));
+        $_tTmplRaw = (isset($_POST['reset_message']) && trim((string)$_POST['reset_message']) !== '')
+            ? mb_substr(trim((string)$_POST['reset_message']), 0, 140)
+            : trim((string)($_tSub['message'] ?? '{cadence} {time} maintenance — back in ~2 minutes!'));
+        $_tOverride = [$_trId => ['freq'=>$_tFreqRaw,'reset_time'=>$_tTimeRaw,'warn_min'=>$_tMinsVal,'message'=>$_tTmplRaw]];
+        $_tMsg = str_replace(['{cadence}','{time}','{mins}'],
+            [ucfirst($_tFreqRaw), date('g:i A', strtotime($_tTimeRaw)), strval($_tMinsVal)], $_tTmplRaw);
         $_sUser = $curUser; $_sPass = '';
         if (is_file('/ac_backups/.soap_maint.env')) {
             foreach (@file('/ac_backups/.soap_maint.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $_el) {
@@ -348,26 +371,80 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         if ($_sPass === '') {
-            $_sec = is_file(__DIR__ . '/.soap_secret') ? (json_decode((string)@file_get_contents(__DIR__ . '/.soap_secret'), true) ?: []) : [];
+            $_sec = is_file('/ac_backups/.soap_secret')
+                ? (json_decode((string)@file_get_contents('/ac_backups/.soap_secret'), true) ?: []) : [];
             $_sPass = $_sec[$curUser] ?? '';
         }
-        if ($_sPass === '') {
-            $flash = 'SOAP credentials missing — save GM 3 password once in Live Console.'; $flashType = 'err';
-        } else {
-            $_cmdTxt = 'announce [TEST] ' . str_replace(["\xe2\x80\x94", "\xe2\x80\x93"], '-', $_tMsg);
-            $_xml = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_cmdTxt, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
-            $_ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sUser . ':' . $_sPass) . "\r\nContent-Length: " . strlen($_xml) . "\r\n", 'content' => $_xml, 'timeout' => 6, 'ignore_errors' => true]]);
-            $_okCnt = 0; $_errInfo = '';
-            foreach (['ac-worldserver', 'ac-worldserver-pvp'] as $_wsB) {
-                $_resp = @file_get_contents('http://' . $_wsB . ':7878/', false, $_ctx);
-                if ($_resp !== false && strpos($_resp, '<result>') !== false && stripos($_resp, 'permission') === false && stripos($_resp, 'There is no such command') === false) {
-                    $_okCnt++;
-                } elseif (preg_match('/<faultstring>(.*?)<\/faultstring>/s', (string)$_resp, $_fm)) {
-                    $_errInfo = ' (' . trim(html_entity_decode($_fm[1], ENT_QUOTES | ENT_XML1, 'UTF-8')) . ')';
+        if ($_sPass === '') { $flash = 'SOAP credentials missing.'; $flashType = 'err'; }
+        else {
+            $_wsB = ($_trId === 2) ? 'ac-worldserver-pvp' : 'ac-worldserver';
+            $_rRowN = @$authDb->query("SELECT name FROM realmlist WHERE id = {$_trId}")->fetch_assoc();
+            $_rDispN = $_rRowN['name'] ?? ("Realm {$_trId}");
+            $_cmdTxt = 'announce [TEST] Restart in ' . $_tMinsVal . ':00 - '
+                . str_replace(["\xe2\x80\x94", "\xe2\x80\x93"], '-', $_tMsg);
+            $_ns = 'http://' . 'schemas.xmlsoap.org' . '/soap/envelope/';
+            $_xml = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="' . $_ns
+                . '" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>'
+                . htmlspecialchars($_cmdTxt, ENT_XML1, 'UTF-8')
+                . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
+            $_hdr = "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic "
+                . base64_encode($_sUser . ':' . $_sPass) . "\r\nContent-Length: " . strlen($_xml) . "\r\n";
+            $_ctx = stream_context_create(['http'=>['method'=>'POST','header'=>$_hdr,'content'=>$_xml,'timeout'=>6,'ignore_errors'=>true]]);
+            $_resp = @file_get_contents('http://' . $_wsB . ':7878/', false, $_ctx);
+            if ($_resp !== false && strpos($_resp, '<result>') !== false && stripos($_resp, 'permission') === false) {
+                $flash = "Sent live broadcast to {$_rDispN}: {$_cmdTxt}"; $flashType = 'ok';
+            } else { $flash = "SOAP broadcast failed on {$_rDispN}"; $flashType = 'err'; }
+        }
+    } elseif ($action === 'save_realm_schedule' && $isOwner) {
+        $_SESSION['ac_next_tab'] = 'maintenance';
+        $_trId = (intval($_POST['target_realm'] ?? 1) === 2) ? 2 : 1;
+        $_SESSION['ac_maint_realm'] = $_trId;
+        $enabled = !empty($_POST['reset_enabled']);
+        $freq = in_array($_POST['reset_freq'] ?? '', ['daily','weekly','monthly'], true) ? $_POST['reset_freq'] : 'daily';
+        $dow = max(0, min(6, intval($_POST['reset_dow'] ?? 0)));
+        $dom = max(1, min(28, intval($_POST['reset_dom'] ?? 1)));
+        $rTime = trim((string)($_POST['reset_time'] ?? '06:00'));
+        $warnMin = max(1, min(30, intval($_POST['warn_min'] ?? 5)));
+        $msgTmpl = mb_substr(trim((string)($_POST['reset_message'] ?? '')) ?: '{cadence} {time} maintenance — back in ~2 minutes!', 0, 140);
+        if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $rTime)) { $flash = 'Invalid time format.'; $flashType = 'err'; }
+        else {
+            $_curAll = is_file('/ac_backups/.reset_schedule.json')
+                ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
+            if (!isset($_curAll['realms']) || !is_array($_curAll['realms'])) $_curAll['realms'] = [];
+            $_rEntry = ['enabled'=>$enabled,'freq'=>$freq,'dow'=>$dow,'dom'=>$dom,'reset_time'=>$rTime,'warn_min'=>$warnMin,'message'=>$msgTmpl];
+            $_curAll['realms'][strval($_trId)] = $_rEntry;
+            if ($_trId === 1) $_curAll = array_merge($_curAll, $_rEntry);
+            $_curAll['updated_at'] = time();
+            @file_put_contents('/ac_backups/.reset_schedule.json', json_encode($_curAll, JSON_PRETTY_PRINT));
+            @chmod('/ac_backups/.reset_schedule.json', 0666);
+            @file_put_contents('/ac_backups/.reset_schedule_dirty', '1');
+            @chmod('/ac_backups/.reset_schedule_dirty', 0666);
+            $_rRowN = @$authDb->query("SELECT name FROM realmlist WHERE id = {$_trId}")->fetch_assoc();
+            $_rDispN = $_rRowN['name'] ?? ("Realm {$_trId}");
+            if (!empty($_POST['apply_restart_now'])) {
+                $_cmdApply = 'server restart 301 ' . $_rDispN . ' maintenance - restarting in 5 minutes!';
+                $_sU = $curUser; $_sP = '';
+                if (is_file('/ac_backups/.soap_maint.env')) {
+                    foreach (@file('/ac_backups/.soap_maint.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $_el) {
+                        if (strpos($_el, 'SOAP_USER=') === 0) $_sU = trim(substr($_el, 10));
+                        if (strpos($_el, 'SOAP_PASS=') === 0) $_sP = trim(substr($_el, 10));
+                    }
                 }
-            }
-            $flash = $_okCnt > 0 ? ('Sent live in-game broadcast to ' . $_okCnt . ' realm(s): ' . $_cmdTxt) : ('SOAP broadcast failed — worldserver may still be booting' . $_errInfo);
-            $flashType = $_okCnt > 0 ? 'ok' : 'err';
+                if ($_sP !== '') {
+                    $_wsH = ($_trId === 2) ? 'ac-worldserver-pvp' : 'ac-worldserver';
+                    $_ns = 'http://' . 'schemas.xmlsoap.org' . '/soap/envelope/';
+                    $_xOne = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="' . $_ns
+                        . '" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>'
+                        . htmlspecialchars($_cmdApply, ENT_XML1, 'UTF-8')
+                        . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
+                    $_hdr = "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic "
+                        . base64_encode($_sU . ':' . $_sP) . "\r\nContent-Length: " . strlen($_xOne) . "\r\n";
+                    $_ctxOne = stream_context_create(['http'=>['method'=>'POST','header'=>$_hdr,'content'=>$_xOne,'timeout'=>4,'ignore_errors'=>true]]);
+                    @file_get_contents('http://' . $_wsH . ':7878/', false, $_ctxOne);
+                }
+                $flash = "{$_rDispN} schedule saved & 5-minute restart countdown sent!";
+            } else { $flash = "{$_rDispN} reset & broadcast schedule saved."; }
+            $flashType = 'ok';
         }
     } elseif ($action === 'reset_maint_defaults' && $isOwner) {
         $_SESSION['ac_next_tab'] = 'maintenance';
@@ -456,6 +533,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($_rModeRaw === 'single_pvp') $_pRealmIn = 'pvp';
             $fullArr['primary_realm'] = $_pRealmIn;
             $fullArr['realm_mode'] = ($_rModeRaw === 'dual') ? 'dual' : ($_pRealmIn === 'pvp' ? 'single_pvp' : 'single_pve');
+            $_rBaseName = ($realmIn !== '' && strlen($realmIn) <= 32) ? $realmIn : 'AzerothCore';
+            $_r2In = trim((string)($_POST['realm_name_2'] ?? ''));
+            $_r2Name = ($_r2In !== '' && strlen($_r2In) <= 32) ? $_r2In : ($_rBaseName . ' 2');
+            $fullArr['realm_name'] = $_rBaseName; $fullArr['realm_name_2'] = $_r2Name;
+            $_rBaseEsc = $authDb->real_escape_string($_rBaseName); $_r2Esc = $authDb->real_escape_string($_r2Name);
+            $_i1 = ($_pRealmIn === 'pvp') ? 1 : 0; $_i2 = ($_pRealmIn === 'pvp') ? 0 : 1;
+            if ($_rModeRaw === 'dual') {
+                @$authDb->query("UPDATE realmlist SET name='{$_rBaseEsc}', icon={$_i1}, port=8085 WHERE id=1");
+                if (is_writable('/ac_etc_1/worldserver.conf')) { @file_put_contents('/ac_etc_1/worldserver.conf', preg_replace('/^GameType\s*=.*$/m', 'GameType = ' . $_i1, (string)@file_get_contents('/ac_etc_1/worldserver.conf'))); }
+                if (is_writable('/ac_etc_2/worldserver.conf')) { @file_put_contents('/ac_etc_2/worldserver.conf', preg_replace('/^GameType\s*=.*$/m', 'GameType = ' . $_i2, (string)@file_get_contents('/ac_etc_2/worldserver.conf'))); }
+                @$authDb->query("INSERT INTO realmlist (id, name, address, localAddress, localSubnetMask, port, icon, flag, timezone, allowedSecurityLevel, population, gamebuild) SELECT 2, '{$_r2Esc}', address, localAddress, localSubnetMask, 8086, {$_i2}, 0, timezone, allowedSecurityLevel, 0, gamebuild FROM realmlist WHERE id=1 ON DUPLICATE KEY UPDATE name='{$_r2Esc}', port=8086, icon={$_i2}");
+            } else {
+                @$authDb->query("UPDATE realmlist SET name='{$_rBaseEsc}', icon={$_i1}, port=8085 WHERE id=1");
+                @$authDb->query("DELETE FROM realmlist WHERE id=2");
+            }
             if (!empty($_POST['apply_restart_now'])) {
                 $_bIds = [];
                 $_bRes = @$authDb->query("SELECT id FROM account WHERE username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapUserEsc')");
@@ -464,7 +556,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 foreach (['acore_characters', 'acore_characters_pvp'] as $_cDbN) {
                     @$authDb->query("DELETE FROM `{$_cDbN}`.auctionhouse WHERE itemowner NOT IN (SELECT guid FROM `{$_cDbN}`.characters WHERE account NOT IN ($_bList))");
                 }
-                $_cmdApply = 'server restart 300 Realm configuration updated - server restarting in 5 minutes to apply new settings. Please wrap up and find a safe spot!';
+                $_cmdAnn = 'announce Restart in 5:00 - Realm configuration updated. Server restarting in 5 minutes!';
+                $_cmdApply = 'server restart 300 Realm configuration updated - restarting in 5 minutes!';
                 $_sU = $curUser; $_sP = '';
                 if (is_file('/ac_backups/.soap_maint.env')) {
                     foreach (@file('/ac_backups/.soap_maint.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $_el) {
@@ -474,15 +567,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 if ($_sP !== '') {
                     $_ns = 'http://' . 'schemas.xmlsoap.org' . '/soap/envelope/';
-                    $_xBody = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="' . $_ns . '" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_cmdApply, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
-                    foreach (['ac-worldserver', 'ac-worldserver-pvp'] as $_wsH) {
-                        $_ctxA = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sU . ':' . $_sP) . "\r\nContent-Length: " . strlen($_xBody) . "\r\n", 'content' => $_xBody, 'timeout' => 4, 'ignore_errors' => true]]);
-                        @file_get_contents('http://' . $_wsH . ':7878/', false, $_ctxA);
+                    $_wsTargets = ['ac-worldserver'];
+                    $_rlH = @$authDb->query("SELECT id FROM realmlist WHERE id > 1 ORDER BY id ASC");
+                    while ($_rlH && ($_rh = $_rlH->fetch_assoc())) { $_rid = intval($_rh['id']); $_wsTargets[] = ($_rid === 2) ? 'ac-worldserver-pvp' : ('ac-worldserver-' . $_rid); }
+                    foreach ($_wsTargets as $_wsH) {
+                        foreach ([$_cmdAnn, $_cmdApply] as $_oneCmd) {
+                            $_xOne = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="' . $_ns . '" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_oneCmd, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
+                            $_ctxOne = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sU . ':' . $_sP) . "\r\nContent-Length: " . strlen($_xOne) . "\r\n", 'content' => $_xOne, 'timeout' => 4, 'ignore_errors' => true]]);
+                            @file_get_contents('http://' . $_wsH . ':7878/', false, $_ctxOne);
+                        }
                     }
                 }
             }
             if (@file_put_contents('/ac_backups/.reset_schedule.json', json_encode($fullArr, JSON_PRETTY_PRINT)) === false) { $flash = 'Save failed: /ac_backups/.reset_schedule.json is not writable by www-data.'; $flashType = 'err'; }
-            $bmFile = '/var/www/html/.backup_meta.json';
+            $bmFile = '/ac_backups/.backup_meta.json';
             $bm = is_file($bmFile) ? (json_decode((string)@file_get_contents($bmFile), true) ?: []) : [];
             $bm['interval_hours'] = $bkpHrs;
             $bm['max_keep'] = $bkpKeepIn;
@@ -557,15 +655,23 @@ while ($r = $botRes->fetch_assoc()) $botAccIds[] = intval($r['id']);
 $botIdList = count($botAccIds) ? implode(',', $botAccIds) : '0';
 
 $onlineHumans = $authDb->query("SELECT COUNT(*) c FROM account WHERE online = 1 AND id NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
-$onlineBots = $charDb->query("SELECT COUNT(*) c FROM characters WHERE online = 1 AND account IN ($botIdList)")->fetch_assoc()["c"] ?? 0;
+$_charDbs = ['acore_characters'];
+$_dbRs = @$authDb->query("SHOW DATABASES");
+while ($_dbRs && ($_dr = $_dbRs->fetch_row())) { if (strpos($_dr[0], 'acore_characters_') === 0) $_charDbs[] = $_dr[0]; }
+$onlineBots = 0; $totalHumanChars = 0; $lvl80Bots = 0; $activeAuctions = 0; $totalGuilds = 0;
+foreach ($_charDbs as $_cdb) {
+    $onlineBots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE online = 1 AND account IN ($botIdList)")->fetch_assoc()['c'] ?? 0);
+    $totalHumanChars += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0);
+    $lvl80Bots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account IN ($botIdList) AND level = 80")->fetch_assoc()['c'] ?? 0);
+    $activeAuctions += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.auctionhouse")->fetch_assoc()['c'] ?? 0);
+    $totalGuilds += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.guild")->fetch_assoc()['c'] ?? 0);
+}
 $totalHumanAccs = $authDb->query("SELECT COUNT(*) c FROM account WHERE id NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
-$totalHumanChars = $charDb->query("SELECT COUNT(*) c FROM characters WHERE account NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
-$lvl80Bots = $charDb->query("SELECT COUNT(*) c FROM characters WHERE account IN ($botIdList) AND level = 80")->fetch_assoc()['c'] ?? 0;
-$activeAuctions = $charDb->query("SELECT COUNT(*) c FROM auctionhouse")->fetch_assoc()['c'] ?? 0;
-$totalGuilds = $charDb->query("SELECT COUNT(*) c FROM guild")->fetch_assoc()['c'] ?? 0;
 
 $uptimeRow = $authDb->query("SELECT starttime FROM uptime WHERE realmid = 1 ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
 $uptimeSec = $uptimeRow ? max(0, time() - intval($uptimeRow['starttime'])) : 0;
+$uptimeRow2 = $authDb->query("SELECT starttime FROM uptime WHERE realmid = 2 ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
+$uptimeSec2 = $uptimeRow2 ? max(0, time() - intval($uptimeRow2['starttime'])) : 0;
 $realmRow = $authDb->query("SELECT name, gamebuild FROM realmlist WHERE id = 1")->fetch_assoc();
 $realmName = $realmRow['name'] ?? 'AzerothCore';
 $gameBuild = intval($realmRow['gamebuild'] ?? 12340);
@@ -581,8 +687,8 @@ if (file_exists('/etc/playerbots.conf')) {
 }
 $botTargetStr = ($botMax > 0) ? (number_format($botMin) . "-" . number_format($botMax) . " AI Bots") : (number_format($onlineBots) . " AI Bots Active");
 $backupStr = "";
-if (file_exists('/var/www/html/.backup_meta.json')) {
-    $bm = @json_decode(@file_get_contents('/var/www/html/.backup_meta.json'), true);
+if (file_exists('/ac_backups/.backup_meta.json')) {
+    $bm = @json_decode(@file_get_contents('/ac_backups/.backup_meta.json'), true);
     if (is_array($bm) && !empty($bm['interval_hours'])) {
         $ih = intval($bm['interval_hours']); $mk = intval($bm['max_keep'] ?? 0); $cnt = is_dir('/ac_backups') ? count(array_filter(@scandir('/ac_backups') ?: [], fn($f) => preg_match('/^ac_backup_.*\.sql\.gz$/', $f))) : intval($bm['count'] ?? 0); $days = ($ih > 0 && $mk > 0) ? round(($ih * $mk) / 24) : 0; $backupStr = "Auto-Backups Every " . number_format($ih) . "h" . ($mk > 0 ? " (" . number_format($cnt) . "/" . number_format($mk) . " Kept &bull; ~" . number_format($days) . "d Retention)" : "");
     }
@@ -598,12 +704,15 @@ $_r1Up = (($_rlFlags[1] ?? 2) === 0) && (($fp1 = @fsockopen('ac-worldserver', 80
 $_r2Up = ($_hdrMode === 'dual') ? ((($_rlFlags[2] ?? 2) === 0) && (($fp2 = @fsockopen('ac-worldserver-pvp', 8085, $_e2, $_s2, 0.25)) ? (fclose($fp2) || true) : false)) : false;
 $_r1Tag = $_hdrPrim === 'pvp' ? 'PvP' : 'PvE';
 $_r2Tag = $_hdrPrim === 'pvp' ? 'PvE' : 'PvP';
-$_rStateTxt = ($_hdrMode === 'dual') ? ($_r1Tag . ': ' . ($_r1Up ? 'Online' : 'Booting') . ' &bull; ' . $_r2Tag . ': ' . ($_r2Up ? 'Online' : 'Booting')) : ('Realm: ' . ($_r1Up ? 'Online' : 'Booting'));
-$_rStateCls = ($_hdrMode === 'dual') ? (($_r1Up && $_r2Up) ? 'b-on' : (($_r1Up || $_r2Up) ? 'b-gm' : 'b-ban')) : ($_r1Up ? 'b-on' : 'b-gm');
+$uptimeStr = sprintf('%sd %dh %dm', number_format(floor($uptimeSec/86400)), floor(($uptimeSec%86400)/3600), floor(($uptimeSec%3600)/60));
+$uptimeStr2 = sprintf('%sd %dh %dm', number_format(floor($uptimeSec2/86400)), floor(($uptimeSec2%86400)/3600), floor(($uptimeSec2%3600)/60));
+$_r1Txt = $_r1Tag . ': ' . ($_r1Up ? ('Online &bull; ' . $uptimeStr) : 'Booting');
+$_r1Cls = $_r1Up ? 'b-on' : 'b-gm';
+$_r2Txt = $_r2Tag . ': ' . ($_r2Up ? ('Online &bull; ' . $uptimeStr2) : 'Booting');
+$_r2Cls = $_r2Up ? 'b-on' : 'b-gm';
 $subParts = [$botTargetStr, number_format($playerLimit) . " Human Slot Cap + Admin Bypass"];
 if ($backupStr !== "") $subParts[] = $backupStr;
 $dynamicSub = implode(" &bull; ", $subParts);
-$uptimeStr = sprintf('%sd %dh %dm', number_format(floor($uptimeSec/86400)), floor(($uptimeSec%86400)/3600), floor(($uptimeSec%3600)/60));
 
 $_sortUserSlug = preg_replace('/[^a-zA-Z0-9_]/', '_', $_SESSION['ac_user'] ?? 'staff');
 $accSortOpts = [
@@ -628,9 +737,18 @@ if (isset($_GET['acc_sort']) && isset($accSortOpts[$_GET['acc_sort']])) {
 }
 $accOrderSql = $accSortOpts[$accSort]['sql'];
 
+$_onlineAccMap = [];
+foreach ($_charDbs as $_cdb) {
+    $_onRs = @$authDb->query("SELECT DISTINCT account FROM `{$_cdb}`.characters WHERE online = 1 AND account NOT IN ($botIdList)");
+    while ($_onRs && ($_or = $_onRs->fetch_row())) $_onlineAccMap[intval($_or[0])] = 1;
+}
+$onlineHumans = count($_onlineAccMap);
 $accounts = [];
 $accRes = $authDb->query("SELECT a.id, a.username, a.online, a.last_ip, a.joindate, a.last_login, a.locked, COALESCE(aa.gmlevel, 0) AS gmlevel, b.bandate, b.unbandate, b.banreason, b.active AS banned FROM account a LEFT JOIN account_access aa ON a.id = aa.id LEFT JOIN account_banned b ON a.id = b.id AND b.active = 1 WHERE a.id NOT IN ($botIdList) ORDER BY $accOrderSql");
-while ($row = $accRes->fetch_assoc()) $accounts[] = $row;
+while ($row = $accRes->fetch_assoc()) {
+    if (!empty($_onlineAccMap[intval($row['id'])])) $row['online'] = 1;
+    $accounts[] = $row;
+}
 
 $races = [1=>'Human',2=>'Orc',3=>'Dwarf',4=>'Night Elf',5=>'Undead',6=>'Tauren',7=>'Gnome',8=>'Troll',10=>'Blood Elf',11=>'Draenei'];
 $classes = [1=>'Warrior',2=>'Paladin',3=>'Hunter',4=>'Rogue',5=>'Priest',6=>'Death Knight',7=>'Shaman',8=>'Mage',9=>'Warlock',11=>'Druid'];
@@ -660,8 +778,23 @@ if (isset($_GET['char_sort']) && isset($charSortOpts[$_GET['char_sort']])) {
 $charOrderSql = $charSortOpts[$charSort]['sql'];
 
 $chars = [];
-$charRes = $charDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name, cb.active AS char_banned, cb.bandate AS char_bandate, cb.unbandate AS char_unbandate, cb.banreason AS char_banreason FROM characters c LEFT JOIN guild_member gm ON c.guid = gm.guid LEFT JOIN guild g ON gm.guildid = g.guildid LEFT JOIN character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid LEFT JOIN character_banned cb ON c.guid = cb.guid AND cb.active = 1 WHERE c.account NOT IN ($botIdList) ORDER BY $charOrderSql");
-while ($row = $charRes->fetch_assoc()) $chars[] = $row;
+foreach ($_charDbs as $_cdb) {
+    $charRes = @$authDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name, cb.active AS char_banned, cb.bandate AS char_bandate, cb.unbandate AS char_unbandate, cb.banreason AS char_banreason FROM `{$_cdb}`.characters c LEFT JOIN `{$_cdb}`.guild_member gm ON c.guid = gm.guid LEFT JOIN `{$_cdb}`.guild g ON gm.guildid = g.guildid LEFT JOIN `{$_cdb}`.character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM `{$_cdb}`.character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid LEFT JOIN `{$_cdb}`.character_banned cb ON c.guid = cb.guid AND cb.active = 1 WHERE c.account NOT IN ($botIdList)");
+    while ($charRes && ($row = $charRes->fetch_assoc())) $chars[] = $row;
+}
+usort($chars, function($a, $b) use ($charSort) {
+    switch ($charSort) {
+        case 'name_asc': return strcasecmp($a['name'], $b['name']);
+        case 'name_desc': return strcasecmp($b['name'], $a['name']);
+        case 'level_desc': return (intval($b['level']) <=> intval($a['level'])) ?: strcasecmp($a['name'], $b['name']);
+        case 'gold_desc': return (intval($b['money']) <=> intval($a['money'])) ?: strcasecmp($a['name'], $b['name']);
+        case 'time_desc': return (intval($b['totaltime']) <=> intval($a['totaltime'])) ?: strcasecmp($a['name'], $b['name']);
+        case 'quests_desc': return (intval($b['completed_quests']) <=> intval($a['completed_quests'])) ?: strcasecmp($a['name'], $b['name']);
+        case 'pve_desc': return (intval($b['pve_kills']) <=> intval($a['pve_kills'])) ?: strcasecmp($a['name'], $b['name']);
+        case 'pvp_desc': return (intval($b['totalKills']) <=> intval($a['totalKills'])) ?: strcasecmp($a['name'], $b['name']);
+        default: return (intval($b['online']) <=> intval($a['online'])) ?: strcasecmp($a['name'], $b['name']);
+    }
+});
 ?>
 <?php
 function renderPager($curPage, $totalPages, $paramName, $otherParam, $otherVal, $totalRows, $perPage) {
@@ -778,9 +911,8 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <h1 style="white-space:nowrap;">AzerothCore <?= htmlspecialchars($wowVer) ?> Portal</h1>
         <span id="appVerBadge" class="badge b-off" style="font-size:.78rem;padding:3px 9px;"><?= APP_VERSION ?></span>
-        <span class="badge b-on" style="font-size:.78rem;padding:3px 9px;"><span id="uptimeBadge">Uptime: <?= $uptimeStr ?></span></span>
         <span class="badge <?= $_hdrModeCls ?>" style="font-size:.78rem;padding:3px 9px;"><?= $_hdrModeLbl ?></span>
-        <span id="realmStateBadge" class="badge <?= $_rStateCls ?>" style="font-size:.78rem;padding:3px 9px;"><?= $_rStateTxt ?></span>
+        <span id="realmStateBadge1" class="badge <?= $_r1Cls ?>" style="font-size:.78rem;padding:3px 9px;font-variant-numeric:tabular-nums;"><?= $_r1Txt ?></span><?php if ($_hdrMode === 'dual'): ?><span id="realmStateBadge2" class="badge <?= $_r2Cls ?>" style="font-size:.78rem;padding:3px 9px;font-variant-numeric:tabular-nums;"><?= $_r2Txt ?></span><?php endif; ?>
         <?php if ($isOwner && !empty($_updState['available']) && version_compare(ltrim($_updState['latest'] ?? '', 'v'), ltrim(APP_VERSION, 'v'), '>')): ?><span id="updPillBadge" class="badge" title="Click to review and install update" style="cursor:pointer;font-size:.78rem;padding:3px 10px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.48);transition:all .15s;" onmouseover="this.style.background='rgba(239,68,68,.3)';this.style.borderColor='#f87171'" onmouseout="this.style.background='rgba(239,68,68,.18)';this.style.borderColor='rgba(239,68,68,.48)'" onclick="document.getElementById('updModal').classList.add('open')">&rarr; Update Available &bull; <?= htmlspecialchars($_updState['latest']) ?> &larr;</span><?php endif; ?>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -821,7 +953,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         <?php if ($curGm >= 1 || $isOwner): ?><button type="button" class="btn btn-sm" onclick="document.getElementById('gmqpModal').classList.add('open')" title="View & Download GMQuickPad WoW 3.3.5a Admin Addon">GM Addon (.zip)</button><?php endif; ?>
         <div style="display:flex;align-items:center;gap:6px;">
           <label for="accSortSel" class="sub" style="font-size:.8rem;white-space:nowrap;">Sort:</label>
-          <select id="accSortSel" onchange="setCardSort('accCard','acc_sort','acc_p',this.value)" style="padding:5px 9px;font-size:.82rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg);">
+          <select id="accSortSel" onchange="setCardSort('accCard','acc_sort','acc_p',this.value)" style="padding:4px 6px;font-size:.82rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg);">
             <?php foreach ($accSortOpts as $_sk => $_sv): ?>
               <option value="<?= htmlspecialchars($_sk) ?>"<?= $accSort === $_sk ? ' selected' : '' ?>><?= htmlspecialchars($_sv['label']) ?></option>
             <?php endforeach; ?>
@@ -936,7 +1068,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       <h2 style="margin:0;">Human Characters &amp; Progression (<?= number_format(count($chars)) ?>)</h2>
       <div style="display:flex;align-items:center;gap:6px;">
         <label for="charSortSel" class="sub" style="font-size:.8rem;white-space:nowrap;">Sort:</label>
-        <select id="charSortSel" onchange="setCardSort('charCard','char_sort','char_p',this.value)" style="padding:5px 9px;font-size:.82rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg);">
+        <select id="charSortSel" onchange="setCardSort('charCard','char_sort','char_p',this.value)" style="padding:4px 6px;font-size:.82rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg);">
           <?php foreach ($charSortOpts as $_sk => $_sv): ?>
             <option value="<?= htmlspecialchars($_sk) ?>"<?= $charSort === $_sk ? ' selected' : '' ?>><?= htmlspecialchars($_sv['label']) ?></option>
           <?php endforeach; ?>
@@ -993,8 +1125,14 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   </div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
-      <div style="display:flex;align-items:center;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <h2 style="margin:0;border:none;padding:0;">Live Worldserver Console</h2>
+        <?php if ($_hdrMode === 'dual'): $_r2HdrRow = @$authDb->query("SELECT name FROM realmlist WHERE id = 2")->fetch_assoc(); $_r2HdrName = $_r2HdrRow['name'] ?? ($realmName . ' 2'); ?>
+        <div style="display:inline-flex;gap:4px;background:#101319;border:1px solid var(--border);border-radius:6px;padding:2px;">
+          <button type="button" id="conRealmBtn1" class="btn btn-sm" style="padding:3px 9px;font-size:.74rem;background:#238636;border-color:#238636;color:#fff;" onclick="setConsoleRealm(1)"><?= htmlspecialchars($realmName) ?> (<?= $_r1Tag ?>)</button>
+          <button type="button" id="conRealmBtn2" class="btn btn-sm btn-dark" style="padding:3px 9px;font-size:.74rem;border:none;" onclick="setConsoleRealm(2)"><?= htmlspecialchars($_r2HdrName) ?> (<?= $_r2Tag ?>)</button>
+        </div>
+        <?php endif; ?>
         <span id="logLiveDot" class="badge b-on">LIVE (3s)</span><span id="logClock" class="sub" style="font-size:.78rem;font-variant-numeric:tabular-nums;"></span>
       </div>
       <div class="actions">
@@ -1011,7 +1149,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     </div>
     <pre id="liveConsole" style="background:#0a0c10;border:1px solid var(--border);border-radius:6px;padding:12px;height:480px;overflow-y:auto;margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;line-height:1.45;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Loading live worldserver stream...</pre>
       <?php if ($curGm >= 3):
-      $_soapSecrets = is_file(__DIR__ . '/.soap_secret') ? (json_decode(@file_get_contents(__DIR__ . '/.soap_secret'), true) ?: []) : [];
+      $_soapSecrets = is_file('/ac_backups/.soap_secret') ? (json_decode(@file_get_contents('/ac_backups/.soap_secret'), true) ?: []) : [];
       $_hasSoapPass = !empty($_soapSecrets[$curUser]);
       $_soapOut = $_SESSION['soap_last_out'] ?? '';
       $_soapCmdPrev = $_SESSION['soap_last_cmd'] ?? '';
@@ -1042,7 +1180,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
 </div>
 <script>(function(){
   const box=document.getElementById("liveConsole"),sel=document.getElementById("logFileSel"),pBtn=document.getElementById("logPauseBtn"),sBtn=document.getElementById("logScrollBtn"),cBtn=document.getElementById("logClearBtn"),dot=document.getElementById("logLiveDot");
-  let paused=false,autoScroll=true,clearedId="",lastId="";
+  let paused=false,autoScroll=true,clearedId="",lastId="",curRealm=1;
   function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
   function fmt(l,ts){
     let e=esc(l);
@@ -1055,7 +1193,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   async function poll(){
     if(paused) return;
     try{
-      const r=await fetch("/logs_api.php?file="+encodeURIComponent(sel.value),{cache:"no-store"});
+      const r=await fetch("/logs_api.php?file="+encodeURIComponent(sel.value)+"&realm="+curRealm,{cache:"no-store"});
       const d=await r.json();
       const nowStr=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});
       document.getElementById("logClock").textContent="Server/Local Time: "+nowStr;
@@ -1073,37 +1211,94 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   cBtn.onclick=()=>{if(lastId)clearedId=lastId;box.innerHTML="<span style=\"color:#64748b;\">[View cleared — waiting for new lines...]</span>";};
   sel.onchange=()=>{clearedId="";lastId="";box.dataset.loaded="0";box.textContent="Switching to "+sel.value+"...";poll();};
   window._acPollLogs=poll;
+  window.setConsoleRealm=function(r){
+    curRealm=(r===2)?2:1;
+    const b1=document.getElementById("conRealmBtn1"),b2=document.getElementById("conRealmBtn2");
+    if(b1&&b2){
+      b1.style.background=curRealm===1?"#238636":"#181b22"; b1.style.color=curRealm===1?"#fff":"#94a3b8";
+      b2.style.background=curRealm===2?"#238636":"#181b22"; b2.style.color=curRealm===2?"#fff":"#94a3b8";
+    }
+    clearedId="";lastId="";box.dataset.loaded="0";box.textContent="Switching to Realm "+curRealm+" ("+sel.value+")...";poll();
+  };
 })();</script><script>(function(){
   const rt=document.getElementById("refTime"),rs=document.getElementById("refSec");
   let sec=15;
   function setTime(){if(rt) rt.textContent=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});}
   async function syncStats(){
     try{
-      const r=await fetch("/stats_api.php",{cache:"no-store"});
+      const r=await fetch("/stats_api.php?_="+Date.now(),{cache:"no-store",credentials:"same-origin"});
       const d=await r.json();
       if(d&&d.ok){
-        const ub=document.getElementById("uptimeBadge");
-        if(ub) ub.textContent=d.uptime;
-        const rsb=document.getElementById("realmStateBadge");
-        if(rsb&&d.realm_state){rsb.innerHTML=d.realm_state;rsb.className="badge "+(d.realm_state_cls||"b-on");}
+        const rsb1=document.getElementById("realmStateBadge1"),rsb2=document.getElementById("realmStateBadge2");
+        if(rsb1&&d.r1_txt){rsb1.innerHTML=d.r1_txt;rsb1.className="badge "+(d.r1_cls||"b-on");}
+        if(rsb2&&d.r2_txt){rsb2.innerHTML=d.r2_txt;rsb2.className="badge "+(d.r2_cls||"b-on");}
         const vb=document.getElementById("appVerBadge");
         if(vb&&d.app_version) vb.textContent=d.app_version;
         const pb=document.getElementById("updPillBadge");
         if(pb&&d.update_available===false) pb.remove();
         const vals=document.querySelectorAll(".grid .stat .stat-val");
         d.cards.forEach((v,i)=>{if(vals[i]) vals[i].textContent=v;});
-      }
-      const ac=document.getElementById("accCard"),cc=document.getElementById("charCard");
-      if(ac||cc){
-        const tr=await fetch(window._tblRefreshUrl||location.href,{cache:"no-store"});
-        const tdoc=new DOMParser().parseFromString(await tr.text(),"text/html");
-        if(ac&&!ac.querySelector("input.acc-chk:checked")&&(!document.activeElement||!ac.contains(document.activeElement)||!/^(INPUT|SELECT)$/.test(document.activeElement.tagName))){
-          const anext=tdoc.getElementById("accCard");
-          if(anext) ac.innerHTML=anext.innerHTML;
+        if(d.acc_online){
+          const ab=document.querySelector("#accCard tbody");
+          if(ab){
+            ab.querySelectorAll("tr").forEach(tr=>{
+              const id=parseInt(tr.children[1]?.textContent||"0",10);
+              const info=d.acc_online[id];
+              if(!info)return;
+              const st=tr.children[5]?.querySelector(".badge");
+              if(st&&!st.classList.contains("b-ban")){
+                const on=info.on===1;
+                st.textContent=on?"ONLINE":"Offline";
+                st.className="badge "+(on?"b-on":"b-off");
+              }
+              if(tr.children[8]&&info.ll) tr.children[8].textContent=info.ll;
+            });
+            if((document.getElementById("accSortSel")?.value||"online_user")==="online_user"){
+              Array.from(ab.querySelectorAll("tr")).sort((a,b)=>{
+                const ao=a.children[5]?.textContent?.includes("ONLINE")?1:0;
+                const bo=b.children[5]?.textContent?.includes("ONLINE")?1:0;
+                return (bo-ao)||(a.children[2]?.textContent||"").localeCompare(b.children[2]?.textContent||"");
+              }).forEach(r=>ab.appendChild(r));
+            }
+          }
         }
-        if(cc){
-          const cnext=tdoc.getElementById("charCard");
-          if(cnext) cc.innerHTML=cnext.innerHTML;
+        if(d.chars){
+          const cb=document.querySelector("#charCard tbody");
+          if(cb){
+            cb.querySelectorAll("tr").forEach(tr=>{
+              const nm=tr.children[0]?.textContent?.trim();
+              const c=nm?d.chars[nm]:null;
+              if(!c)return;
+              if(tr.children[2]) tr.children[2].innerHTML="<strong>"+c.level+"</strong>";
+              const st=tr.children[3]?.querySelector(".badge");
+              if(st&&!st.classList.contains("b-ban")){
+                const on=parseInt(c.online,10)===1;
+                st.textContent=on?"ONLINE":"Offline";
+                st.className="badge "+(on?"b-on":"b-off");
+              }
+              if(tr.children[6]&&c.money!==undefined){
+                const m=Math.max(0,parseInt(c.money,10)||0),g=Math.floor(m/10000),sv=Math.floor((m%10000)/100),cp=m%100,pts=[];
+                if(g>0)pts.push(g.toLocaleString()+'<span class="coin coin-g" title="Gold"></span>');
+                if(sv>0)pts.push(sv+'<span class="coin coin-s" title="Silver"></span>');
+                if(cp>0||!pts.length)pts.push(cp+'<span class="coin coin-c" title="Copper"></span>');
+                tr.children[6].innerHTML=pts.join(" ");
+              }
+              if(tr.children[7]&&c.totaltime!==undefined){
+                const t=Math.max(0,parseInt(c.totaltime,10)||0),dy=Math.floor(t/86400),yr=Math.floor(dy/365),rd=dy%365;
+                tr.children[7].textContent=yr.toLocaleString()+"y "+rd+"d "+Math.floor((t%86400)/3600)+"h "+Math.floor((t%3600)/60)+"m";
+              }
+              if(tr.children[8]) tr.children[8].textContent=Number(c.quests).toLocaleString();
+              if(tr.children[9]) tr.children[9].textContent=Number(c.pve_kills).toLocaleString();
+              if(tr.children[10]) tr.children[10].textContent=Number(c.totalKills).toLocaleString();
+            });
+            if((document.getElementById("charSortSel")?.value||"online_name")==="online_name"){
+              Array.from(cb.querySelectorAll("tr")).sort((a,b)=>{
+                const ao=a.children[3]?.textContent?.includes("ONLINE")?1:0;
+                const bo=b.children[3]?.textContent?.includes("ONLINE")?1:0;
+                return (bo-ao)||(a.children[0]?.textContent||"").localeCompare(b.children[0]?.textContent||"");
+              }).forEach(r=>cb.appendChild(r));
+            }
+          }
         }
       }
     }catch(e){}
@@ -1128,71 +1323,47 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   <?php if ($isOwner): ?>
   <div id="pane-maintenance" class="tab-pane<?= $activeTab === 'maintenance' ? ' active' : '' ?>">
     <?php
-      $_rstCfg = [
-          'enabled' => false, 'freq' => 'daily', 'dow' => 0, 'dom' => 1,
-          'reset_time' => '06:00', 'warn_min' => 5,
-          'message' => '{cadence} {time} maintenance — back in ~2 minutes!',
-          'backup_hours' => 3, 'upd_enabled' => true, 'upd_dow' => 0, 'upd_time' => '04:00'
-      ];
-      if (is_file('/ac_backups/.reset_schedule.json')) {
-          $_tmpRst = json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true);
-          if (is_array($_tmpRst)) $_rstCfg = array_merge($_rstCfg, $_tmpRst);
-      if (!empty($_tOverride)) $_rstCfg = array_merge($_rstCfg, $_tOverride);
-      }
-      $_rstEnabled = !empty($_rstCfg['enabled']);
-      $_rstFreq = in_array($_rstCfg['freq'] ?? '', ['daily', 'weekly', 'monthly'], true) ? $_rstCfg['freq'] : 'daily';
-      $_rstDow = max(0, min(6, intval($_rstCfg['dow'] ?? 0)));
-      $_rstDom = max(1, min(28, intval($_rstCfg['dom'] ?? 1)));
-      $_rstTimeVal = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', (string)($_rstCfg['reset_time'] ?? '')) ? $_rstCfg['reset_time'] : '06:00';
-      $_warnMin = max(1, min(30, intval($_rstCfg['warn_min'] ?? 5)));
-      $_msgTmpl = (string)($_rstCfg['message'] ?? '{cadence} {time} maintenance — back in ~2 minutes!');
-      $_bkpHrs = intval($_rstCfg['backup_hours'] ?? 3);
-      $_updEn = !empty($_rstCfg['upd_enabled']);
+      $_rstCfg = array_merge(['enabled'=>false,'freq'=>'daily','dow'=>0,'dom'=>1,'reset_time'=>'06:00',
+        'warn_min'=>5,'message'=>'{cadence} {time} maintenance — back in ~2 minutes!',
+        'backup_hours'=>3,'backup_max_keep'=>750,'upd_enabled'=>true,'upd_dow'=>0,'upd_time'=>'04:00'],
+        is_file('/ac_backups/.reset_schedule.json')
+          ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : []);
+      $_bkpHrs = intval($_rstCfg['backup_hours'] ?? 3); $_updEn = !empty($_rstCfg['upd_enabled']);
+      $_bkpKeepUi = intval($_rstCfg['backup_max_keep'] ?? ($bm['max_keep'] ?? 750));
       $_updDow = max(0, min(6, intval($_rstCfg['upd_dow'] ?? 0)));
-      $_updTime = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', (string)($_rstCfg['upd_time'] ?? '')) ? $_rstCfg['upd_time'] : '04:00';
-      $_warnTs = strtotime($_rstTimeVal) - ($_warnMin * 60);
-      $_warnDisp = date('g:i A', $_warnTs);
-      $_rstDisp = date('g:i A', strtotime($_rstTimeVal));
-      $_dowNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      $_ordFn = fn($n) => $n . ((($n % 100) >= 11 && ($n % 100) <= 13) ? 'th' : (['th','st','nd','rd','th','th','th','th','th','th'][$n % 10]));
-      $_badgeTxt = !$_rstEnabled ? 'Disabled' : ($_rstFreq === 'weekly' ? ('Active &bull; Weekly (' . $_dowNames[$_rstDow] . ' ' . $_rstDisp . ')') : ($_rstFreq === 'monthly' ? ('Active &bull; Monthly (' . $_ordFn($_rstDom) . ' ' . $_rstDisp . ')') : ('Active &bull; Daily (' . $_rstDisp . ')')));
-      $_previewMsg = str_replace(['{cadence}', '{time}', '{mins}'], [ucfirst($_rstFreq), $_rstDisp, (string)$_warnMin], $_msgTmpl);
+      $_updTime = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', (string)($_rstCfg['upd_time'] ?? ''))
+        ? $_rstCfg['upd_time'] : '04:00';
+      $_dowNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      $_ordFn = fn($n) => $n . ((($n % 100) >= 11 && ($n % 100) <= 13)
+        ? 'th' : (['th','st','nd','rd','th','th','th','th','th','th'][$n % 10]));
+      $_memKb = (is_readable("/proc/meminfo") && preg_match("/^MemTotal:\s+(\d+)\s+kB/m",
+        (string)@file_get_contents("/proc/meminfo"), $_mm)) ? intval($_mm[1]) : 0;
+      $_hostRamGb = $_memKb > 0 ? max(4, (int)round($_memKb / 1048576)) : 32;
+      $_cpuCores = is_readable("/proc/cpuinfo")
+        ? max(1, (int)preg_match_all("/^processor\s*:/m", (string)@file_get_contents("/proc/cpuinfo"))) : 4;
+      $_recMaxBots = max(250, min(5000, min((int)(floor(max(250,
+        (($_hostRamGb * 0.72) - 6.5) / 0.0055) / 50) * 50), $_cpuCores * 250)));
+      $_recMinBots = max(100, (int)(floor(($_recMaxBots * 0.75) / 50) * 50));
+      $_recHumanCap = $_hostRamGb <= 16 ? 20 : ($_hostRamGb >= 64 ? 60 : 30);
+      $_ahAutoUi = !array_key_exists("ah_auto", $_rstCfg) || !empty($_rstCfg["ah_auto"]);
+      $_curBMin = $botMin > 0 ? $botMin : 1500; $_curBMax = $botMax > 0 ? $botMax : 2000;
+      $_ahMinUi = $_ahAutoUi ? max(1000, $_curBMin * 15) : intval($_rstCfg["ah_min"] ?? 15000);
+      $_ahMaxUi = $_ahAutoUi ? max($_ahMinUi, $_curBMax * 15) : intval($_rstCfg["ah_max"] ?? 30000);
+      $_rModeUi = (($_rstCfg['realm_mode'] ?? '') === 'dual') ? 'dual' : 'single';
+      $_pRealmUi = ((($_rstCfg['primary_realm'] ?? '') === 'pvp')
+        || (($_rstCfg['realm_mode'] ?? '') === 'single_pvp')) ? 'pvp' : 'pve';
+      $_r2Row = @$authDb->query("SELECT name FROM realmlist WHERE id = 2")->fetch_assoc();
+      $_realmName2 = $_r2Row['name'] ?? ($_rstCfg['realm_name_2'] ?? ($realmName . ' 2'));
+      $_activeMaintRealm = ($_rModeUi === 'dual' && isset($_SESSION['ac_maint_realm']))
+        ? intval($_SESSION['ac_maint_realm']) : 1;
+      unset($_SESSION['ac_maint_realm']);
     ?>
-    <form method="post" action="/" class="card" style="margin:0;">
+    <form method="post" action="/" style="margin:0 0 18px;">
       <input type="hidden" name="action" value="save_reset_schedule">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-        <div style="display:flex;align-items:center;gap:8px;"><h2 style="margin:0;border:none;padding:0;">Server Reset &amp; In-Game Broadcast</h2><span class="badge <?= $_rstEnabled ? 'b-on' : 'b-off' ?>"><?= $_badgeTxt ?></span></div>
-        <span class="sub" style="font-size:.8rem;"><?= $_rstEnabled ? "Warns {$_warnMin}m prior ({$_warnDisp})" : 'Automated restart disabled by default' ?></span>
-      </div>
-      <div class="create-form" style="align-items:center;gap:10px;">
-        <label style="display:inline-flex;align-items:center;gap:6px;font-size:.82rem;cursor:pointer;"><input type="checkbox" name="reset_enabled" value="1"<?= $_rstEnabled ? ' checked' : '' ?> style="width:15px;height:15px;accent-color:#238636;">Enable Reset</label>
-        <select id="resetFreqSel" name="reset_freq" onchange="toggleResetCadence(this.value)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><option value="daily"<?= $_rstFreq === 'daily' ? ' selected' : '' ?>>Daily</option><option value="weekly"<?= $_rstFreq === 'weekly' ? ' selected' : '' ?>>Weekly</option><option value="monthly"<?= $_rstFreq === 'monthly' ? ' selected' : '' ?>>Monthly</option></select>
-        <div id="resetDowWrap" style="display:<?= $_rstFreq === 'weekly' ? 'inline-flex' : 'none' ?>;"><select id="resetDowSel" name="reset_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_rstDow === $_di ? ' selected' : '' ?>><?= $_dn ?></option><?php endforeach; ?></select></div>
-        <div id="resetDomWrap" style="display:<?= $_rstFreq === 'monthly' ? 'inline-flex' : 'none' ?>;"><select id="resetDomSel" name="reset_dom" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php for ($_m = 1; $_m <= 28; $_m++): ?><option value="<?= $_m ?>"<?= $_rstDom === $_m ? ' selected' : '' ?>><?= $_ordFn($_m) ?></option><?php endfor; ?></select></div>
-        <input type="time" id="resetTimeInp" name="reset_time" value="<?= htmlspecialchars($_rstTimeVal) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" required>
-        <select id="warnMinSel" name="warn_min" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ([1, 2, 3, 5, 10, 15, 20, 30] as $_wm): ?><option value="<?= $_wm ?>"<?= $_warnMin === $_wm ? ' selected' : '' ?>><?= $_wm ?>m lead</option><?php endforeach; ?></select>
-        <input type="text" id="resetMsgInp" name="reset_message" maxlength="140" value="<?= htmlspecialchars($_msgTmpl) ?>" style="flex:1;min-width:220px;">
-        <button type="submit" name="action" value="test_reset_warn" class="btn btn-sm btn-dark">Test Broadcast</button>
-      </div>
-      <div style="margin-top:8px;font-size:.77rem;color:#94a3b8;"><strong style="color:#e2e8f0;">Preview:</strong> <code>[SERVER] Restart in <?= $_warnMin ?>:00 &mdash; <?= htmlspecialchars($_previewMsg) ?></code> <span class="sub">(Tokens: <code>{cadence}</code> <code>{time}</code> <code>{mins}</code>)</span></div>
-
-      <?php
-        $_memKb = (is_readable("/proc/meminfo") && preg_match("/^MemTotal:\s+(\d+)\s+kB/m", (string)@file_get_contents("/proc/meminfo"), $_mm)) ? intval($_mm[1]) : 0;
-        $_hostRamGb = $_memKb > 0 ? max(4, (int)round($_memKb / 1048576)) : 32;
-        $_cpuCores = is_readable("/proc/cpuinfo") ? max(1, (int)preg_match_all("/^processor\s*:/m", (string)@file_get_contents("/proc/cpuinfo"))) : 4;
-        $_recMaxBots = max(250, min(5000, min((int)(floor(max(250, (($_hostRamGb * 0.72) - 6.5) / 0.0055) / 50) * 50), $_cpuCores * 250)));
-        $_recMinBots = max(100, (int)(floor(($_recMaxBots * 0.75) / 50) * 50));
-        $_recHumanCap = $_hostRamGb <= 16 ? 20 : ($_hostRamGb >= 64 ? 60 : 30);
-        $_ahAutoUi = !array_key_exists("ah_auto", $_rstCfg) || !empty($_rstCfg["ah_auto"]);
-        $_curBMin = $botMin > 0 ? $botMin : 1500;
-        $_curBMax = $botMax > 0 ? $botMax : 2000;
-        $_ahMinUi = $_ahAutoUi ? max(1000, $_curBMin * 15) : intval($_rstCfg["ah_min"] ?? 15000);
-        $_ahMaxUi = $_ahAutoUi ? max($_ahMinUi, $_curBMax * 15) : intval($_rstCfg["ah_max"] ?? 30000);
-      ?>
-      <div id="capCard" data-ram-gb="<?= $_hostRamGb ?>" data-cpu-cores="<?= $_cpuCores ?>" data-rec-max="<?= $_recMaxBots ?>" data-rec-cap="<?= $_recHumanCap ?>" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+<div id="capCard" data-ram-gb="<?= $_hostRamGb ?>" data-cpu-cores="<?= $_cpuCores ?>" data-rec-max="<?= $_recMaxBots ?>" class="card" data-rec-cap="<?= $_recHumanCap ?>" style="margin:0 0 18px 0;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h2 style="margin:0;border:none;padding:0;">Realm Identity, AI Bots &amp; Player Capacity</h2><span id="capHostPill" class="badge b-on"><?= $_hostRamGb ?>GB / <?= $_cpuCores ?>-Thread Ceiling: <?= number_format($_recMinBots) ?>–<?= number_format($_recMaxBots) ?> Bots &bull; <?= $_recHumanCap ?> Cap &bull; Peak Est: ~18.1 GB</span></div>
-          <span class="sub" style="font-size:.8rem;">Staff (<code>GM 1+</code>) always bypass the human slot cap</span>
+          <div style="display:inline-flex;align-items:center;gap:8px;"><button type="submit" name="action" value="reset_maint_defaults" class="btn btn-sm btn-dark" onclick="return confirm('Restore factory defaults?');">Reset Defaults</button><button type="submit" name="action" value="save_reset_schedule" class="btn btn-sm btn-green">Save Shared Settings</button></div>
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#101319;border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:10px;">
           <label for="hwScaleSlider" style="font-size:.82rem;font-weight:600;color:#e2e8f0;white-space:nowrap;">Quick Hardware Scale:</label>
@@ -1232,44 +1403,176 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <span id="hwScalePct" class="badge b-on" style="min-width:64px;text-align:center;">66% (1&times;)</span>
           <span id="hwScalePlain" class="sub" style="font-size:.8rem;">67% of your machine &rarr; 1,500–2,000 AI bots &bull; 30 human players &bull; 30,000 AH items</span>
         </div>
-        <div class="create-form" style="align-items:center;gap:7px;flex-wrap:wrap;">
-          <?php $_rModeUi = (($_rstCfg['realm_mode'] ?? '') === 'dual') ? 'dual' : 'single'; $_pRealmUi = ((($_rstCfg['primary_realm'] ?? '') === 'pvp') || (($_rstCfg['realm_mode'] ?? '') === 'single_pvp')) ? 'pvp' : 'pve'; ?>
-          <label class="sub" style="font-size:.8rem;">Mode:</label><select id="realmModeSel" name="realm_mode" onchange="evalCapacityWarn(true)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><option value="single"<?= $_rModeUi === 'single' ? ' selected' : '' ?>>Single Realm</option><option value="dual"<?= $_rModeUi === 'dual' ? ' selected' : '' ?>>Dual-Realm</option></select>
-          <label class="sub" style="font-size:.8rem;">Primary:</label><select id="primaryRealmSel" name="primary_realm" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" title="Ruleset for your main Realm 1 (port 8085)"><option value="pve"<?= $_pRealmUi === 'pve' ? ' selected' : '' ?>>PvE</option><option value="pvp"<?= $_pRealmUi === 'pvp' ? ' selected' : '' ?>>PvP</option></select>
-          <label class="sub" style="font-size:.8rem;">Realm:</label><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars(preg_replace('/\s*\((PvE|PvP)\)$/', '', $realmName)) ?>" style="width:110px;" required>
-          <input type="hidden" name="ah_auto" value="1">
-          <input type="hidden" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>">
-          <input type="hidden" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>">
-          <input type="hidden" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>">
-          <input type="hidden" id="ahMinInp" name="ah_min" value="<?= $_ahMinUi ?>">
-          <input type="hidden" id="ahMaxInp" name="ah_max" value="<?= $_ahMaxUi ?>">
-          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">Bots Min: <strong id="botMinPill" style="color:#fff;margin-left:3px;"><?= number_format($_curBMin) ?></strong></span>
-          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">Bots Max: <strong id="botMaxPill" style="color:#fff;margin-left:3px;"><?= number_format($_curBMax) ?></strong></span>
-          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">Human Cap: <strong id="pLimPill" style="color:#fff;margin-left:3px;"><?= number_format($playerLimit) ?></strong></span>
-          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">AH Min (15&times;): <strong id="ahMinPill" style="color:#fff;margin-left:3px;"><?= number_format($_ahMinUi) ?></strong></span>
-          <span class="badge b-off" style="font-size:.78rem;padding:5px 9px;background:#101319;border:1px solid var(--border);color:#cbd5e1;">AH Max (15&times;): <strong id="ahMaxPill" style="color:#fff;margin-left:3px;"><?= number_format($_ahMaxUi) ?></strong></span>
-        </div>
-        <div id="capSmartWarn" style="margin-top:8px;font-size:.82rem;color:#94a3b8;line-height:1.45;"></div>
-      </div>
-      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-          <h2 style="margin:0;border:none;padding:0;">Automated Backup &amp; Core Update Crons</h2>
-          <span class="sub" style="font-size:.8rem;">Host <code>auto_maintain.sh</code> background jobs</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-          <div class="create-form" style="align-items:center;gap:10px;flex-wrap:wrap;">
-            <label class="sub" style="font-size:.8rem;">DB Backups:</label><select id="bkpHrsSel" name="backup_hours" onchange="evalCapacityWarn()" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ([1, 2, 3, 4, 6, 12, 24] as $_bh): ?><option value="<?= $_bh ?>"<?= $_bkpHrs === $_bh ? " selected" : "" ?>>Every <?= $_bh ?>h</option><?php endforeach; ?></select>
-            <label class="sub" style="font-size:.8rem;">Max Kept:</label><input type="number" id="bkpKeepInp" name="backup_max_keep" min="10" max="3000" step="10" value="<?= intval($bm["max_keep"] ?? 750) ?>" oninput="evalCapacityWarn()" style="width:74px;" required>
-            <span style="color:var(--border);">|</span>
-            <label style="display:inline-flex;align-items:center;gap:5px;font-size:.82rem;cursor:pointer;"><input type="checkbox" name="upd_enabled" value="1"<?= $_updEn ? " checked" : "" ?> style="width:15px;height:15px;accent-color:#238636;">Weekly Core Update</label>
-            <select name="upd_dow" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;"><?php foreach ($_dowNames as $_di => $_dn): ?><option value="<?= $_di ?>"<?= $_updDow === $_di ? " selected" : "" ?>><?= $_dn ?></option><?php endforeach; ?></select>
-            <input type="time" name="upd_time" value="<?= htmlspecialchars($_updTime) ?>" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" required>
+        <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:end;">
+          <div style="display:flex;align-items:flex-end;gap:10px;min-width:0;">
+            <?php $_rModeUi = (($_rstCfg['realm_mode'] ?? '') === 'dual') ? 'dual' : 'single'; $_pRealmUi = ((($_rstCfg['primary_realm'] ?? '') === 'pvp') || (($_rstCfg['realm_mode'] ?? '') === 'single_pvp')) ? 'pvp' : 'pve'; ?>
+            <?php $_r2Row = @$authDb->query("SELECT name FROM realmlist WHERE id = 2")->fetch_assoc(); $_realmName2 = $_r2Row['name'] ?? ($_rstCfg['realm_name_2'] ?? ($realmName . ' 2')); ?>
+            <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Mode</span><select id="realmModeSel" name="realm_mode" onchange="document.getElementById('realm2Wrap').style.display=(this.value==='dual'?'flex':'none');document.getElementById('realm1Lbl').textContent=(this.value==='dual'?'Realm 1':'Realm');evalCapacityWarn(true)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;height:33px;"><option value="single"<?= $_rModeUi === 'single' ? ' selected' : '' ?>>Single Realm</option><option value="dual"<?= $_rModeUi === 'dual' ? ' selected' : '' ?>>Dual-Realm</option></select></div>
+            <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Primary</span><select id="primaryRealmSel" name="primary_realm" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;height:33px;" title="Ruleset for your main Realm 1 (port 8085)"><option value="pve"<?= $_pRealmUi === 'pve' ? ' selected' : '' ?>>PvE</option><option value="pvp"<?= $_pRealmUi === 'pvp' ? ' selected' : '' ?>>PvP</option></select></div>
+            <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:110px;"><span id="realm1Lbl" class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;"><?= $_rModeUi === 'dual' ? 'Realm 1' : 'Realm' ?></span><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars($realmName) ?>" style="width:100%;height:33px;" required></div>
+            <div id="realm2Wrap" style="display:<?= $_rModeUi === 'dual' ? 'flex' : 'none' ?>;flex-direction:column;gap:4px;flex:1;min-width:110px;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Realm 2</span><input type="text" id="realmName2Inp" name="realm_name_2" maxlength="32" value="<?= htmlspecialchars($_realmName2) ?>" style="width:100%;height:33px;"></div>
           </div>
-          <div style="display:inline-flex;align-items:center;gap:8px;"><button type="submit" name="action" value="reset_maint_defaults" class="btn btn-sm btn-dark" onclick="return confirm('Restore all Maintenance & Realm Capacity settings to factory defaults?');">Reset Defaults</button><button type="submit" name="apply_restart_now" value="1" class="btn btn-sm btn-amber" onclick="return confirm('Save settings and broadcast a 5-minute restart countdown in-game right now?');">Save &amp; Restart (5m Warn)</button><button type="submit" class="btn btn-sm btn-green">Save All Maintenance Settings</button></div>
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end;">
+            <input type="hidden" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>">
+            <input type="hidden" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>">
+            <input type="hidden" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>">
+            <input type="hidden" id="ahMinInp" name="ah_min" value="<?= $_ahMinUi ?>">
+            <input type="hidden" id="ahMaxInp" name="ah_max" value="<?= $_ahMaxUi ?>">
+            <div style="display:flex;flex-direction:column;gap:4px;text-align:center;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Bots Min</span><span class="badge b-off" style="font-size:.82rem;height:33px;width:100%;padding:0 6px;background:#101319;border:1px solid var(--border);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;"><strong id="botMinPill"><?= number_format($_curBMin) ?></strong></span></div>
+            <div style="display:flex;flex-direction:column;gap:4px;text-align:center;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Bots Max</span><span class="badge b-off" style="font-size:.82rem;height:33px;width:100%;padding:0 6px;background:#101319;border:1px solid var(--border);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;"><strong id="botMaxPill"><?= number_format($_curBMax) ?></strong></span></div>
+            <div style="display:flex;flex-direction:column;gap:4px;text-align:center;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Human Cap</span><span class="badge b-off" style="font-size:.82rem;height:33px;width:100%;padding:0 6px;background:#101319;border:1px solid var(--border);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;"><strong id="pLimPill"><?= number_format($playerLimit) ?></strong></span></div>
+            <div style="display:flex;flex-direction:column;gap:4px;text-align:center;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">AH Min (15&times;)</span><span class="badge b-off" style="font-size:.82rem;height:33px;width:100%;padding:0 6px;background:#101319;border:1px solid var(--border);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;"><strong id="ahMinPill"><?= number_format($_ahMinUi) ?></strong></span></div>
+            <div style="display:flex;flex-direction:column;gap:4px;text-align:center;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">AH Max (15&times;)</span><span class="badge b-off" style="font-size:.82rem;height:33px;width:100%;padding:0 6px;background:#101319;border:1px solid var(--border);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;"><strong id="ahMaxPill"><?= number_format($_ahMaxUi) ?></strong></span></div>
+          </div>
+        </div>
+        <div id="capSmartWarn" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:.82rem;color:#94a3b8;line-height:1.45;"></div>
+              </div>
+      <div class="card" style="margin:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;border:none;padding:0;">Automated Backup &amp; Core Update Crons</h2>
+          <span class="sub" style="font-size:.76rem;">Syncs within 60s of saving</span>
+        </div>
+        <div class="create-form" style="align-items:center;gap:12px;flex-wrap:wrap;">
+          <label class="sub" style="font-size:.8rem;">DB Backups:</label>
+          <select id="bkpHrsSel" name="backup_hours" onchange="evalCapacityWarn()"
+            style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;">
+            <?php foreach ([1,2,3,4,6,12,24] as $_bh): ?>
+              <option value="<?= $_bh ?>"<?= $_bkpHrs===$_bh?" selected":"" ?>>Every <?= $_bh ?>h</option>
+            <?php endforeach; ?>
+          </select>
+          <label class="sub" style="font-size:.8rem;">Max Kept:</label>
+          <input type="number" id="bkpKeepInp" name="backup_max_keep" min="10" max="3000" step="10"
+            value="<?= $_bkpKeepUi ?>" oninput="evalCapacityWarn()" style="width:78px;" required>
+          <span>|</span>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.82rem;cursor:pointer;">
+            <input type="checkbox" name="upd_enabled" value="1"<?= $_updEn?" checked":"" ?>
+              style="width:15px;height:15px;accent-color:#238636;">Weekly Core Update</label>
+          <select name="upd_dow"
+            style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;">
+            <?php foreach ($_dowNames as $_di=>$_dn): ?>
+              <option value="<?= $_di ?>"<?= $_updDow===$_di?" selected":"" ?>><?= $_dn ?></option>
+            <?php endforeach; ?>
+          </select>
+          <input type="time" name="upd_time" value="<?= htmlspecialchars($_updTime) ?>"
+            style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" required>
         </div>
       </div>
     </form>
-    <script>function toggleResetCadence(v){document.getElementById('resetDowWrap').style.display=(v==='weekly')?'inline-flex':'none';document.getElementById('resetDomWrap').style.display=(v==='monthly')?'inline-flex':'none';}
+    <?php if ($_rModeUi === 'dual'): ?>
+    <div style="display:flex;align-items:flex-end;gap:4px;margin-bottom:-1px;padding-left:6px;position:relative;z-index:2;">
+      <button type="button" id="mFolderTab1" onclick="switchMaintRealm(1)"
+        style="padding:8px 16px;border-radius:8px 8px 0 0;border:1px solid var(--border);
+        border-bottom:<?= $_activeMaintRealm===1?'1px solid var(--card)':'1px solid var(--border)' ?>;
+        background:<?= $_activeMaintRealm===1?'var(--card)':'#101319' ?>;
+        color:<?= $_activeMaintRealm===1?'#fff':'#94a3b8' ?>;font-weight:700;font-size:.84rem;
+        cursor:pointer;display:inline-flex;align-items:center;gap:7px;">
+        <span><?= htmlspecialchars($realmName) ?></span>
+        <span class="badge <?= $_r1Tag==='PvP'?'b-gm':'b-on' ?>" style="font-size:.68rem;padding:1px 6px;"><?= $_r1Tag ?></span>
+      </button>
+      <button type="button" id="mFolderTab2" onclick="switchMaintRealm(2)"
+        style="padding:8px 16px;border-radius:8px 8px 0 0;border:1px solid var(--border);
+        border-bottom:<?= $_activeMaintRealm===2?'1px solid var(--card)':'1px solid var(--border)' ?>;
+        background:<?= $_activeMaintRealm===2?'var(--card)':'#101319' ?>;
+        color:<?= $_activeMaintRealm===2?'#fff':'#94a3b8' ?>;font-weight:700;font-size:.84rem;
+        cursor:pointer;display:inline-flex;align-items:center;gap:7px;">
+        <span><?= htmlspecialchars($_realmName2) ?></span>
+        <span class="badge <?= $_r2Tag==='PvP'?'b-gm':'b-on' ?>" style="font-size:.68rem;padding:1px 6px;"><?= $_r2Tag ?></span>
+      </button>
+    </div>
+    <?php endif; ?>
+    <?php foreach (($_rModeUi === 'dual' ? array(1, 2) : array(1)) as $_ridLoop):
+      $_rSub = (isset($_rstCfg['realms'][strval($_ridLoop)]) && is_array($_rstCfg['realms'][strval($_ridLoop)]))
+        ? $_rstCfg['realms'][strval($_ridLoop)] : ($_ridLoop === 1 ? $_rstCfg : []);
+      if (!empty($_tOverride[$_ridLoop])) $_rSub = array_merge($_rSub, $_tOverride[$_ridLoop]);
+      $_rEn = !empty($_rSub['enabled']);
+      $_rFr = in_array($_rSub['freq'] ?? '', ['daily','weekly','monthly'], true) ? $_rSub['freq'] : 'daily';
+      $_rDw = max(0, min(6, intval($_rSub['dow'] ?? 0)));
+      $_rDm = max(1, min(28, intval($_rSub['dom'] ?? 1)));
+      $_rTm = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', (string)($_rSub['reset_time'] ?? ''))
+        ? $_rSub['reset_time'] : '06:00';
+      $_rWm = max(1, min(30, intval($_rSub['warn_min'] ?? 5)));
+      $_rMs = (string)($_rSub['message'] ?? '{cadence} {time} maintenance — back in ~2 minutes!');
+      $_rDisp = date('g:i A', strtotime($_rTm));
+      $_rTitle = ($_ridLoop === 1) ? $realmName : $_realmName2;
+      $_rBdg = !$_rEn ? 'Disabled' : ($_rFr === 'weekly'
+        ? ('Active &bull; Weekly (' . $_dowNames[$_rDw] . ' ' . $_rDisp . ')')
+        : ($_rFr === 'monthly' ? ('Active &bull; Monthly (' . $_ordFn($_rDm) . ' ' . $_rDisp . ')')
+        : ('Active &bull; Daily (' . $_rDisp . ')')));
+      $_rPrev = str_replace(['{cadence}', '{time}', '{mins}'], [ucfirst($_rFr), $_rDisp, (string)$_rWm], $_rMs);
+    ?>
+    <form method="post" action="/" id="mFolderPane<?= $_ridLoop ?>"
+      style="display:<?= $_activeMaintRealm===$_ridLoop?'block':'none' ?>;margin:0 0 18px;">
+      <input type="hidden" name="action" value="save_realm_schedule">
+      <input type="hidden" name="target_realm" value="<?= $_ridLoop ?>">
+      <div class="card" style="margin:0;<?= $_rModeUi==='dual'?'border-top-left-radius:0;':'' ?>">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h2 style="margin:0;border:none;padding:0;"><?= htmlspecialchars($_rTitle) ?> &mdash; Reset &amp; Broadcast</h2>
+            <span class="badge <?= $_rEn?'b-on':'b-off' ?>"><?= $_rBdg ?></span>
+          </div>
+          <div style="display:inline-flex;gap:8px;">
+            <button type="submit" name="apply_restart_now" value="1" class="btn btn-sm btn-amber"
+              onclick="return confirm('Save and restart <?= htmlspecialchars($_rTitle, ENT_QUOTES) ?> in 5 minutes?');">
+              Save &amp; Restart (5m Warn)</button>
+            <button type="submit" name="action" value="save_realm_schedule" class="btn btn-sm btn-green">
+              Save Schedule</button>
+          </div>
+        </div>
+        <div class="create-form" style="align-items:center;gap:8px;margin-bottom:10px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.82rem;cursor:pointer;">
+            <input type="checkbox" name="reset_enabled" value="1"<?= $_rEn?' checked':'' ?>
+              style="width:15px;height:15px;accent-color:#238636;">Enable</label>
+          <select name="reset_freq" onchange="toggleResetCadence(this.value,<?= $_ridLoop ?>)"
+            style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;">
+            <option value="daily"<?= $_rFr==='daily'?' selected':'' ?>>Daily</option>
+            <option value="weekly"<?= $_rFr==='weekly'?' selected':'' ?>>Weekly</option>
+            <option value="monthly"<?= $_rFr==='monthly'?' selected':'' ?>>Monthly</option>
+          </select>
+          <div id="resetDowWrap<?= $_ridLoop ?>" style="display:<?= $_rFr==='weekly'?'inline-flex':'none' ?>;">
+            <select name="reset_dow"
+              style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;">
+              <?php foreach ($_dowNames as $_di=>$_dn): ?>
+                <option value="<?= $_di ?>"<?= $_rDw===$_di?' selected':'' ?>><?= $_dn ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div id="resetDomWrap<?= $_ridLoop ?>" style="display:<?= $_rFr==='monthly'?'inline-flex':'none' ?>;">
+            <select name="reset_dom"
+              style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;">
+              <?php for ($_m=1;$_m<=28;$_m++): ?>
+                <option value="<?= $_m ?>"<?= $_rDm===$_m?' selected':'' ?>><?= $_ordFn($_m) ?></option>
+              <?php endfor; ?>
+            </select>
+          </div>
+          <input type="time" name="reset_time" value="<?= htmlspecialchars($_rTm) ?>"
+            style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" required>
+          <select name="warn_min"
+            style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;">
+            <?php foreach ([1,2,3,5,10,15,20,30] as $_wm): ?>
+              <option value="<?= $_wm ?>"<?= $_rWm===$_wm?' selected':'' ?>><?= $_wm ?>m lead</option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+          <input type="text" name="reset_message" maxlength="140" value="<?= htmlspecialchars($_rMs) ?>" style="flex:1;">
+          <button type="submit" name="action" value="test_reset_warn" class="btn btn-sm btn-dark">Test Broadcast</button>
+        </div>
+        <div style="font-size:.76rem;color:#94a3b8;padding-top:6px;border-top:1px solid var(--border);">
+          <strong style="color:#e2e8f0;">Preview:</strong>
+          <code>[SERVER] Restart in <?= $_rWm ?>:00 &mdash; <?= htmlspecialchars($_rPrev) ?></code>
+        </div>
+      </div>
+    </form>
+    <?php endforeach; ?>
+    <script>function switchMaintRealm(r){[1,2].forEach(i=>{
+      const p=document.getElementById('mFolderPane'+i),t=document.getElementById('mFolderTab'+i);
+      if(p)p.style.display=(i===r)?'block':'none';
+      if(t){t.style.background=(i===r)?'var(--card)':'#101319';t.style.color=(i===r)?'#fff':'#94a3b8';
+        t.style.borderBottom=(i===r)?'1px solid var(--card)':'1px solid var(--border)';}});}
+    function toggleResetCadence(v,i){i=i||1;
+      const dw=document.getElementById('resetDowWrap'+i),dm=document.getElementById('resetDomWrap'+i);
+      if(dw)dw.style.display=(v==='weekly')?'inline-flex':'none';
+      if(dm)dm.style.display=(v==='monthly')?'inline-flex':'none';}
 function applyHwScale(pct){
   pct=Math.max(1,Math.min(100,parseInt(pct||"66",10)));
   const mult=Math.max(1,Math.min(4,parseInt(document.getElementById("hwScaleMult")?.value||"1",10)));
@@ -1468,7 +1771,7 @@ document.addEventListener('DOMContentLoaded',()=>{try{const sc=localStorage.getI
     <h3 style="margin:0 0 12px;color:#38bdf8;">Changelog</h3>
     <div id="cl-list" style="font-size:.84rem;line-height:1.55;color:#cbd5e1;max-height:68vh;overflow-y:auto;padding-right:6px;">
       <?php
-        $clRaw = @file_get_contents(__DIR__ . '/CHANGELOG.md') ?: '';
+        $clRaw = @file_get_contents(dirname(__DIR__) . '/CHANGELOG.md') ?: '';
         $clBlocks = preg_split('/^##\s+/m', $clRaw);
         array_shift($clBlocks);
         foreach ($clBlocks as $blk):
@@ -1599,7 +1902,7 @@ document.addEventListener('DOMContentLoaded',()=>{try{const sc=localStorage.getI
     <?php if ($isOwner): ?>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;">
         <label for="newAccAdminSel" style="margin:0;font-size:.82rem;color:#cbd5e1;white-space:nowrap;">Allow Player Queue Bypass (GM 3):</label>
-        <select id="newAccAdminSel" name="is_admin" style="width:auto;min-width:74px;padding:5px 9px;font-size:.82rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg);">
+        <select id="newAccAdminSel" name="is_admin" style="width:auto;min-width:74px;padding:4px 6px;font-size:.82rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg);">
           <option value="" selected>No</option>
           <option value="1">Yes</option>
         </select>

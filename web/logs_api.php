@@ -11,7 +11,9 @@ if (empty($_SESSION['ac_admin'])) {
 $allowed = ['Server.log', 'Playerbots.log', 'Errors.log', 'Auth.log'];
 $req = $_GET['file'] ?? 'Server.log';
 $target = in_array($req, $allowed, true) ? $req : 'Server.log';
-$logFile = '/ac_logs/' . $target;
+$realmNum = (intval($_GET['realm'] ?? 1) === 2) ? 2 : 1;
+$logDir = ($realmNum === 2) ? '/ac_logs_2' : '/ac_logs';
+$logFile = $logDir . '/' . $target;
 $cutoff = time() - 86400;
 $maxItems = 10000;
 
@@ -84,7 +86,7 @@ if ($target === 'Errors.log') {
     $errItems = [];
     $seen = [];
     $seq = 0;
-    foreach (['/ac_logs/Errors.log', '/ac_logs/Server.log', '/ac_logs/Auth.log'] as $src) {
+    foreach ([$logDir . '/Errors.log', $logDir . '/Server.log', '/ac_logs/Auth.log'] as $src) {
         $isErrFile = (basename($src) === 'Errors.log');
         foreach (read_24h_lines($src, $cutoff) as $line) {
             if (!$isErrFile && !preg_match('/\b(error|fatal|failed|failure|invalid|not allowed|hacking|duplicate key|denied|exception|corrupt|crash|not recommended)\b/i', $line)) continue;
