@@ -994,7 +994,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   <?php endif; ?>
   <div id="pane-overview" class="tab-pane<?= $activeTab === 'overview' ? ' active' : '' ?>">
   <div class="grid">
-    <div class="stat"><div class="stat-label" id="onlineHumansCapLbl">Online Humans / <?= number_format($playerLimit * max(1, $_hdrRCount)) ?></div><div class="stat-val"><?= number_format($onlineHumans) ?></div></div>
+    <div class="stat"><div class="stat-label">Online Humans</div><div class="stat-val"><?= number_format($onlineHumans) ?></div></div>
     <div class="stat"><div class="stat-label">Online AI Bots</div><div class="stat-val"><?= number_format($onlineBots) ?></div></div>
     <div class="stat"><div class="stat-label">Human Accounts</div><div class="stat-val"><?= number_format($totalHumanAccs) ?></div></div>
     <div class="stat"><div class="stat-label">Human Characters</div><div class="stat-val"><?= number_format($totalHumanChars) ?></div></div>
@@ -1294,7 +1294,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         if(vb&&d.app_version) vb.textContent=d.app_version;
         const pb=document.getElementById("updPillBadge");
         if(pb&&d.update_available===false) pb.remove();
-        const capEl=document.getElementById("onlineHumansCapLbl");if(capEl&&d.cap_lbl)capEl.textContent=d.cap_lbl;const vals=document.querySelectorAll(".grid .stat .stat-val");
+        const vals=document.querySelectorAll(".grid .stat .stat-val");
         d.cards.forEach((v,i)=>{if(vals[i]) vals[i].textContent=v;});
         if(d.acc_online){
           const ab=document.querySelector("#accCard tbody");

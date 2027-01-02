@@ -64,5 +64,5 @@ echo json_encode([
     'r2_txt' => $rBadges[2]['txt'] ?? '', 'r2_cls' => $rBadges[2]['cls'] ?? 'b-gm',
     'r_badges' => $rBadges,
     'acc_online' => $accRows, 'chars' => $charRows,
-    'cap_lbl' => 'Online Humans / ' . number_format((!empty($cfg['player_limit']) ? max(1, min(2000, intval($cfg['player_limit']))) : intval(getenv('AC_PLAYER_LIMIT') ?: 30)) * $rCount), 'cards' => [number_format(count($onMap)), number_format($bots), number_format($hAccs), number_format($hChars), number_format($lvl80), number_format($ah), number_format($guilds)]
+    'cards' => [number_format(count($onMap)), number_format($bots), number_format($hAccs), number_format($hChars), number_format($lvl80), number_format($ah), number_format($guilds)]
 ]);
