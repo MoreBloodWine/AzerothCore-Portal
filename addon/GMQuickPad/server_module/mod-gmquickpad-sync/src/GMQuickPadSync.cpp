@@ -79,7 +79,7 @@ public:
             "WHERE a.username NOT LIKE 'RNDBOT%' AND UPPER(a.username) <> 'AC_MAINT_SOAP' "
             "GROUP BY a.id, c.rlm, c.guid "
             "ORDER BY a.username ASC, c.name ASC "
-            "LIMIT {} OFFSET {}", pageSize, offset
+            "LIMIT " + std::to_string(pageSize) + " OFFSET " + std::to_string(offset)
         );
 
                 uint32 fetched = 0;

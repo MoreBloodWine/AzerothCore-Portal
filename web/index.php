@@ -586,8 +586,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 foreach (['acore_characters', 'acore_characters_pvp'] as $_cDbN) {
                     @$authDb->query("DELETE FROM `{$_cDbN}`.auctionhouse WHERE itemowner NOT IN (SELECT guid FROM `{$_cDbN}`.characters WHERE account NOT IN ($_bList))");
                 }
-                $_cmdAnn = 'announce Restart in 5:00 - Shared realm configuration updated. Restarting in 5 minutes!';
-                $_cmdApply = 'server restart 301 Shared realm configuration updated - restarting in 5 minutes!';
+                $_cmdApply = 'server restart 301 Shared realm configuration updated!';
                 $_sU = $curUser; $_sP = '';
                 if (is_file('/ac_backups/.soap_maint.env')) {
                     foreach (@file('/ac_backups/.soap_maint.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $_el) {
@@ -601,7 +600,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_rlH = @$authDb->query("SELECT id FROM realmlist WHERE id > 1 ORDER BY id ASC");
                     while ($_rlH && ($_rh = $_rlH->fetch_assoc())) { $_rid = intval($_rh['id']); $_wsTargets[] = ($_rid === 2) ? 'ac-worldserver-pvp' : ('ac-worldserver-' . $_rid); }
                     foreach ($_wsTargets as $_wsH) {
-                        foreach ([$_cmdAnn, $_cmdApply] as $_oneCmd) {
+                        foreach ([$_cmdApply] as $_oneCmd) {
                             $_xOne = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="' . $_ns . '" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_oneCmd, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
                             $_ctxOne = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sU . ':' . $_sP) . "\r\nContent-Length: " . strlen($_xOne) . "\r\n", 'content' => $_xOne, 'timeout' => 4, 'ignore_errors' => true]]);
                             @file_get_contents('http://' . $_wsH . ':7878/', false, $_ctxOne);
