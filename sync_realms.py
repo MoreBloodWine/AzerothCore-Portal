@@ -197,6 +197,16 @@ for idx in range(1, r_count + 1):
       AC_PLAYERBOTS_DATABASE_INFO: "ac-database;3306;root;${{DOCKER_DB_ROOT_PASSWORD:-password}};{bdb}"
       AC_SOAP_ENABLED: "1"
       AC_SOAP_IP: "0.0.0.0"
+      AC_APPENDER_SERVER: "2,6,1,Server.log,w"
+      AC_APPENDER_ERRORS: "2,3,1,Errors.log,w"
+      AC_LOGGER_ROOT: "4,Console Server Errors"
+      AC_LOGGER_SERVER: "6,Console Server Errors"
+      AC_LOGGER_SCRIPTS: "2,Console Server Errors"
+      AC_LOGGER_SQL_SQL: "2,Console Server Errors"
+      AC_LOGGER_ENTITIES_PLAYER_CHEAT: "2,Console Server Errors"
+      AC_LOGGER_MAPS: "2,Console Server Errors"
+      AC_APPENDER_PLAYERBOTS: "2,6,1,Playerbots.log,w"
+      AC_LOGGER_PLAYERBOTS: "6,Playerbots"
 """)
 
 subprocess.run(["docker", "exec", "ac-worldserver", "sed", "-i", f"s/^GameType[[:space:]]*=.*/GameType = {r_types[1]}/", "/azerothcore/env/dist/etc/worldserver.conf"], capture_output=True)
