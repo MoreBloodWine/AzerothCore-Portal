@@ -1910,33 +1910,33 @@ document.addEventListener('DOMContentLoaded',()=>{try{const sc=localStorage.getI
       <span class="badge b-off" id="aboutPageBadge">Page 1 / 3</span>
     </div>
     <div id="aboutPage1" style="min-height:285px;">
-      <p class="sub" style="margin:0 0 10px;line-height:1.45;">Self-hosted Wrath of the Lich King (<?= htmlspecialchars($wowVer) ?>) realm control, moderation, and live telemetry portal built for autonomous Docker deployments.</p>
+      <p class="sub" style="margin:0 0 10px;line-height:1.45;">Self-hosted Wrath of the Lich King (<?= htmlspecialchars($wowVer) ?>) multi-realm control, moderation, and live telemetry portal built for autonomous Docker deployments.</p>
       <div style="background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:.82rem;line-height:1.55;">
         <div style="font-weight:600;color:#fff;margin-bottom:6px;">Core Capabilities &amp; Automation</div>
         <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
-          <li><strong>Native SRP6 Auth &amp; 5-Tier RBAC:</strong> Enforces WoW <?= htmlspecialchars($wowVer) ?> SRP6 login verification with Owner, Admin (GM 3), Game Master (GM 2), Moderator (GM 1), and Player (0) isolation.</li>
-          <li><strong>24/7 Autonomous World:</strong> Coordinates 1,500–2,000 AI Playerbots (<code>mod-playerbots</code>) alongside a self-stocking, self-clearing 3-faction Auction House Bot (<code>mod-ah-bot</code>, 15k–30k listings).</li>
-          <li><strong>Live Telemetry &amp; SOAP Console:</strong> 15-second live realm metrics, 3-second log streaming, quick-action SOAP commands, and bulk account moderation.</li>
-          <li><strong>Hands-Off Maintenance:</strong> 3-hour automated database snapshots (750 kept / ~94d retention), atomic restore, container watchdog recovery, and automated upstream core/module builds (<code>auto_maintain.sh update</code>).</li>
+          <li><strong>Native SRP6 Auth &amp; 5-Tier RBAC:</strong> Enforces WoW <?= htmlspecialchars($wowVer) ?> SRP6 login verification with Owner, Admin (GM 3), Game Master (GM 2), Moderator (GM 1), and Player (0) isolation plus universal 20s outdoor logout parity.</li>
+          <li><strong>1–5 Multi-Realm &amp; Autonomous World:</strong> Scales from 1 to 5 independent realms (<code>PvE</code>, <code>PvP</code>, <code>RP</code>, <code>RP-PvP</code>) with automatic free host port discovery, 1,500–2,000 AI Playerbots per realm, and a self-stocking 3-faction AH Bot.</li>
+          <li><strong>Live Telemetry, Console &amp; Addon Suite:</strong> 15-second live pill/table auto-sync, 3-second folder-tabbed log streaming, multi-realm SOAP runner, <code>GMQuickPad</code> live MariaDB sync, and 42 login-page Player QoL Addons + Windows Addon Manager.</li>
+          <li><strong>Hands-Off Maintenance &amp; Safe Folding:</strong> Hardware/ISP capacity scaling, per-realm reset/broadcast tabs, automated backups, collision-safe character folding on realm removal, and one-click GitHub updates.</li>
         </ul>
       </div>
     </div>
     <div id="aboutPage2" style="display:none;min-height:285px;">
-      <p class="sub" style="margin:0 0 10px;line-height:1.45;">Zero-manual-config deployment from first boot to live realm play:</p>
+      <p class="sub" style="margin:0 0 10px;line-height:1.45;">Zero-manual-config deployment from first boot to multi-realm live play:</p>
       <div style="background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:.82rem;line-height:1.6;">
         <ol style="margin:0;padding-left:18px;color:#cbd5e1;">
-          <li style="margin-bottom:6px;"><strong>Create the Realm Owner Account:</strong> On first boot, open port <code>8088</code> to register the initial <strong>Owner</strong> account—automatically granted <code>gmlevel 3</code>, full portal access, and permanent protection against ban, demotion, or deletion.</li>
-          <li style="margin-bottom:6px;"><strong>Self-Configuring Economy &amp; Bots:</strong> <code>auto_maintain.sh</code> automatically binds <code>AuctionHouseBot.Account</code>/<code>GUID</code> and enforces a 15k–30k 3-faction auction pool while 1,500–2,000 AI Playerbots populate dungeons, arenas, and zones 24/7.</li>
-          <li style="margin-bottom:6px;"><strong>Connect Your <?= htmlspecialchars($wowVer) ?> Client:</strong> Set <code>realmlist.wtf</code> to your host IP (Auth: <code>3724</code>, World: <code>8085</code>). All staff accounts (<code>GM 1+</code>) automatically bypass the <?= number_format($playerLimit) ?>-player realm queue cap.</li>
-          <li><strong>Manage &amp; Update Hands-Free:</strong> Use <strong>Dashboard &amp; Moderation</strong> for bulk account controls and SOAP commands, <strong>Backups</strong> for one-click atomic database restores, and click the header update pill whenever a new GitHub release appears.</li>
+          <li style="margin-bottom:6px;"><strong>Create the Realm Owner Account:</strong> On first boot, open port <code>8088</code> to register the permanent <strong>Owner</strong> account (<code>gmlevel 3</code>, full portal control, immune to ban/demotion/deletion).</li>
+          <li style="margin-bottom:6px;"><strong>Scale Realms &amp; Hardware Hands-Free:</strong> Use <strong>Maintenance</strong> to set <code>1–5</code> realms, per-realm rulesets (<code>PvE</code>/<code>PvP</code>/<code>RP</code>/<code>RP-PvP</code>), and ISP/RAM scale—<code>sync_realms.py</code> &amp; <code>auto_maintain.sh</code> auto-assign free ports and fold characters collision-free if a realm is removed.</li>
+          <li style="margin-bottom:6px;"><strong>Connect &amp; Equip Players:</strong> Players grab <code>3.3.5a</code> QoL addons from the login screen or <code>AzerothCore-AddonManager.exe</code>, while <code>GM 1+</code> staff get <code>GMQuickPad</code> with live multi-realm MariaDB sync.</li>
+          <li><strong>Manage &amp; Update Atomically:</strong> Use <strong>Dashboard &amp; Moderation</strong> for bulk account controls and multi-realm SOAP commands, <strong>Maintenance</strong> for atomic backup restores, and the header pill for one-click GitHub updates.</li>
         </ol>
       </div>
-      <div style="margin-top:8px;padding:7px 10px;background:#161b22;border:1px solid var(--border);border-radius:6px;font-size:.78rem;color:#94a3b8;"><strong style="color:#e2e8f0;">First-Boot &amp; Port Note:</strong> Initial SQL import and 80-level bot cache generation takes ~30–40 minutes once on a fresh database (subsequent boots take ~2 minutes). Default host ports (<code>8088</code> Web, <code>3724</code> Auth, <code>8085</code> World) can be remapped in <code>docker-compose.override.yml</code> if they conflict with existing services on your host.</div>
+      <div style="margin-top:8px;padding:7px 10px;background:#161b22;border:1px solid var(--border);border-radius:6px;font-size:.78rem;color:#94a3b8;"><strong style="color:#e2e8f0;">First-Boot &amp; Port Note:</strong> Initial SQL import and 80-level bot cache generation takes ~30–40 minutes once on a fresh database (subsequent boots take ~2 minutes). Realm 1 uses <code>8085</code> and Realms 2–5 auto-bind the lowest unused host ports (<code>8086+</code>) synced directly to <code>realmlist.port</code>.</div>
     </div>
     <div id="aboutPage3" style="display:none;min-height:285px;">
       <p class="sub" style="margin:0 0 8px;">Web Portal &amp; In-Game 5-Tier Role Permissions Matrix (All staff tiers GM 1+ bypass the <?= number_format($playerLimit) ?>-player queue cap):</p>
       <div style="overflow-x:auto;border:1px solid var(--border);border-radius:6px;margin-bottom:10px;">
-        <table style="margin:0;font-size:.75rem;">
+        <table style="margin:0;font-size:.74rem;">
           <thead>
             <tr>
               <th>Capability / Action</th>
@@ -1948,12 +1948,15 @@ document.addEventListener('DOMContentLoaded',()=>{try{const sc=localStorage.getI
             </tr>
           </thead>
           <tbody>
+            <tr><td>Login-Page Player QoL Addons &amp; Desktop Addon Manager</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
             <tr><td>In-Game Queue Bypass (<?= number_format($playerLimit) ?> Cap)</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
             <tr><td>Web Portal Login &amp; Live Telemetry</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
             <tr><td>Create Player Accounts &amp; Reset Passwords</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
             <tr><td>Ban / Unban / IP Lock Player Accounts</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>In-Game <code>GMQuickPad</code> Addon &amp; <code>.zip</code> Download</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
             <tr><td>Live Worldserver SOAP Console</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-            <tr><td>Promote / Demote &amp; Moderate Staff (Non-Owner)</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Moderate Lower Staff Tiers (Self or Lower)</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Promote / Demote Staff (Non-Owner)</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
             <tr><td>Immune to Ban / Demote / Deletion</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
             <tr><td>Create Admin (GM 3) Bypass Accounts</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
             <tr><td>Delete Accounts &amp; Owner Maintenance Tab</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
