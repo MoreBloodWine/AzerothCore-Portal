@@ -6,3 +6,4 @@ Thumbs.db
 web/addon/
 web/CHANGELOG.md
 web/dist/
+__pycache__/
