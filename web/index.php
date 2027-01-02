@@ -1777,7 +1777,7 @@ document.addEventListener('DOMContentLoaded',()=>{try{const sc=localStorage.getI
 });</script>
     <div class="card" id="bkpCard" style="margin-top:18px;">
       <h2>Database Backups &amp; Atomic Restore (<?= number_format($totalBkpRows) ?>)</h2>
-      <p class="sub" style="margin:-6px 0 12px;">Archives cover <code>acore_auth</code>, <code>acore_characters</code>, and <code>acore_playerbots</code> (10 per page).</p>
+      <p class="sub" style="margin:-6px 0 12px;">Archives cover <code>acore_auth</code>, <code>acore_playerbots</code>, and all active realm character DBs (10 per page).</p>
       <table>
         <thead><tr><th>#</th><th>Archive File</th><th>Created</th><th>Size</th><th>Age</th><th>Restore</th></tr></thead>
         <tbody>
@@ -1811,7 +1811,7 @@ document.addEventListener('DOMContentLoaded',()=>{try{const sc=localStorage.getI
   <div id="gmqpModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="ac-mbox" style="width:460px;max-width:95vw;position:relative;">
       <button type="button" onclick="document.getElementById('gmqpModal').classList.remove('open')" title="Close" style="position:absolute;top:14px;right:16px;background:none;border:none;color:#888;font-size:1.35rem;line-height:1;cursor:pointer;">&times;</button>
-      <h3 style="margin:0 0 8px;color:#38bdf8;">GMQuickPad v1.0.0 — In-Game Admin Addon</h3>
+      <h3 style="margin:0 0 8px;color:#38bdf8;">GMQuickPad v1.0.2 — In-Game Admin Addon</h3>
       <p class="sub" style="margin:0 0 10px;line-height:1.45;">Zero-dependency floating GM console for <strong>WoW 3.3.5a (12340)</strong>. Automatically verifies your <code>GM 1+</code> level on login and remains completely hidden for regular players.</p>
       <ul style="margin:0 0 12px;padding-left:18px;font-size:.82rem;color:var(--text);line-height:1.55;">
         <li><strong>Travel &amp; QoL:</strong> Instant city teleports, <code>+1,000g</code>, <code>Set Lvl</code> (custom 1–80), <code>Learn Spells</code>, <code>Max Skills</code>, <code>Speed 3x/1x</code>, <code>Fly On/Off</code>, and <code>GM On/Off</code>.</li>
