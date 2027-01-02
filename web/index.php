@@ -422,7 +422,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_rRowN = @$authDb->query("SELECT name FROM realmlist WHERE id = {$_trId}")->fetch_assoc();
             $_rDispN = $_rRowN['name'] ?? ("Realm {$_trId}");
             if (!empty($_POST['apply_restart_now'])) {
-                $_cmdApply = 'server restart 301 ' . $_rDispN . ' maintenance - restarting in 5 minutes!';
+                $_secLead = ($warnMin * 60) + 1;
+                $_mClean = str_replace(["\xe2\x80\x94", "\xe2\x80\x93"], '-', str_replace(['{cadence}','{time}','{mins}'], [ucfirst($freq), date('g:i A', strtotime($rTime)), strval($warnMin)], $msgTmpl));
+                $_cmdApply = 'server restart ' . $_secLead . ' ' . $_rDispN . ' - ' . $_mClean;
                 $_sU = $curUser; $_sP = '';
                 if (is_file('/ac_backups/.soap_maint.env')) {
                     foreach (@file('/ac_backups/.soap_maint.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $_el) {
@@ -523,15 +525,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stR = $authDb->prepare("UPDATE realmlist SET name = ? WHERE id = 1");
                 if ($stR) { $stR->bind_param('s', $realmIn); $stR->execute(); }
             }
-            $botMinIn = max(0, min(5000, intval($_POST['bot_min'] ?? 1500)));
-            $botMaxIn = max($botMinIn, min(5000, intval($_POST['bot_max'] ?? 2000)));
+            $botMinIn = max(10, min(5000, intval($_POST['bot_min'] ?? 1500)));
+            $botMaxIn = max(10, max($botMinIn, min(5000, intval($_POST['bot_max'] ?? 2000))));
             if (is_file('/etc/playerbots.conf') && is_writable('/etc/playerbots.conf')) {
                 $pbTxt = (string)@file_get_contents('/etc/playerbots.conf');
                 $pbTxt = preg_replace('/^Playerbots\.MinRandomBots\s*=\s*\d+/m', 'Playerbots.MinRandomBots = ' . $botMinIn, $pbTxt);
                 $pbTxt = preg_replace('/^Playerbots\.MaxRandomBots\s*=\s*\d+/m', 'Playerbots.MaxRandomBots = ' . $botMaxIn, $pbTxt);
                 @file_put_contents('/etc/playerbots.conf', $pbTxt);
             }
-            $pLimIn = max(1, min(2000, intval($_POST['player_limit'] ?? 30)));
+            $pLimIn = max(5, min(2000, intval($_POST['player_limit'] ?? 30)));
             $bkpKeepIn = max(10, min(3000, intval($_POST['backup_max_keep'] ?? 750)));
             $fullArr = json_decode($payload, true) ?: [];
             $fullArr['player_limit'] = $pLimIn;
@@ -584,8 +586,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 foreach (['acore_characters', 'acore_characters_pvp'] as $_cDbN) {
                     @$authDb->query("DELETE FROM `{$_cDbN}`.auctionhouse WHERE itemowner NOT IN (SELECT guid FROM `{$_cDbN}`.characters WHERE account NOT IN ($_bList))");
                 }
-                $_cmdAnn = 'announce Restart in 5:00 - Realm configuration updated. Server restarting in 5 minutes!';
-                $_cmdApply = 'server restart 300 Realm configuration updated - restarting in 5 minutes!';
+                $_cmdAnn = 'announce Restart in 5:00 - Shared realm configuration updated. Restarting in 5 minutes!';
+                $_cmdApply = 'server restart 301 Shared realm configuration updated - restarting in 5 minutes!';
                 $_sU = $curUser; $_sP = '';
                 if (is_file('/ac_backups/.soap_maint.env')) {
                     foreach (@file('/ac_backups/.soap_maint.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $_el) {
@@ -1424,9 +1426,9 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     <form method="post" action="/" style="margin:0 0 18px;">
       <input type="hidden" name="action" value="save_reset_schedule">
 <div id="capCard" data-ram-gb="<?= $_hostRamGb ?>" data-cpu-cores="<?= $_cpuCores ?>" data-rec-max="<?= $_recMaxBots ?>" class="card" data-rec-cap="<?= $_recHumanCap ?>" style="margin:0 0 18px 0;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h2 style="margin:0;border:none;padding:0;">Realm Identity, AI Bots &amp; Player Capacity</h2><span id="capHostPill" class="badge b-on"><?= $_hostRamGb ?>GB / <?= $_cpuCores ?>-Thread Ceiling: <?= number_format($_recMinBots) ?>–<?= number_format($_recMaxBots) ?> Bots &bull; <?= $_recHumanCap ?> Cap &bull; Peak Est: ~18.1 GB</span></div>
-          <div style="display:inline-flex;align-items:center;gap:8px;"><button type="submit" name="action" value="reset_maint_defaults" class="btn btn-sm btn-dark" onclick="return confirm('Restore factory defaults?');">Reset Defaults</button><button type="submit" name="action" value="save_reset_schedule" class="btn btn-sm btn-green">Save Shared Settings</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;"><h2 style="margin:0;border:none;padding:0;white-space:nowrap;">Realm Identity, Bots &amp; Player Capacity</h2><span id="capHostPill" class="badge b-on" style="font-size:.69rem;padding:2px 6px;overflow:hidden;text-overflow:ellipsis;"><?= $_hostRamGb ?>GB / <?= $_cpuCores ?>T Ceiling: <?= number_format($_recMinBots) ?>–<?= number_format($_recMaxBots) ?> Bots &bull; <?= $_recHumanCap ?> Cap &bull; Peak Est: ~18.1 GB</span></div>
+          <div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;"><button type="submit" name="action" value="reset_maint_defaults" class="btn btn-sm btn-dark" onclick="return confirm('Restore factory defaults?');">Reset Defaults</button><button type="submit" name="apply_restart_now" value="1" class="btn btn-sm btn-amber" onclick="return confirm('Save shared settings and broadcast a 5-minute restart countdown across ALL active realms?');">Save &amp; Restart All (5m Warn)</button><button type="submit" name="action" value="save_reset_schedule" class="btn btn-sm btn-green">Save Shared Settings</button></div>
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#101319;border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:10px;">
           <label for="realmCountSel" style="font-size:.82rem;font-weight:600;color:#e2e8f0;white-space:nowrap;">Realms:</label>
@@ -1466,7 +1468,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
               <div><strong style="color:#e2e8f0;">DSL / 5G / Satellite:</strong> Lower or variable upload (~10–20 Mbps)—best for smaller friend groups (<strong>80–140 players</strong>).</div>
             </div>
           </div>
-          <div style="display:inline-flex;align-items:center;gap:3px;"><input type="number" id="hwScaleNumInp" min="0.1" max="100" step="0.1" value="3.0" oninput="applyHwScale(this.value)" style="width:66px;height:28px;padding:3px 6px;font-size:.8rem;font-variant-numeric:tabular-nums;text-align:right;"><span class="sub" style="font-size:.78rem;">%</span></div><input type="range" id="hwScaleSlider" min="0.1" max="100" step="0.1" value="3.0" oninput="applyHwScale(this.value)" style="flex:1;min-width:150px;accent-color:#238636;cursor:pointer;">
+          <div style="display:inline-flex;align-items:center;gap:3px;"><input type="text" id="hwScaleNumInp" inputmode="decimal" maxlength="5" value="3.0" oninput="applyHwScale(this.value,false)" onblur="applyHwScale(this.value,true)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyHwScale(this.value,true);this.blur();}" style="width:54px;height:28px;padding:3px 7px;font-size:.8rem;font-variant-numeric:tabular-nums;text-align:right;"><span class="sub" style="font-size:.78rem;">%</span></div><input type="range" id="hwScaleSlider" min="1.0" max="100" step="0.1" value="3.0" oninput="applyHwScale(this.value,true)" style="flex:1;min-width:150px;accent-color:#238636;cursor:pointer;">
           <span id="hwScalePct" class="badge b-on" style="min-width:64px;text-align:center;">66% (1&times;)</span>
           <span id="hwScalePlain" class="sub" style="font-size:.8rem;">67% of your machine &rarr; 1,500–2,000 AI bots &bull; 30 human players &bull; 30,000 AH items</span>
         </div>
@@ -1568,9 +1570,9 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
             <span class="badge <?= $_rEn?'b-on':'b-off' ?>"><?= $_rBdg ?></span>
           </div>
           <div style="display:inline-flex;gap:8px;">
-            <button type="submit" name="apply_restart_now" value="1" class="btn btn-sm btn-amber"
-              onclick="return confirm('Save and restart <?= htmlspecialchars($_rTitle, ENT_QUOTES) ?> in 5 minutes?');">
-              Save &amp; Restart (5m Warn)</button>
+            <button type="submit" id="rRestartBtn<?= $_ridLoop ?>" name="apply_restart_now" value="1" class="btn btn-sm btn-amber"
+              onclick="return confirm('Save and broadcast restart countdown to <?= htmlspecialchars($_rTitle, ENT_QUOTES) ?>?');">
+              Save &amp; Restart (<?= $_rWm ?>m Warn)</button>
             <button type="submit" name="action" value="save_realm_schedule" class="btn btn-sm btn-green">
               Save Schedule</button>
           </div>
@@ -1603,7 +1605,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           </div>
           <input type="time" name="reset_time" value="<?= htmlspecialchars($_rTm) ?>"
             style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;" required>
-          <select name="warn_min"
+          <select name="warn_min" onchange="const b=document.getElementById('rRestartBtn<?= $_ridLoop ?>');if(b)b.textContent='Save & Restart ('+this.value+'m Warn)';"
             style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;">
             <?php foreach ([1,2,3,5,10,15,20,30] as $_wm): ?>
               <option value="<?= $_wm ?>"<?= $_rWm===$_wm?' selected':'' ?>><?= $_wm ?>m lead</option>
@@ -1655,21 +1657,21 @@ function switchMaintRealm(r){[1,2,3,4,5].forEach(i=>{
       const dw=document.getElementById('resetDowWrap'+i),dm=document.getElementById('resetDomWrap'+i);
       if(dw)dw.style.display=(v==='weekly')?'inline-flex':'none';
       if(dm)dm.style.display=(v==='monthly')?'inline-flex':'none';}
-function applyHwScale(pct){
-  let raw=parseFloat(pct);
-  if(isNaN(raw)) return;
-  pct=Math.max(0.1,Math.min(100,Math.round(raw*10)/10));
+function applyHwScale(pct,commit){
+  let raw=parseFloat(String(pct).replace(/[^0-9.]/g,""));
   const sld=document.getElementById("hwScaleSlider"),num=document.getElementById("hwScaleNumInp");
+  if(isNaN(raw)){if(commit){raw=1.0;}else{return;}}
+  pct=Math.max(1.0,Math.min(100,Math.round(raw*10)/10));
   if(sld && parseFloat(sld.value)!==pct) sld.value=String(pct);
-  if(num && document.activeElement!==num) num.value=pct.toFixed(1);
+  if(num && (commit || document.activeElement!==num)) num.value=pct.toFixed(1);
   const mult=Math.max(1,Math.min(4,parseInt(document.getElementById("hwScaleMult")?.value||"1",10)));
   const card=document.getElementById("capCard");
   const recMax=parseInt(card?.dataset.recMax||"3000",10);
   const ramGb=parseInt(card?.dataset.ramGb||"32",10);
   const safeRam=Math.max(8,Math.round(ramGb*0.85));
   const maxPlayers=Math.min(1000,Math.max(30,Math.floor((safeRam-6.5-(recMax*0.0055))*40)));
-  let bMax=Math.min(20000,Math.max(50,Math.round((recMax*(pct/100)*mult)/50)*50));
-  let bMin=Math.max(25,Math.round((bMax*0.75)/25)*25);
+  let bMax=Math.min(20000,Math.max(10,Math.round((recMax*(pct/100)*mult)/10)*10));
+  let bMin=Math.max(10,Math.round((bMax*0.75)/10)*10);
   let pCap=Math.min(10000,Math.max(5,Math.round((maxPlayers*(pct/100)*mult)/5)*5));
   const iB0=document.getElementById("botMinInp"),iB1=document.getElementById("botMaxInp"),iP=document.getElementById("pLimInp");
   if(iB0)iB0.value=bMin; if(iB1)iB1.value=bMax; if(iP)iP.value=pCap; const pB0=document.getElementById('botMinPill'),pB1=document.getElementById('botMaxPill'),pP=document.getElementById('pLimPill'); if(pB0)pB0.textContent=bMin.toLocaleString(); if(pB1)pB1.textContent=bMax.toLocaleString(); if(pP)pP.textContent=pCap.toLocaleString();
@@ -1704,7 +1706,7 @@ function evalCapacityWarn(fromSlider){
     multEl.value=String(autoMult);
   }
   const mult=Math.max(1,Math.min(4,parseInt(multEl?.value||"1",10)));
-  const scalePct=(pCap===30&&bMax===2000&&mult===1)?3.0:Math.max(0.1,Math.min(100,Math.round((pCap/(maxSafePlayers*mult))*1000)/10));
+  const scalePct=(pCap===30&&bMax===2000&&mult===1)?3.0:Math.max(1.0,Math.min(100,Math.round((pCap/(maxSafePlayers*mult))*1000)/10));
   const sld=document.getElementById("hwScaleSlider"),num=document.getElementById("hwScaleNumInp"),pctBadge=document.getElementById("hwScalePct"),plainTxt=document.getElementById("hwScalePlain");
   if(sld&&!fromSlider)sld.value=String(scalePct);
   if(num&&!fromSlider&&document.activeElement!==num)num.value=scalePct.toFixed(1);
@@ -1742,7 +1744,7 @@ function evalCapacityWarn(fromSlider){
     plainTxt.innerHTML=dispPct+"% @ "+mult+"&times; &rarr; "+perLbl+"<strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>"+splitNote;
   }
   const diskGb=(bKeep*0.0295).toFixed(1),retDays=Math.round((bKeep*bHrs)/24);
-  const recPct=(Math.max(0.1,Math.min(100,Math.round((ci.safe/maxSafePlayers)*1000)/10))).toFixed(1);
+  const recPct=(Math.max(1.0,Math.min(100,Math.round((ci.safe/maxSafePlayers)*1000)/10))).toFixed(1);
   let color="#4ade80",label="Safe",msg="Hardware ("+peakGb.toFixed(1)+"/"+safeRam+" GB RAM, "+pctRam+"%) and "+ci.name+" (~"+upMbps+" of ~"+ci.up.toLocaleString()+" Mbps upload) both have plenty of headroom.";
   if(hwOver){
     color="#f87171"; label="Hardware Overload Risk"; msg="Needs ~"+peakGb.toFixed(1)+" GB RAM ("+pctRam+"%), exceeding your "+safeRam+" GB safe limit ("+ramGb+" GB total) &mdash; lower the multiplier or slider.";
