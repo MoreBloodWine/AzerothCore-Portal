@@ -1466,7 +1466,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
               <div><strong style="color:#e2e8f0;">DSL / 5G / Satellite:</strong> Lower or variable upload (~10–20 Mbps)—best for smaller friend groups (<strong>80–140 players</strong>).</div>
             </div>
           </div>
-          <input type="range" id="hwScaleSlider" min="1" max="100" value="66" oninput="applyHwScale(this.value)" style="flex:1;min-width:160px;accent-color:#238636;cursor:pointer;">
+          <div style="display:inline-flex;align-items:center;gap:3px;"><input type="number" id="hwScaleNumInp" min="0.1" max="100" step="0.1" value="3.0" oninput="applyHwScale(this.value)" style="width:66px;height:28px;padding:3px 6px;font-size:.8rem;font-variant-numeric:tabular-nums;text-align:right;"><span class="sub" style="font-size:.78rem;">%</span></div><input type="range" id="hwScaleSlider" min="0.1" max="100" step="0.1" value="3.0" oninput="applyHwScale(this.value)" style="flex:1;min-width:150px;accent-color:#238636;cursor:pointer;">
           <span id="hwScalePct" class="badge b-on" style="min-width:64px;text-align:center;">66% (1&times;)</span>
           <span id="hwScalePlain" class="sub" style="font-size:.8rem;">67% of your machine &rarr; 1,500–2,000 AI bots &bull; 30 human players &bull; 30,000 AH items</span>
         </div>
@@ -1656,7 +1656,12 @@ function switchMaintRealm(r){[1,2,3,4,5].forEach(i=>{
       if(dw)dw.style.display=(v==='weekly')?'inline-flex':'none';
       if(dm)dm.style.display=(v==='monthly')?'inline-flex':'none';}
 function applyHwScale(pct){
-  pct=Math.max(1,Math.min(100,parseInt(pct||"66",10)));
+  let raw=parseFloat(pct);
+  if(isNaN(raw)) return;
+  pct=Math.max(0.1,Math.min(100,Math.round(raw*10)/10));
+  const sld=document.getElementById("hwScaleSlider"),num=document.getElementById("hwScaleNumInp");
+  if(sld && parseFloat(sld.value)!==pct) sld.value=String(pct);
+  if(num && document.activeElement!==num) num.value=pct.toFixed(1);
   const mult=Math.max(1,Math.min(4,parseInt(document.getElementById("hwScaleMult")?.value||"1",10)));
   const card=document.getElementById("capCard");
   const recMax=parseInt(card?.dataset.recMax||"3000",10);
@@ -1699,10 +1704,11 @@ function evalCapacityWarn(fromSlider){
     multEl.value=String(autoMult);
   }
   const mult=Math.max(1,Math.min(4,parseInt(multEl?.value||"1",10)));
-  const scalePct=(pCap===30&&bMax===2000&&mult===1)?3:Math.max(1,Math.min(100,Math.round((pCap/(maxSafePlayers*mult))*100)));
-  const sld=document.getElementById("hwScaleSlider"),pctBadge=document.getElementById("hwScalePct"),plainTxt=document.getElementById("hwScalePlain");
-  if(sld&&!fromSlider)sld.value=scalePct;
-  const dispPct=sld?parseInt(sld.value,10):scalePct;
+  const scalePct=(pCap===30&&bMax===2000&&mult===1)?3.0:Math.max(0.1,Math.min(100,Math.round((pCap/(maxSafePlayers*mult))*1000)/10));
+  const sld=document.getElementById("hwScaleSlider"),num=document.getElementById("hwScaleNumInp"),pctBadge=document.getElementById("hwScalePct"),plainTxt=document.getElementById("hwScalePlain");
+  if(sld&&!fromSlider)sld.value=String(scalePct);
+  if(num&&!fromSlider&&document.activeElement!==num)num.value=scalePct.toFixed(1);
+  const dispPct=(sld?parseFloat(sld.value):scalePct).toFixed(1);
   const connSel=document.getElementById("netConnType");
   const connType=connSel?connSel.value:"coax_1g";
   const connMap={
@@ -1736,7 +1742,7 @@ function evalCapacityWarn(fromSlider){
     plainTxt.innerHTML=dispPct+"% @ "+mult+"&times; &rarr; "+perLbl+"<strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>"+splitNote;
   }
   const diskGb=(bKeep*0.0295).toFixed(1),retDays=Math.round((bKeep*bHrs)/24);
-  const recPct=Math.max(1,Math.min(100,Math.round((ci.safe/maxSafePlayers)*100)));
+  const recPct=(Math.max(0.1,Math.min(100,Math.round((ci.safe/maxSafePlayers)*1000)/10))).toFixed(1);
   let color="#4ade80",label="Safe",msg="Hardware ("+peakGb.toFixed(1)+"/"+safeRam+" GB RAM, "+pctRam+"%) and "+ci.name+" (~"+upMbps+" of ~"+ci.up.toLocaleString()+" Mbps upload) both have plenty of headroom.";
   if(hwOver){
     color="#f87171"; label="Hardware Overload Risk"; msg="Needs ~"+peakGb.toFixed(1)+" GB RAM ("+pctRam+"%), exceeding your "+safeRam+" GB safe limit ("+ramGb+" GB total) &mdash; lower the multiplier or slider.";
