@@ -32,22 +32,34 @@ foreach ($charDbs as $cdb) {
 $hAccs = count($accRows);
 $cfg = is_file('/ac_backups/.reset_schedule.json') ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
 $mode = $cfg['realm_mode'] ?? 'single_pve';
+$rCount = max(1, min(5, intval($cfg['realm_count'] ?? ($mode === 'dual' ? 2 : 1))));
 $prim = (($cfg['primary_realm'] ?? '') === 'pvp' || $mode === 'single_pvp') ? 'pvp' : 'pve';
 $t1 = $prim === 'pvp' ? 'PvP' : 'PvE'; $t2 = $prim === 'pvp' ? 'PvE' : 'PvP';
-$fl = []; $fr = @$db->query("SELECT id, flag FROM realmlist WHERE id IN (1, 2)");
-while ($fr && ($r = $fr->fetch_assoc())) $fl[intval($r['id'])] = intval($r['flag']);
-$up1 = (($fl[1] ?? 2) === 0) && (($fp = @fsockopen('ac-worldserver', 8085, $e, $s, 0.25)) ? (fclose($fp) || true) : false);
-$up2 = ($mode === 'dual') ? ((($fl[2] ?? 2) === 0) && (($fp = @fsockopen('ac-worldserver-pvp', 8085, $e, $s, 0.25)) ? (fclose($fp) || true) : false)) : false;
-$u1 = @$db->query("SELECT starttime FROM uptime WHERE realmid=1 ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
-$u2 = @$db->query("SELECT starttime FROM uptime WHERE realmid=2 ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
+$fl = []; $ic = []; $fr = @$db->query("SELECT id, flag, icon FROM realmlist WHERE id BETWEEN 1 AND 5");
+while ($fr && ($r = $fr->fetch_assoc())) { $fl[intval($r['id'])] = intval($r['flag']); $ic[intval($r['id'])] = intval($r['icon']); }
 $fmtU = function($row) { $s = $row ? max(0, time() - intval($row['starttime'])) : 0; return sprintf('%sd %dh %dm', number_format(floor($s/86400)), floor(($s%86400)/3600), floor(($s%3600)/60)); };
-$ver = 'v1.1.0';
+$rBadges = [];
+$typeLblMap = [0 => 'PvE', 1 => 'PvP', 6 => 'RP', 8 => 'RP-PvP'];
+for ($ri = 1; $ri <= 5; $ri++) {
+    if ($ri <= $rCount) {
+        $wsHost = ($ri === 1) ? 'ac-worldserver' : (($ri === 2) ? 'ac-worldserver-pvp' : ('ac-worldserver-' . $ri));
+        $isUp = (($fl[$ri] ?? 2) === 0) && (($fp = @fsockopen($wsHost, 8085, $e, $s, 0.20)) ? (fclose($fp) || true) : false);
+        $ur = @$db->query("SELECT starttime FROM uptime WHERE realmid={$ri} ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
+        $defTag = ($ri === 1) ? $t1 : (($ri === 2) ? $t2 : 'PvE');
+        $rTag = isset($ic[$ri]) ? ($typeLblMap[$ic[$ri]] ?? $defTag) : $defTag;
+        $rBadges[$ri] = ['act' => true, 'txt' => $rTag . ': ' . ($isUp ? ('Online &bull; ' . $fmtU($ur)) : 'Booting'), 'cls' => $isUp ? 'b-on' : 'b-gm'];
+    } else {
+        $rBadges[$ri] = ['act' => false, 'txt' => 'Realm ' . $ri . ': Inactive', 'cls' => 'b-off'];
+    }
+}
+$ver = 'v1.1.1';
 if (preg_match("/define\('APP_VERSION',\s*'(v[0-9.]+)'\)/", (string)@file_get_contents(__DIR__ . '/index.php'), $vm)) $ver = $vm[1];
 $upd = is_file('/ac_backups/.update_state.json') ? (json_decode((string)@file_get_contents('/ac_backups/.update_state.json'), true) ?: []) : [];
 echo json_encode([
     'ok' => true, 'app_version' => $ver, 'update_available' => !empty($upd['available']),
-    'r1_txt' => $t1 . ': ' . ($up1 ? ('Online &bull; ' . $fmtU($u1)) : 'Booting'), 'r1_cls' => $up1 ? 'b-on' : 'b-gm',
-    'r2_txt' => $t2 . ': ' . ($up2 ? ('Online &bull; ' . $fmtU($u2)) : 'Booting'), 'r2_cls' => $up2 ? 'b-on' : 'b-gm',
+    'r1_txt' => $rBadges[1]['txt'], 'r1_cls' => $rBadges[1]['cls'],
+    'r2_txt' => $rBadges[2]['txt'] ?? '', 'r2_cls' => $rBadges[2]['cls'] ?? 'b-gm',
+    'r_badges' => $rBadges,
     'acc_online' => $accRows, 'chars' => $charRows,
     'cards' => [number_format(count($onMap)), number_format($bots), number_format($hAccs), number_format($hChars), number_format($lvl80), number_format($ah), number_format($guilds)]
 ]);

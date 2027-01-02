@@ -122,45 +122,8 @@ PY
 fi
 
 # Sync Single (PvE/PvP) vs Dual-Realm (PvE + PvP) topology from .reset_schedule.json
-if [ -f "$SCRIPT_DIR/backups/.reset_schedule.json" ]; then
-    eval "$(python3 - << 'PY'
-import json, shlex
-d = json.load(open("/volume1/docker/_git/.ac-runtime/backups/.reset_schedule.json"))
-rm = d.get("realm_mode", "single_pve")
-pr = d.get("primary_realm", "pvp" if rm == "single_pvp" else "pve")
-rn = str(d.get("realm_name") or "AzerothCore").strip()[:32]
-rn2 = str(d.get("realm_name_2") or (rn + " 2")).strip()[:32]
-ahmin = max(0, int(d.get("ah_min", 22500)))
-ahmax = max(ahmin, int(d.get("ah_max", 30000)))
-print(f"R_MODE={shlex.quote(rm)}; R_PRIM={shlex.quote(pr)}; R_NAME={shlex.quote(rn)}; R_NAME2={shlex.quote(rn2)}; R_AHMIN={ahmin}; R_AHMAX={ahmax}")
-PY
-)"
-    if [ "$R_PRIM" = "pvp" ]; then
-        G1=1; I1=1; L1="PvP"; G2=0; I2=0; L2="PvE"
-    else
-        G1=0; I1=0; L1="PvE"; G2=1; I2=1; L2="PvP"
-    fi
-    docker exec ac-worldserver sed -i "s/^GameType[[:space:]]*=.*/GameType = ${G1}/" /azerothcore/env/dist/etc/worldserver.conf >/dev/null 2>&1 || true
-    if [ "$R_MODE" = "dual" ]; then
-        docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS acore_world_pvp; CREATE DATABASE IF NOT EXISTS acore_characters_pvp; CREATE DATABASE IF NOT EXISTS acore_playerbots_pvp;"' >/dev/null 2>&1
-        HAS_TBL=$(docker exec ac-database sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=\x27acore_world_pvp\x27;"' 2>/dev/null)
-        if [ "${HAS_TBL:-0}" -eq 0 ]; then
-            docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world_pvp' >/dev/null 2>&1
-            docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_characters | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters_pvp && mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters_pvp -e "INSERT IGNORE INTO active_arena_season SELECT * FROM acore_characters.active_arena_season;"' >/dev/null 2>&1
-            docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_playerbots | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_playerbots_pvp' >/dev/null 2>&1
-        fi
-        SQL_B64=$(printf "UPDATE realmlist SET name='%s', icon=%s, port=8085 WHERE id=1; INSERT INTO realmlist (id, name, address, localAddress, localSubnetMask, port, icon, flag, timezone, allowedSecurityLevel, population, gamebuild) SELECT 2, '%s', address, localAddress, localSubnetMask, 8086, %s, 0, timezone, allowedSecurityLevel, 0, gamebuild FROM realmlist WHERE id=1 ON DUPLICATE KEY UPDATE name='%s', port=8086, icon=%s;" "$R_NAME" "$I1" "$R_NAME2" "$I2" "$R_NAME2" "$I2" | base64 -w0)
-        docker exec -e SQL_B64="$SQL_B64" ac-database sh -c 'echo "$SQL_B64" | base64 -d | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_auth' >/dev/null 2>&1
-        docker exec ac-database sh -c "mysql -uroot -p"\$MYSQL_ROOT_PASSWORD" acore_world_pvp -e 'UPDATE mod_auctionhousebot SET minitems=${R_AHMIN}, maxitems=${R_AHMAX} WHERE auctionhouse=7;'" >/dev/null 2>&1
-        sed -i "s/^GameType[[:space:]]*=.*/GameType = ${G1}/" "$SCRIPT_DIR/env/dist/etc/worldserver.conf"; sed -i "s/^GameType[[:space:]]*=.*/GameType = ${G2}/" "$SCRIPT_DIR/env/dist/etc_pvp/worldserver.conf" >/dev/null 2>&1 || true
-        cd "$SCRIPT_DIR" && docker compose -f docker-compose.yml -f docker-compose.override.yml --profile dual up -d ac-worldserver-pvp >/dev/null 2>&1 || true
-        docker restart ac-authserver >/dev/null 2>&1 || true
-    else
-        SQL_B64=$(printf "UPDATE realmlist SET name='%s', icon=%s, port=8085 WHERE id=1; DELETE FROM realmlist WHERE id=2;" "$R_NAME" "$I1" | base64 -w0)
-        docker exec -e SQL_B64="$SQL_B64" ac-database sh -c 'echo "$SQL_B64" | base64 -d | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" acore_auth' >/dev/null 2>&1
-        cd "$SCRIPT_DIR" && docker compose -f docker-compose.yml -f docker-compose.override.yml --profile dual stop ac-worldserver-pvp >/dev/null 2>&1 || true
-        docker restart ac-authserver >/dev/null 2>&1 || true
-    fi
+if [ -f "$SCRIPT_DIR/backups/.reset_schedule.json" ] && [ -f "$SCRIPT_DIR/sync_realms.py" ]; then
+    python3 "$SCRIPT_DIR/sync_realms.py" >/dev/null 2>&1 || true
 fi
 # Ensure SOAP is enabled and bound to 0.0.0.0 in worldserver.conf
 docker exec ac-worldserver sed -i 's/^SOAP\.Enabled\s*=.*/SOAP.Enabled = 1/; s/^SOAP\.IP\s*=.*/SOAP.IP = "0.0.0.0"/; s/^SOAP\.AllowedIPs\s*=/#SOAP.AllowedIPs =/' /azerothcore/env/dist/etc/worldserver.conf >/dev/null 2>&1 || true
@@ -187,7 +150,7 @@ docker exec ac-database sh -c "mysql -uroot -p\"\$MYSQL_ROOT_PASSWORD\" acore_wo
 if [ "$NEEDS_WS_RESTART" -eq 1 ]; then
   docker restart ac-worldserver >/dev/null 2>&1
 fi
-docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --ignore-error --databases acore_auth acore_characters acore_characters_pvp acore_playerbots' | gzip > /volume1/docker/_git/.ac-runtime/backups/ac_backup_$(date +%F_%H%M).sql.gz && chmod 644 /volume1/docker/_git/.ac-runtime/backups/ac_backup_*.sql.gz
+docker exec ac-database sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --force --databases acore_auth acore_characters acore_characters_pvp acore_playerbots' | gzip > /volume1/docker/_git/.ac-runtime/backups/ac_backup_$(date +%F_%H%M).sql.gz && chmod 644 /volume1/docker/_git/.ac-runtime/backups/ac_backup_*.sql.gz
 ls -1t /volume1/docker/_git/.ac-runtime/backups/ac_backup_*.sql.gz 2>/dev/null | tail -n +751 | xargs -r rm -f
 if [ "$1" = "update" ]; then
   MOD_CHANGED=0

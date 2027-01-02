@@ -48,21 +48,41 @@ public:
         }
 
         const uint32 pageSize = 560;
+        std::string charUnion;
+        std::string banUnion;
+        int rlmIdx = 1;
+        if (QueryResult dbs = LoginDatabase.Query("SHOW DATABASES LIKE 'acore_characters%'"))
+        {
+            do
+            {
+                std::string dbn = dbs->Fetch()[0].Get<std::string>();
+                if (!charUnion.empty()) { charUnion += " UNION ALL "; banUnion += " UNION ALL "; }
+                charUnion += "(SELECT guid, account, name, " + std::to_string(rlmIdx) + " AS rlm FROM `" + dbn + "`.characters)";
+                banUnion += "(SELECT guid, " + std::to_string(rlmIdx) + " AS rlm FROM `" + dbn + "`.character_banned WHERE active = 1)";
+                ++rlmIdx;
+            } while (dbs->NextRow());
+        }
+        if (charUnion.empty())
+        {
+            charUnion = "(SELECT guid, account, name, 1 AS rlm FROM acore_characters.characters)";
+            banUnion = "(SELECT guid, 1 AS rlm FROM acore_characters.character_banned WHERE active = 1)";
+        }
+
         QueryResult res = LoginDatabase.Query(
             "SELECT a.username, COALESCE(c.name, ''), "
             "IF(ab.id IS NOT NULL, 1, 0), "
             "IF(cb.guid IS NOT NULL, 1, 0) "
             "FROM acore_auth.account a "
-            "LEFT JOIN acore_characters.characters c ON c.account = a.id "
+            "LEFT JOIN (" + charUnion + ") c ON c.account = a.id "
             "LEFT JOIN acore_auth.account_banned ab ON ab.id = a.id AND ab.active = 1 "
-            "LEFT JOIN acore_characters.character_banned cb ON cb.guid = c.guid AND cb.active = 1 "
+            "LEFT JOIN (" + banUnion + ") cb ON cb.guid = c.guid AND cb.rlm = c.rlm "
             "WHERE a.username NOT LIKE 'RNDBOT%' AND UPPER(a.username) <> 'AC_MAINT_SOAP' "
-            "GROUP BY a.id, c.guid "
+            "GROUP BY a.id, c.rlm, c.guid "
             "ORDER BY a.username ASC, c.name ASC "
             "LIMIT {} OFFSET {}", pageSize, offset
         );
 
-        uint32 fetched = 0;
+                uint32 fetched = 0;
         if (res)
         {
             std::string batch;

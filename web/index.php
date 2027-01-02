@@ -12,7 +12,7 @@ if ($__pubUrl !== '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isse
     }
 }
 
-define('APP_VERSION', 'v1.1.0');
+define('APP_VERSION', 'v1.1.1');
 define('GITHUB_REPO', 'MoreBloodWine/AzerothCore-Portal');
 
 function acFetchGithubFile($relPath){ $rel=ltrim($relPath,"/"); $ctx=stream_context_create(["http"=>["timeout"=>10,"header"=>"User-Agent: AzerothCore-Portal\r\nAccept: application/vnd.github.raw\r\n"]]); $rawUrl=sprintf("https://%s.%s/%s/main/%s?t=%d","raw","githubusercontent.com",GITHUB_REPO,$rel,time()); $body=@file_get_contents($rawUrl,false,$ctx); if(is_string($body)&&strlen($body)>50&&strpos($body,"<?php")!==false)return $body; $apiUrl=sprintf("https://%s.%s/repos/%s/contents/%s?ref=main","api","github.com",GITHUB_REPO,$rel); $apiBody=@file_get_contents($apiUrl,false,$ctx); if(is_string($apiBody)&&strlen($apiBody)>50){ if(strpos($apiBody,"<?php")!==false)return $apiBody; $j=json_decode($apiBody,true); if(is_array($j)&&!empty($j["content"])){ $dec=base64_decode($j["content"]); if(is_string($dec)&&strlen($dec)>50)return $dec; } } return false; }
@@ -345,7 +345,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($action === 'test_reset_warn' && $isOwner) {
         $_SESSION['ac_next_tab'] = 'maintenance';
-        $_trId = (intval($_POST['target_realm'] ?? 1) === 2) ? 2 : 1;
+        $_trId = max(1, min(5, intval($_POST['target_realm'] ?? 1)));
         $_SESSION['ac_maint_realm'] = $_trId;
         $_tCfg = is_file('/ac_backups/.reset_schedule.json')
             ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
@@ -377,7 +377,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if ($_sPass === '') { $flash = 'SOAP credentials missing.'; $flashType = 'err'; }
         else {
-            $_wsB = ($_trId === 2) ? 'ac-worldserver-pvp' : 'ac-worldserver';
+            $_wsB = ($_trId === 1) ? 'ac-worldserver' : (($_trId === 2) ? 'ac-worldserver-pvp' : ('ac-worldserver-' . $_trId));
             $_rRowN = @$authDb->query("SELECT name FROM realmlist WHERE id = {$_trId}")->fetch_assoc();
             $_rDispN = $_rRowN['name'] ?? ("Realm {$_trId}");
             $_cmdTxt = 'announce [TEST] Restart in ' . $_tMinsVal . ':00 - '
@@ -397,7 +397,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($action === 'save_realm_schedule' && $isOwner) {
         $_SESSION['ac_next_tab'] = 'maintenance';
-        $_trId = (intval($_POST['target_realm'] ?? 1) === 2) ? 2 : 1;
+        $_trId = max(1, min(5, intval($_POST['target_realm'] ?? 1)));
         $_SESSION['ac_maint_realm'] = $_trId;
         $enabled = !empty($_POST['reset_enabled']);
         $freq = in_array($_POST['reset_freq'] ?? '', ['daily','weekly','monthly'], true) ? $_POST['reset_freq'] : 'daily';
@@ -431,7 +431,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 if ($_sP !== '') {
-                    $_wsH = ($_trId === 2) ? 'ac-worldserver-pvp' : 'ac-worldserver';
+                    $_wsH = ($_trId === 1) ? 'ac-worldserver' : (($_trId === 2) ? 'ac-worldserver-pvp' : ('ac-worldserver-' . $_trId));
                     $_ns = 'http://' . 'schemas.xmlsoap.org' . '/soap/envelope/';
                     $_xOne = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="' . $_ns
                         . '" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>'
@@ -446,6 +446,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else { $flash = "{$_rDispN} reset & broadcast schedule saved."; }
             $flashType = 'ok';
         }
+    } elseif ($action === 'delete_realm' && $isOwner) {
+        $_SESSION['ac_next_tab'] = 'maintenance';
+        $_delId = max(2, min(5, intval($_POST['del_realm_id'] ?? 0)));
+        $_foldTo = max(0, min(5, intval($_POST['fold_target'] ?? 1)));
+        if ($_foldTo === $_delId) $_foldTo = 1;
+        $_curAll = is_file('/ac_backups/.reset_schedule.json') ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
+        $_curCnt = max(2, min(5, intval($_curAll['realm_count'] ?? 2)));
+        $_curAll['pending_delete_realm'] = ['del_id' => $_delId, 'fold_target' => $_foldTo];
+        $_curAll['realm_count'] = max(1, $_curCnt - 1);
+        $_curAll['realm_mode'] = ($_curAll['realm_count'] >= 2) ? 'dual' : ((($_curAll['primary_realm'] ?? 'pve') === 'pvp') ? 'single_pvp' : 'single_pve');
+        @file_put_contents('/ac_backups/.reset_schedule.json', json_encode($_curAll, JSON_PRETTY_PRINT));
+        @chmod('/ac_backups/.reset_schedule.json', 0666);
+        @touch('/ac_backups/.reset_schedule_dirty'); @chmod('/ac_backups/.reset_schedule_dirty', 0666);
+        $_dName = $_curAll['realms_meta'][strval($_delId)]['name'] ?? ("Realm {$_delId}");
+        $_tName = $_foldTo > 0 ? ($_curAll['realms_meta'][strval($_foldTo)]['name'] ?? ("Realm {$_foldTo}")) : 'Archived DB Only';
+        $flash = "Scheduled removal of {$_dName} (folding characters into {$_tName}) — syncing within 60s.";
+        $flashType = 'ok';
     } elseif ($action === 'reset_maint_defaults' && $isOwner) {
         $_SESSION['ac_next_tab'] = 'maintenance';
         $defArr = [
@@ -528,25 +545,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fullArr['ah_auto'] = $ahAutoIn;
             $fullArr['ah_min'] = $ahMinIn;
             $fullArr['ah_max'] = $ahMaxIn;
-            $_pRealmIn = (($_POST['primary_realm'] ?? '') === 'pvp') ? 'pvp' : 'pve';
-            $_rModeRaw = in_array($_POST['realm_mode'] ?? '', ['single', 'dual', 'single_pve', 'single_pvp'], true) ? $_POST['realm_mode'] : 'single';
-            if ($_rModeRaw === 'single_pvp') $_pRealmIn = 'pvp';
+            $_rCountIn = max(1, min(5, intval($_POST['realm_count'] ?? (($_POST['realm_mode'] ?? '') === 'dual' ? 2 : 1))));
+            $_foldTgtIn = max(1, min($_rCountIn, intval($_POST['fold_target_realm'] ?? 1)));
+            $_typeMap = ['pve' => 0, 'pvp' => 1, 'rp' => 6, 'rppvp' => 8];
+            $_rMeta = [];
+            for ($_ri = 1; $_ri <= 5; $_ri++) {
+                $_rnRaw = trim((string)($_POST['realm_name_' . $_ri] ?? ($_ri === 1 ? $realmIn : '')));
+                $_rnClean = ($_rnRaw !== '' && strlen($_rnRaw) <= 32) ? $_rnRaw : (($_ri === 1) ? 'AzerothCore' : ((trim((string)($_POST['realm_name_1'] ?? $realmIn)) ?: 'AzerothCore') . ' ' . $_ri));
+                $_rtRaw = strtolower(trim((string)($_POST['realm_type_' . $_ri] ?? ($_ri === 1 ? ($_POST['primary_realm'] ?? 'pve') : ($_ri === 2 ? 'pvp' : 'pve')))));
+                if (!isset($_typeMap[$_rtRaw])) $_rtRaw = 'pve';
+                $_rMeta[strval($_ri)] = ['name' => $_rnClean, 'type' => $_rtRaw];
+            }
+            $_pRealmIn = ($_rMeta['1']['type'] === 'pvp' || $_rMeta['1']['type'] === 'rppvp') ? 'pvp' : 'pve';
+            $fullArr['realm_count'] = $_rCountIn;
+            $fullArr['fold_target_realm'] = $_foldTgtIn;
+            $fullArr['realms_meta'] = $_rMeta;
             $fullArr['primary_realm'] = $_pRealmIn;
-            $fullArr['realm_mode'] = ($_rModeRaw === 'dual') ? 'dual' : ($_pRealmIn === 'pvp' ? 'single_pvp' : 'single_pve');
-            $_rBaseName = ($realmIn !== '' && strlen($realmIn) <= 32) ? $realmIn : 'AzerothCore';
-            $_r2In = trim((string)($_POST['realm_name_2'] ?? ''));
-            $_r2Name = ($_r2In !== '' && strlen($_r2In) <= 32) ? $_r2In : ($_rBaseName . ' 2');
-            $fullArr['realm_name'] = $_rBaseName; $fullArr['realm_name_2'] = $_r2Name;
-            $_rBaseEsc = $authDb->real_escape_string($_rBaseName); $_r2Esc = $authDb->real_escape_string($_r2Name);
-            $_i1 = ($_pRealmIn === 'pvp') ? 1 : 0; $_i2 = ($_pRealmIn === 'pvp') ? 0 : 1;
-            if ($_rModeRaw === 'dual') {
-                @$authDb->query("UPDATE realmlist SET name='{$_rBaseEsc}', icon={$_i1}, port=8085 WHERE id=1");
-                if (is_writable('/ac_etc_1/worldserver.conf')) { @file_put_contents('/ac_etc_1/worldserver.conf', preg_replace('/^GameType\s*=.*$/m', 'GameType = ' . $_i1, (string)@file_get_contents('/ac_etc_1/worldserver.conf'))); }
-                if (is_writable('/ac_etc_2/worldserver.conf')) { @file_put_contents('/ac_etc_2/worldserver.conf', preg_replace('/^GameType\s*=.*$/m', 'GameType = ' . $_i2, (string)@file_get_contents('/ac_etc_2/worldserver.conf'))); }
-                @$authDb->query("INSERT INTO realmlist (id, name, address, localAddress, localSubnetMask, port, icon, flag, timezone, allowedSecurityLevel, population, gamebuild) SELECT 2, '{$_r2Esc}', address, localAddress, localSubnetMask, 8086, {$_i2}, 0, timezone, allowedSecurityLevel, 0, gamebuild FROM realmlist WHERE id=1 ON DUPLICATE KEY UPDATE name='{$_r2Esc}', port=8086, icon={$_i2}");
-            } else {
-                @$authDb->query("UPDATE realmlist SET name='{$_rBaseEsc}', icon={$_i1}, port=8085 WHERE id=1");
-                @$authDb->query("DELETE FROM realmlist WHERE id=2");
+            $fullArr['realm_mode'] = ($_rCountIn >= 2) ? 'dual' : ($_pRealmIn === 'pvp' ? 'single_pvp' : 'single_pve');
+            $fullArr['realm_name'] = $_rMeta['1']['name'];
+            $fullArr['realm_name_2'] = $_rMeta['2']['name'];
+            for ($_ri = 1; $_ri <= $_rCountIn; $_ri++) {
+                $_rnEsc = $authDb->real_escape_string($_rMeta[strval($_ri)]['name']);
+                $_icVal = $_typeMap[$_rMeta[strval($_ri)]['type']];
+                if ($_ri === 1) {
+                    @$authDb->query("UPDATE realmlist SET name='{$_rnEsc}', icon={$_icVal}, port=8085 WHERE id=1");
+                    if (is_writable('/ac_etc_1/worldserver.conf')) { @file_put_contents('/ac_etc_1/worldserver.conf', preg_replace('/^GameType\s*=.*$/m', 'GameType = ' . $_icVal, (string)@file_get_contents('/ac_etc_1/worldserver.conf'))); }
+                } else {
+                    $_defP = ($_ri === 2) ? 8086 : (8085 + $_ri);
+                    @$authDb->query("INSERT INTO realmlist (id, name, address, localAddress, localSubnetMask, port, icon, flag, timezone, allowedSecurityLevel, population, gamebuild) SELECT {$_ri}, '{$_rnEsc}', address, localAddress, localSubnetMask, {$_defP}, {$_icVal}, 0, timezone, allowedSecurityLevel, 0, gamebuild FROM realmlist WHERE id=1 ON DUPLICATE KEY UPDATE name='{$_rnEsc}', icon={$_icVal}");
+                    if ($_ri === 2 && is_writable('/ac_etc_2/worldserver.conf')) { @file_put_contents('/ac_etc_2/worldserver.conf', preg_replace('/^GameType\s*=.*$/m', 'GameType = ' . $_icVal, (string)@file_get_contents('/ac_etc_2/worldserver.conf'))); }
+                }
             }
             if (!empty($_POST['apply_restart_now'])) {
                 $_bIds = [];
@@ -909,10 +937,8 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   <div class="topbar" style="flex-direction:column;align-items:stretch;gap:8px;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <h1 style="white-space:nowrap;">AzerothCore <?= htmlspecialchars($wowVer) ?> Portal</h1>
-        <span id="appVerBadge" class="badge b-off" style="font-size:.78rem;padding:3px 9px;"><?= APP_VERSION ?></span>
-        <span class="badge <?= $_hdrModeCls ?>" style="font-size:.78rem;padding:3px 9px;"><?= $_hdrModeLbl ?></span>
-        <span id="realmStateBadge1" class="badge <?= $_r1Cls ?>" style="font-size:.78rem;padding:3px 9px;font-variant-numeric:tabular-nums;"><?= $_r1Txt ?></span><?php if ($_hdrMode === 'dual'): ?><span id="realmStateBadge2" class="badge <?= $_r2Cls ?>" style="font-size:.78rem;padding:3px 9px;font-variant-numeric:tabular-nums;"><?= $_r2Txt ?></span><?php endif; ?>
+        <h1 style="white-space:nowrap;line-height:1.1;margin:0;">AzerothCore <?= htmlspecialchars($wowVer) ?> Portal</h1>
+        <span id="appVerBadge" class="badge b-off" style="font-size:.78rem;padding:4px 9px;display:inline-flex;align-items:center;line-height:1.1;"><?= APP_VERSION ?></span>
         <?php if ($isOwner && !empty($_updState['available']) && version_compare(ltrim($_updState['latest'] ?? '', 'v'), ltrim(APP_VERSION, 'v'), '>')): ?><span id="updPillBadge" class="badge" title="Click to review and install update" style="cursor:pointer;font-size:.78rem;padding:3px 10px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.48);transition:all .15s;" onmouseover="this.style.background='rgba(239,68,68,.3)';this.style.borderColor='#f87171'" onmouseout="this.style.background='rgba(239,68,68,.18)';this.style.borderColor='rgba(239,68,68,.48)'" onclick="document.getElementById('updModal').classList.add('open')">&rarr; Update Available &bull; <?= htmlspecialchars($_updState['latest']) ?> &larr;</span><?php endif; ?>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -922,8 +948,32 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         <a href="/?logout=1" class="btn btn-dark">Logout</a>
       </div>
     </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <?php
+        $_hdrRCount = max(1, min(5, intval($_plCfg['realm_count'] ?? ($_hdrMode === 'dual' ? 2 : 1))));
+        $_typeLbls = [0 => 'PvE', 1 => 'PvP', 6 => 'RP', 8 => 'RP-PvP'];
+        $_rlAll = [];
+        $_rlAllQ = @$authDb->query("SELECT id, name, icon, flag FROM realmlist WHERE id BETWEEN 1 AND {$_hdrRCount} ORDER BY id ASC");
+        while ($_rlAllQ && ($_ra = $_rlAllQ->fetch_assoc())) $_rlAll[intval($_ra['id'])] = $_ra;
+        for ($_bi = 1; $_bi <= 5; $_bi++):
+          $_bAct = ($_bi <= $_hdrRCount);
+          if ($_bAct) {
+            $_bWs = ($_bi === 1) ? 'ac-worldserver' : (($_bi === 2) ? 'ac-worldserver-pvp' : ('ac-worldserver-' . $_bi));
+            $_bUp = (intval($_rlAll[$_bi]['flag'] ?? 2) === 0) && (($fpB = @fsockopen($_bWs, 8085, $_eb, $_sb, 0.20)) ? (fclose($fpB) || true) : false);
+            $_bUrow = @$authDb->query("SELECT starttime FROM uptime WHERE realmid={$_bi} ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
+            $_bUsec = $_bUrow ? max(0, time() - intval($_bUrow['starttime'])) : 0;
+            $_bUstr = sprintf('%sd %dh %dm', number_format(floor($_bUsec/86400)), floor(($_bUsec%86400)/3600), floor(($_bUsec%3600)/60));
+            $_bTag = $_typeLbls[intval($_rlAll[$_bi]['icon'] ?? ($_bi === 2 ? 1 : 0))] ?? 'PvE';
+            $_bTxt = $_bTag . ': ' . ($_bUp ? ('Online &bull; ' . $_bUstr) : 'Booting');
+            $_bCls = $_bUp ? 'b-on' : 'b-gm';
+          } else {
+            $_bTxt = 'Realm ' . $_bi . ': Inactive';
+            $_bCls = 'b-off';
+          }
+      ?><span id="realmStateBadge<?= $_bi ?>" class="badge <?= $_bCls ?>" style="font-size:.78rem;padding:4px 9px;display:inline-flex;align-items:center;line-height:1.1;font-variant-numeric:tabular-nums;<?= $_bAct?'':'opacity:.35;filter:grayscale(.7);' ?>"><?= $_bTxt ?></span><?php endfor; ?>
+    </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-      <span class="sub" style="white-space:nowrap;"><?= $dynamicSub ?></span>
+      <span class="sub" style="white-space:nowrap;"><?= ($_hdrRCount >= 2 ? "Per Realm: " : "") . $dynamicSub ?></span>
       <span class="sub" style="white-space:nowrap;font-variant-numeric:tabular-nums;">Last refreshed: <span id="refTime"></span> &bull; Live sync in <span id="refSec" style="display:inline-block;min-width:3ch;text-align:left;">15s</span></span>
     </div>
   </div>
@@ -1123,16 +1173,19 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     </table>
     <?= renderPager($charPage, $charTotalPages, 'char_p', 'acc_p', $accPage, $totalCharRows, $perPage) ?>
   </div>
-  <div class="card">
+  <div style="display:flex;align-items:flex-end;gap:4px;margin-bottom:-1px;padding-left:6px;position:relative;z-index:2;flex-wrap:wrap;">
+    <?php for ($_ci = 1; $_ci <= 5; $_ci++):
+      $_cAct = ($_ci <= $_hdrRCount);
+      $_cNm = $_rlAll[$_ci]['name'] ?? ($_ci === 1 ? $realmName : ($realmName . ' ' . $_ci));
+      $_cIc = intval($_rlAll[$_ci]['icon'] ?? ($_ci === 2 ? 1 : 0));
+      $_cTg = $_typeLbls[$_cIc] ?? 'PvE';
+      $_cPvp = in_array($_cIc, [1, 8], true);
+    ?><button type="button" id="conRealmBtn<?= $_ci ?>"<?= $_cAct?'':' disabled' ?> onclick="setConsoleRealm(<?= $_ci ?>)" style="padding:8px 16px;border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:<?= $_ci===1?'1px solid var(--card)':'1px solid var(--border)' ?>;background:<?= $_ci===1?'var(--card)':'#101319' ?>;color:<?= $_ci===1?'#fff':'#94a3b8' ?>;font-weight:700;font-size:.84rem;cursor:<?= $_cAct?'pointer':'default' ?>;display:inline-flex;align-items:center;gap:7px;<?= $_cAct?'':'opacity:.35;pointer-events:none;filter:grayscale(.7);' ?>"><span><?= htmlspecialchars($_cNm) ?></span><span class="badge <?= $_cAct?($_cPvp?'b-gm':'b-on'):'b-off' ?>" style="font-size:.68rem;padding:1px 6px;"><?= $_cTg ?></span></button><?php endfor; ?>
+  </div>
+  <div class="card" style="border-top-left-radius:0;">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <h2 style="margin:0;border:none;padding:0;">Live Worldserver Console</h2>
-        <?php if ($_hdrMode === 'dual'): $_r2HdrRow = @$authDb->query("SELECT name FROM realmlist WHERE id = 2")->fetch_assoc(); $_r2HdrName = $_r2HdrRow['name'] ?? ($realmName . ' 2'); ?>
-        <div style="display:inline-flex;gap:4px;background:#101319;border:1px solid var(--border);border-radius:6px;padding:2px;">
-          <button type="button" id="conRealmBtn1" class="btn btn-sm" style="padding:3px 9px;font-size:.74rem;background:#238636;border-color:#238636;color:#fff;" onclick="setConsoleRealm(1)"><?= htmlspecialchars($realmName) ?> (<?= $_r1Tag ?>)</button>
-          <button type="button" id="conRealmBtn2" class="btn btn-sm btn-dark" style="padding:3px 9px;font-size:.74rem;border:none;" onclick="setConsoleRealm(2)"><?= htmlspecialchars($_r2HdrName) ?> (<?= $_r2Tag ?>)</button>
-        </div>
-        <?php endif; ?>
         <span id="logLiveDot" class="badge b-on">LIVE (3s)</span><span id="logClock" class="sub" style="font-size:.78rem;font-variant-numeric:tabular-nums;"></span>
       </div>
       <div class="actions">
@@ -1212,11 +1265,10 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   sel.onchange=()=>{clearedId="";lastId="";box.dataset.loaded="0";box.textContent="Switching to "+sel.value+"...";poll();};
   window._acPollLogs=poll;
   window.setConsoleRealm=function(r){
-    curRealm=(r===2)?2:1;
-    const b1=document.getElementById("conRealmBtn1"),b2=document.getElementById("conRealmBtn2");
-    if(b1&&b2){
-      b1.style.background=curRealm===1?"#238636":"#181b22"; b1.style.color=curRealm===1?"#fff":"#94a3b8";
-      b2.style.background=curRealm===2?"#238636":"#181b22"; b2.style.color=curRealm===2?"#fff":"#94a3b8";
+    curRealm=Math.max(1,Math.min(5,parseInt(r||"1",10)));
+    for(let i=1;i<=5;i++){
+      const b=document.getElementById("conRealmBtn"+i);
+      if(b){b.style.background=curRealm===i?"var(--card)":"#101319";b.style.color=curRealm===i?"#fff":"#94a3b8";b.style.borderBottom=curRealm===i?"1px solid var(--card)":"1px solid var(--border)";}
     }
     clearedId="";lastId="";box.dataset.loaded="0";box.textContent="Switching to Realm "+curRealm+" ("+sel.value+")...";poll();
   };
@@ -1229,9 +1281,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       const r=await fetch("/stats_api.php?_="+Date.now(),{cache:"no-store",credentials:"same-origin"});
       const d=await r.json();
       if(d&&d.ok){
-        const rsb1=document.getElementById("realmStateBadge1"),rsb2=document.getElementById("realmStateBadge2");
-        if(rsb1&&d.r1_txt){rsb1.innerHTML=d.r1_txt;rsb1.className="badge "+(d.r1_cls||"b-on");}
-        if(rsb2&&d.r2_txt){rsb2.innerHTML=d.r2_txt;rsb2.className="badge "+(d.r2_cls||"b-on");}
+        if(d.r_badges){Object.keys(d.r_badges).forEach(k=>{const el=document.getElementById("realmStateBadge"+k),inf=d.r_badges[k];if(el&&inf){el.innerHTML=inf.txt;el.className="badge "+(inf.cls||"b-on");el.style.opacity=inf.act?"1":"0.35";el.style.filter=inf.act?"none":"grayscale(0.7)";}});}
         const vb=document.getElementById("appVerBadge");
         if(vb&&d.app_version) vb.textContent=d.app_version;
         const pb=document.getElementById("updPillBadge");
@@ -1349,13 +1399,26 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       $_curBMin = $botMin > 0 ? $botMin : 1500; $_curBMax = $botMax > 0 ? $botMax : 2000;
       $_ahMinUi = $_ahAutoUi ? max(1000, $_curBMin * 15) : intval($_rstCfg["ah_min"] ?? 15000);
       $_ahMaxUi = $_ahAutoUi ? max($_ahMinUi, $_curBMax * 15) : intval($_rstCfg["ah_max"] ?? 30000);
-      $_rModeUi = (($_rstCfg['realm_mode'] ?? '') === 'dual') ? 'dual' : 'single';
+      $_rCountUi = max(1, min(5, intval($_rstCfg['realm_count'] ?? (($_rstCfg['realm_mode'] ?? '') === 'dual' ? 2 : 1))));
+      $_rModeUi = ($_rCountUi >= 2) ? 'dual' : 'single';
       $_pRealmUi = ((($_rstCfg['primary_realm'] ?? '') === 'pvp')
         || (($_rstCfg['realm_mode'] ?? '') === 'single_pvp')) ? 'pvp' : 'pve';
-      $_r2Row = @$authDb->query("SELECT name FROM realmlist WHERE id = 2")->fetch_assoc();
-      $_realmName2 = $_r2Row['name'] ?? ($_rstCfg['realm_name_2'] ?? ($realmName . ' 2'));
-      $_activeMaintRealm = ($_rModeUi === 'dual' && isset($_SESSION['ac_maint_realm']))
-        ? intval($_SESSION['ac_maint_realm']) : 1;
+      $_foldTgtUi = max(1, min($_rCountUi, intval($_rstCfg['fold_target_realm'] ?? 1)));
+      $_iconToType = [0 => 'pve', 1 => 'pvp', 6 => 'rp', 8 => 'rppvp'];
+      $_typeLblMap = ['pve' => 'PvE', 'pvp' => 'PvP', 'rp' => 'RP', 'rppvp' => 'RP-PvP'];
+      $_rMetaUi = [];
+      $_rlQ = @$authDb->query("SELECT id, name, icon FROM realmlist WHERE id BETWEEN 1 AND 5");
+      $_rlDb = [];
+      while ($_rlQ && ($_rr = $_rlQ->fetch_assoc())) $_rlDb[intval($_rr['id'])] = $_rr;
+      for ($_ri = 1; $_ri <= 5; $_ri++) {
+        $_sm = (isset($_rstCfg['realms_meta'][strval($_ri)]) && is_array($_rstCfg['realms_meta'][strval($_ri)])) ? $_rstCfg['realms_meta'][strval($_ri)] : [];
+        $_defN = $_rlDb[$_ri]['name'] ?? ($_sm['name'] ?? ($_ri === 1 ? $realmName : ($realmName . ' ' . $_ri)));
+        $_defT = isset($_rlDb[$_ri]['icon']) ? ($_iconToType[intval($_rlDb[$_ri]['icon'])] ?? 'pve') : ($_sm['type'] ?? ($_ri === 1 ? $_pRealmUi : ($_ri === 2 ? 'pvp' : 'pve')));
+        $_rMetaUi[$_ri] = ['name' => $_defN, 'type' => $_defT];
+      }
+      $_realmName2 = $_rMetaUi[2]['name'];
+      $_activeMaintRealm = ($_rCountUi >= 2 && isset($_SESSION['ac_maint_realm']))
+        ? max(1, min($_rCountUi, intval($_SESSION['ac_maint_realm']))) : 1;
       unset($_SESSION['ac_maint_realm']);
     ?>
     <form method="post" action="/" style="margin:0 0 18px;">
@@ -1366,7 +1429,11 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <div style="display:inline-flex;align-items:center;gap:8px;"><button type="submit" name="action" value="reset_maint_defaults" class="btn btn-sm btn-dark" onclick="return confirm('Restore factory defaults?');">Reset Defaults</button><button type="submit" name="action" value="save_reset_schedule" class="btn btn-sm btn-green">Save Shared Settings</button></div>
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#101319;border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:10px;">
-          <label for="hwScaleSlider" style="font-size:.82rem;font-weight:600;color:#e2e8f0;white-space:nowrap;">Quick Hardware Scale:</label>
+          <label for="realmCountSel" style="font-size:.82rem;font-weight:600;color:#e2e8f0;white-space:nowrap;">Realms:</label>
+          <select id="realmCountSel" name="realm_count" data-orig-count="<?= $_rCountUi ?>" onchange="onRealmCountChange(this.value)" style="background:#181b22;border:1px solid var(--border);color:#fff;padding:4px 7px;border-radius:5px;font-size:.8rem;font-weight:600;"><?php for ($_rc=1;$_rc<=5;$_rc++): ?><option value="<?= $_rc ?>"<?= $_rCountUi===$_rc?' selected':'' ?>><?= $_rc ?> Realm<?= $_rc===1?'':'s' ?></option><?php endfor; ?></select>
+          <div id="foldTargetWrap" style="display:none;align-items:center;gap:5px;"><span style="font-size:.76rem;font-weight:600;color:#fbbf24;white-space:nowrap;">Fold Into:</span><select id="foldTargetSel" name="fold_target_realm" style="background:#181b22;border:1px solid #f59e0b;color:#fff;padding:4px 7px;border-radius:5px;font-size:.78rem;"><?php for ($_ft=1;$_ft<=5;$_ft++): ?><option value="<?= $_ft ?>"<?= $_foldTgtUi===$_ft?' selected':'' ?>>Realm <?= $_ft ?> (<?= htmlspecialchars($_rMetaUi[$_ft]['name']) ?>)</option><?php endfor; ?></select></div>
+          <span style="color:var(--border);">|</span>
+          <label for="hwScaleSlider" style="font-size:.82rem;font-weight:600;color:#e2e8f0;white-space:nowrap;">Scale:</label>
           <select id="hwScaleMult" onchange="applyHwScale(document.getElementById('hwScaleSlider').value)" style="background:#181b22;border:1px solid var(--border);color:#fff;padding:4px 7px;border-radius:5px;font-size:.8rem;font-weight:600;" title="Capacity Multiplier"><option value="1" selected>1&times;</option><option value="2">2&times;</option><option value="3">3&times;</option><option value="4">4&times;</option></select>
           <div style="display:inline-flex;align-items:center;gap:4px;position:relative;">
             <select id="netConnType" onchange="try{localStorage.setItem('ac_net_conn',this.value);}catch(e){}evalCapacityWarn(true)" style="background:#181b22;border:1px solid var(--border);color:#fff;padding:4px 7px;border-radius:5px;font-size:.8rem;" title="Select your ISP connection type and speed tier">
@@ -1403,16 +1470,20 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           <span id="hwScalePct" class="badge b-on" style="min-width:64px;text-align:center;">66% (1&times;)</span>
           <span id="hwScalePlain" class="sub" style="font-size:.8rem;">67% of your machine &rarr; 1,500–2,000 AI bots &bull; 30 human players &bull; 30,000 AH items</span>
         </div>
-        <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:end;">
-          <div style="display:flex;align-items:flex-end;gap:10px;min-width:0;">
-            <?php $_rModeUi = (($_rstCfg['realm_mode'] ?? '') === 'dual') ? 'dual' : 'single'; $_pRealmUi = ((($_rstCfg['primary_realm'] ?? '') === 'pvp') || (($_rstCfg['realm_mode'] ?? '') === 'single_pvp')) ? 'pvp' : 'pve'; ?>
-            <?php $_r2Row = @$authDb->query("SELECT name FROM realmlist WHERE id = 2")->fetch_assoc(); $_realmName2 = $_r2Row['name'] ?? ($_rstCfg['realm_name_2'] ?? ($realmName . ' 2')); ?>
-            <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Mode</span><select id="realmModeSel" name="realm_mode" onchange="document.getElementById('realm2Wrap').style.display=(this.value==='dual'?'flex':'none');document.getElementById('realm1Lbl').textContent=(this.value==='dual'?'Realm 1':'Realm');evalCapacityWarn(true)" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;height:33px;"><option value="single"<?= $_rModeUi === 'single' ? ' selected' : '' ?>>Single Realm</option><option value="dual"<?= $_rModeUi === 'dual' ? ' selected' : '' ?>>Dual-Realm</option></select></div>
-            <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Primary</span><select id="primaryRealmSel" name="primary_realm" style="background:#101319;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:.82rem;height:33px;" title="Ruleset for your main Realm 1 (port 8085)"><option value="pve"<?= $_pRealmUi === 'pve' ? ' selected' : '' ?>>PvE</option><option value="pvp"<?= $_pRealmUi === 'pvp' ? ' selected' : '' ?>>PvP</option></select></div>
-            <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:110px;"><span id="realm1Lbl" class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;"><?= $_rModeUi === 'dual' ? 'Realm 1' : 'Realm' ?></span><input type="text" id="realmNameInp" name="realm_name" maxlength="32" value="<?= htmlspecialchars($realmName) ?>" style="width:100%;height:33px;" required></div>
-            <div id="realm2Wrap" style="display:<?= $_rModeUi === 'dual' ? 'flex' : 'none' ?>;flex-direction:column;gap:4px;flex:1;min-width:110px;"><span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Realm 2</span><input type="text" id="realmName2Inp" name="realm_name_2" maxlength="32" value="<?= htmlspecialchars($_realmName2) ?>" style="width:100%;height:33px;"></div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;">
+            <?php for ($_ri=1;$_ri<=5;$_ri++): $_rActive = ($_ri <= $_rCountUi); ?>
+            <div id="realmSlotBox<?= $_ri ?>" style="display:flex;flex-direction:column;gap:5px;background:#101319;border:1px solid var(--border);border-radius:6px;padding:7px 9px;transition:opacity .15s;<?= $_rActive?'':'opacity:.38;pointer-events:none;filter:grayscale(.6);' ?>">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span class="sub" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;">Realm <?= $_ri ?><?= $_ri===1?' (Main)':'' ?></span>
+                <div style="display:inline-flex;align-items:center;gap:4px;"><select name="realm_type_<?= $_ri ?>"<?= $_rActive?'':' disabled' ?> style="background:#181b22;border:1px solid var(--border);color:#fff;padding:2px 6px;border-radius:4px;font-size:.74rem;">
+                  <?php foreach ($_typeLblMap as $_tk=>$_tl): ?><option value="<?= $_tk ?>"<?= $_rMetaUi[$_ri]['type']===$_tk?' selected':'' ?>><?= $_tl ?></option><?php endforeach; ?></select><?php if ($_ri >= 2): ?><button type="button" onclick="openDelRealmModal(<?= $_ri ?>,'<?= htmlspecialchars($_rMetaUi[$_ri]['name'], ENT_QUOTES) ?>')"<?= $_rActive?'':' disabled' ?> title="Delete & Fold Realm <?= $_ri ?>" style="background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.4);color:#f87171;border-radius:4px;padding:1px 5px;font-size:.72rem;font-weight:700;cursor:pointer;line-height:1.2;">&times;</button><?php endif; ?></div>
+              </div>
+              <input type="text" <?= $_ri===1?'id="realmNameInp" ':'' ?>name="realm_name_<?= $_ri ?>" maxlength="32" value="<?= htmlspecialchars($_rMetaUi[$_ri]['name']) ?>" style="width:100%;height:30px;font-size:.8rem;"<?= $_ri===1?' required':'' ?><?= $_rActive?'':' disabled' ?>>
+            </div>
+            <?php endfor; ?>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end;">
+          <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end;">
             <input type="hidden" id="botMinInp" name="bot_min" value="<?= $_curBMin ?>">
             <input type="hidden" id="botMaxInp" name="bot_max" value="<?= $_curBMax ?>">
             <input type="hidden" id="pLimInp" name="player_limit" value="<?= $playerLimit ?>">
@@ -1458,29 +1529,15 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         </div>
       </div>
     </form>
-    <?php if ($_rModeUi === 'dual'): ?>
-    <div style="display:flex;align-items:flex-end;gap:4px;margin-bottom:-1px;padding-left:6px;position:relative;z-index:2;">
-      <button type="button" id="mFolderTab1" onclick="switchMaintRealm(1)"
-        style="padding:8px 16px;border-radius:8px 8px 0 0;border:1px solid var(--border);
-        border-bottom:<?= $_activeMaintRealm===1?'1px solid var(--card)':'1px solid var(--border)' ?>;
-        background:<?= $_activeMaintRealm===1?'var(--card)':'#101319' ?>;
-        color:<?= $_activeMaintRealm===1?'#fff':'#94a3b8' ?>;font-weight:700;font-size:.84rem;
-        cursor:pointer;display:inline-flex;align-items:center;gap:7px;">
-        <span><?= htmlspecialchars($realmName) ?></span>
-        <span class="badge <?= $_r1Tag==='PvP'?'b-gm':'b-on' ?>" style="font-size:.68rem;padding:1px 6px;"><?= $_r1Tag ?></span>
-      </button>
-      <button type="button" id="mFolderTab2" onclick="switchMaintRealm(2)"
-        style="padding:8px 16px;border-radius:8px 8px 0 0;border:1px solid var(--border);
-        border-bottom:<?= $_activeMaintRealm===2?'1px solid var(--card)':'1px solid var(--border)' ?>;
-        background:<?= $_activeMaintRealm===2?'var(--card)':'#101319' ?>;
-        color:<?= $_activeMaintRealm===2?'#fff':'#94a3b8' ?>;font-weight:700;font-size:.84rem;
-        cursor:pointer;display:inline-flex;align-items:center;gap:7px;">
-        <span><?= htmlspecialchars($_realmName2) ?></span>
-        <span class="badge <?= $_r2Tag==='PvP'?'b-gm':'b-on' ?>" style="font-size:.68rem;padding:1px 6px;"><?= $_r2Tag ?></span>
-      </button>
+    <div style="display:flex;align-items:flex-end;gap:4px;margin-bottom:-1px;padding-left:6px;position:relative;z-index:2;flex-wrap:wrap;">
+      <?php for ($_fi = 1; $_fi <= 5; $_fi++):
+        $_fAct = ($_fi <= $_rCountUi);
+        $_fTitle = $_rMetaUi[$_fi]['name'];
+        $_fTag = $_typeLblMap[$_rMetaUi[$_fi]['type']] ?? 'PvE';
+        $_fIsPvp = in_array($_rMetaUi[$_fi]['type'], ['pvp', 'rppvp'], true);
+      ?><button type="button" id="mFolderTab<?= $_fi ?>"<?= $_fAct?'':' disabled' ?> onclick="switchMaintRealm(<?= $_fi ?>)" style="padding:8px 16px;border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:<?= $_activeMaintRealm===$_fi?'1px solid var(--card)':'1px solid var(--border)' ?>;background:<?= $_activeMaintRealm===$_fi?'var(--card)':'#101319' ?>;color:<?= $_activeMaintRealm===$_fi?'#fff':'#94a3b8' ?>;font-weight:700;font-size:.84rem;cursor:<?= $_fAct?'pointer':'default' ?>;display:inline-flex;align-items:center;gap:7px;transition:opacity .15s;<?= $_fAct?'':'opacity:.35;pointer-events:none;filter:grayscale(.7);' ?>"><span><?= htmlspecialchars($_fTitle) ?></span><span class="badge <?= $_fAct?($_fIsPvp?'b-gm':'b-on'):'b-off' ?>" style="font-size:.68rem;padding:1px 6px;"><?= $_fTag ?></span></button><?php endfor; ?>
     </div>
-    <?php endif; ?>
-    <?php foreach (($_rModeUi === 'dual' ? array(1, 2) : array(1)) as $_ridLoop):
+    <?php foreach (range(1, $_rCountUi) as $_ridLoop):
       $_rSub = (isset($_rstCfg['realms'][strval($_ridLoop)]) && is_array($_rstCfg['realms'][strval($_ridLoop)]))
         ? $_rstCfg['realms'][strval($_ridLoop)] : ($_ridLoop === 1 ? $_rstCfg : []);
       if (!empty($_tOverride[$_ridLoop])) $_rSub = array_merge($_rSub, $_tOverride[$_ridLoop]);
@@ -1493,7 +1550,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       $_rWm = max(1, min(30, intval($_rSub['warn_min'] ?? 5)));
       $_rMs = (string)($_rSub['message'] ?? '{cadence} {time} maintenance — back in ~2 minutes!');
       $_rDisp = date('g:i A', strtotime($_rTm));
-      $_rTitle = ($_ridLoop === 1) ? $realmName : $_realmName2;
+      $_rTitle = $_rMetaUi[$_ridLoop]['name'];
       $_rBdg = !$_rEn ? 'Disabled' : ($_rFr === 'weekly'
         ? ('Active &bull; Weekly (' . $_dowNames[$_rDw] . ' ' . $_rDisp . ')')
         : ($_rFr === 'monthly' ? ('Active &bull; Monthly (' . $_ordFn($_rDm) . ' ' . $_rDisp . ')')
@@ -1504,7 +1561,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       style="display:<?= $_activeMaintRealm===$_ridLoop?'block':'none' ?>;margin:0 0 18px;">
       <input type="hidden" name="action" value="save_realm_schedule">
       <input type="hidden" name="target_realm" value="<?= $_ridLoop ?>">
-      <div class="card" style="margin:0;<?= $_rModeUi==='dual'?'border-top-left-radius:0;':'' ?>">
+      <div class="card" style="margin:0;border-top-left-radius:0;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <h2 style="margin:0;border:none;padding:0;"><?= htmlspecialchars($_rTitle) ?> &mdash; Reset &amp; Broadcast</h2>
@@ -1564,7 +1621,32 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
       </div>
     </form>
     <?php endforeach; ?>
-    <script>function switchMaintRealm(r){[1,2].forEach(i=>{
+    <script>function onRealmCountChange(val){
+  const n=Math.max(1,Math.min(5,parseInt(val||"1",10)));
+  const sel=document.getElementById("realmCountSel");
+  const orig=parseInt(sel?.dataset.origCount||"1",10);
+  for(let i=1;i<=5;i++){
+    const box=document.getElementById("realmSlotBox"+i);
+    if(box){
+      const on=(i<=n);
+      box.style.display="flex";
+      box.style.opacity=on?"1":"0.38";
+      box.style.pointerEvents=on?"auto":"none";
+      box.style.filter=on?"none":"grayscale(0.6)";
+      box.querySelectorAll("input,select,button").forEach(el=>{el.disabled=!on;});
+    }
+    const mt=document.getElementById("mFolderTab"+i);
+    if(mt){const on=(i<=n);mt.disabled=!on;mt.style.opacity=on?"1":"0.35";mt.style.pointerEvents=on?"auto":"none";mt.style.filter=on?"none":"grayscale(0.7)";mt.style.cursor=on?"pointer":"default";}
+  }
+  const fw=document.getElementById("foldTargetWrap"), fs=document.getElementById("foldTargetSel");
+  if(fw&&fs){
+    fw.style.display=(n<orig)?"flex":"none";
+    Array.from(fs.options).forEach(o=>{o.disabled=(parseInt(o.value,10)>n);o.style.display=(parseInt(o.value,10)<=n)?"":"none";});
+    if(parseInt(fs.value,10)>n) fs.value="1";
+  }
+  evalCapacityWarn(true);
+}
+function switchMaintRealm(r){[1,2,3,4,5].forEach(i=>{
       const p=document.getElementById('mFolderPane'+i),t=document.getElementById('mFolderTab'+i);
       if(p)p.style.display=(i===r)?'block':'none';
       if(t){t.style.background=(i===r)?'var(--card)':'#101319';t.style.color=(i===r)?'#fff':'#94a3b8';
@@ -1602,14 +1684,15 @@ function evalCapacityWarn(fromSlider){
   const i0=document.getElementById("ahMinInp"),i1=document.getElementById("ahMaxInp");
   if(i0)i0.value=a0; if(i1)i1.value=a1; const pA0=document.getElementById('ahMinPill'),pA1=document.getElementById('ahMaxPill'),pB0b=document.getElementById('botMinPill'),pB1b=document.getElementById('botMaxPill'),pPb=document.getElementById('pLimPill'); if(pA0)pA0.textContent=a0.toLocaleString(); if(pA1)pA1.textContent=a1.toLocaleString(); if(pB0b)pB0b.textContent=bMin.toLocaleString(); if(pB1b)pB1b.textContent=bMax.toLocaleString(); if(pPb)pPb.textContent=pCap.toLocaleString();
   const ahMax=a1;
-  const rMode=document.getElementById("realmModeSel")?.value||"single_pve";
-  const isDual=(rMode==="dual");
-  const totBMin=isDual?bMin*2:bMin, totBMax=isDual?bMax*2:bMax, totPCap=isDual?pCap*2:pCap, totAhMax=isDual?ahMax*2:ahMax;
+  const rCnt=Math.max(1,Math.min(5,parseInt(document.getElementById("realmCountSel")?.value||"1",10)));
+  const isDual=(rCnt>=2);
+  const totBMin=bMin*rCnt, totBMax=bMax*rCnt, totPCap=pCap*rCnt, totAhMax=ahMax*rCnt;
+  const baseWsGb=6.5+((rCnt-1)*5.5);
   const safeRam=Math.max(8,Math.round(ramGb*0.85));
-  const peakGb=(isDual?12.0:6.5)+(totBMax*0.0055)+(totPCap*0.02)+(totAhMax*0.000005);
+  const peakGb=baseWsGb+(totBMax*0.0055)+(totPCap*0.02)+(totAhMax*0.000005);
   const leftGb=Math.max(0,safeRam-peakGb).toFixed(1);
   const pctRam=Math.min(999,Math.round((peakGb/safeRam)*100));
-  const maxSafePlayers=Math.min(1000,Math.max(30,Math.floor((safeRam-(isDual?12.0:6.5)-(totBMax*0.0055))*40)));
+  const maxSafePlayers=Math.min(1000,Math.max(30,Math.floor((safeRam-baseWsGb-(totBMax*0.0055))*40)));
   const multEl=document.getElementById("hwScaleMult");
   if(!fromSlider&&multEl){
     const autoMult=Math.max(1,Math.min(4,Math.ceil(Math.max(bMax/recMax,pCap/maxSafePlayers))));
@@ -1648,8 +1731,9 @@ function evalCapacityWarn(fromSlider){
     pctBadge.className="badge "+((hwOver||netOver)?"b-ban":((hwHeavy||netWarn)?"b-gm":"b-on"));
   }
   if(plainTxt){
-    const splitNote=isDual?(" <span class=\"sub\">per realm &rarr; <strong>"+totBMin.toLocaleString()+"–"+totBMax.toLocaleString()+" total bots</strong> &bull; <strong>"+totPCap.toLocaleString()+" total players</strong></span>"):"";
-    plainTxt.innerHTML=dispPct+"% @ "+mult+"&times; &rarr; <strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>"+splitNote;
+    const perLbl=(rCnt>=2)?"<strong>Per Realm:</strong> ":"";
+    const splitNote=(rCnt>=2)?(" <span class=\"sub\">&rarr; <strong>"+totBMin.toLocaleString()+"–"+totBMax.toLocaleString()+" total bots</strong> &bull; <strong>"+totPCap.toLocaleString()+" total players</strong></span>"):"";
+    plainTxt.innerHTML=dispPct+"% @ "+mult+"&times; &rarr; "+perLbl+"<strong>"+bMin.toLocaleString()+"–"+bMax.toLocaleString()+" AI bots</strong> &bull; <strong>"+pCap.toLocaleString()+" human players</strong> &bull; <strong>"+ahMax.toLocaleString()+" AH items</strong>"+splitNote;
   }
   const diskGb=(bKeep*0.0295).toFixed(1),retDays=Math.round((bKeep*bHrs)/24);
   const recPct=Math.max(1,Math.min(100,Math.round((ci.safe/maxSafePlayers)*100)));
@@ -1995,6 +2079,38 @@ function openNewAccModal(){
     </div>
   </form>
 </div>
+<div id="delRealmModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <form method="post" class="ac-mbox" style="width:390px;">
+    <input type="hidden" name="action" value="delete_realm">
+    <input type="hidden" name="del_realm_id" id="delRealmIdInp">
+    <h3 id="delRealmTitle" style="color:#f87171;">Delete Realm</h3>
+    <p class="sub" style="margin:0 0 8px;">Removes this realm and stops its container. Choose where to fold its human characters:</p>
+    <label for="delRealmFoldSel">Fold Characters Into</label>
+    <select name="fold_target" id="delRealmFoldSel" style="width:100%;background:#101319;border:1px solid var(--border);color:#fff;padding:7px 10px;border-radius:5px;font-size:.84rem;">
+      <?php for ($_ft=1;$_ft<=$_rCountUi;$_ft++): ?><option value="<?= $_ft ?>">Realm <?= $_ft ?> (<?= htmlspecialchars($_rMetaUi[$_ft]['name']) ?>)</option><?php endfor; ?>
+      <option value="0">Do Not Fold (Leave DB Archived)</option>
+    </select>
+    <label for="delRealmConfirmInp">Type <strong>DELETE</strong> (all caps) to confirm</label>
+    <input type="text" id="delRealmConfirmInp" placeholder="DELETE" autocomplete="off" oninput="document.getElementById('delRealmSubmitBtn').disabled=(this.value!=='DELETE')">
+    <div class="ac-macts">
+      <button type="button" class="btn btn-sm btn-dark" onclick="document.getElementById('delRealmModal').classList.remove('open')">Cancel</button>
+      <button type="submit" id="delRealmSubmitBtn" class="btn btn-sm btn-red" disabled>Delete Realm</button>
+    </div>
+  </form>
+</div>
+<script>
+function openDelRealmModal(rid,rname){
+  document.getElementById("delRealmIdInp").value=String(rid);
+  document.getElementById("delRealmTitle").textContent="Delete Realm "+rid+": "+rname;
+  const sel=document.getElementById("delRealmFoldSel");
+  if(sel){Array.from(sel.options).forEach(o=>{const v=parseInt(o.value,10);o.disabled=(v===rid);o.style.display=(v===rid)?"none":"";});sel.value="1";}
+  const inp=document.getElementById("delRealmConfirmInp");
+  inp.value="";
+  document.getElementById("delRealmSubmitBtn").disabled=true;
+  document.getElementById("delRealmModal").classList.add("open");
+  setTimeout(()=>inp.focus(),30);
+}
+</script>
 <div id="deleteModal" class="ac-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <form method="post" class="ac-mbox" style="width:360px;">
     <input type="hidden" name="action" value="delete">

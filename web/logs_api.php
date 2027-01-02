@@ -11,8 +11,8 @@ if (empty($_SESSION['ac_admin'])) {
 $allowed = ['Server.log', 'Playerbots.log', 'Errors.log', 'Auth.log'];
 $req = $_GET['file'] ?? 'Server.log';
 $target = in_array($req, $allowed, true) ? $req : 'Server.log';
-$realmNum = (intval($_GET['realm'] ?? 1) === 2) ? 2 : 1;
-$logDir = ($realmNum === 2) ? '/ac_logs_2' : '/ac_logs';
+$realmNum = max(1, min(5, intval($_GET['realm'] ?? 1)));
+$logDir = ($realmNum === 1) ? '/ac_logs' : ('/ac_logs_' . $realmNum);
 $logFile = $logDir . '/' . $target;
 $cutoff = time() - 86400;
 $maxItems = 10000;
