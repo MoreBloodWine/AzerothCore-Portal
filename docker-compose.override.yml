@@ -1,4 +1,30 @@
 services:
+  ac-web:
+    build:
+      context: ./web
+    container_name: ac-web
+    restart: unless-stopped
+    mem_limit: 256m
+    networks:
+      - ac-network
+    ports:
+      - "8088:80"
+    environment:
+      AC_PLAYER_LIMIT: "30"
+    depends_on:
+      ac-database:
+        condition: service_healthy
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./web:/var/www/html
+      - ./CHANGELOG.md:/var/www/html/CHANGELOG.md:ro
+      - ./etc/modules/playerbots.conf:/etc/playerbots.conf
+      - ./env/dist/logs:/ac_logs:ro
+      - ./backups:/ac_backups
+      - /var/spool/cron/crontabs/root:/etc/host_crontab:ro
+    command: apache2-foreground
+
   ac-db-import:
     restart: on-failure
 
@@ -153,29 +179,3 @@ services:
       AC_LOGGER_MAPS: "2,Console Server Errors"
       AC_APPENDER_PLAYERBOTS: "2,6,1,Playerbots.log,w"
       AC_LOGGER_PLAYERBOTS: "6,Playerbots"
-
-  ac-web:
-    build:
-      context: ./web
-    container_name: ac-web
-    restart: unless-stopped
-    mem_limit: 256m
-    networks:
-      - ac-network
-    ports:
-      - "8088:80"
-    environment:
-      AC_PLAYER_LIMIT: "30"
-    depends_on:
-      ac-database:
-        condition: service_healthy
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
-      - ./web:/var/www/html
-      - ./CHANGELOG.md:/var/www/html/CHANGELOG.md:ro
-      - ./etc/modules/playerbots.conf:/etc/playerbots.conf
-      - ./env/dist/logs:/ac_logs:ro
-      - ./backups:/ac_backups
-      - /var/spool/cron/crontabs/root:/etc/host_crontab:ro
-    command: apache2-foreground
