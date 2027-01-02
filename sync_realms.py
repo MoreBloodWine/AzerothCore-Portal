@@ -1,7 +1,12 @@
-import json, os, re, socket, subprocess
+import json, os, re, shutil, socket, subprocess
 
 cfg_path = "/volume1/docker/_git/.ac-runtime/backups/.reset_schedule.json"
 rt_dir = "/volume1/docker/_git/.ac-runtime"
+db_pw = "password"
+if os.path.isfile(f"{rt_dir}/.env"):
+    for ln in open(f"{rt_dir}/.env", encoding="utf-8", errors="ignore"):
+        if ln.startswith("DOCKER_DB_ROOT_PASSWORD="):
+            db_pw = ln.split("=", 1)[1].strip().strip('"').strip("'")
 d = json.load(open(cfg_path, encoding="utf-8"))
 rm = d.get("realm_mode", "single_pve")
 r_count = max(1, min(5, int(d.get("realm_count") or (2 if rm == "dual" else 1))))
@@ -10,6 +15,8 @@ rn1 = str(d.get("realm_name") or "AzerothCore").strip()[:32]
 rn2 = str(d.get("realm_name_2") or (rn1 + " 2")).strip()[:32]
 ahmin = max(0, int(d.get("ah_min", 22500)))
 ahmax = max(ahmin, int(d.get("ah_max", 30000)))
+bmin = max(0, int(d.get("bots_min", 60)))
+bmax = max(bmin, int(d.get("bots_max", 80)))
 fold_target = max(1, min(r_count, int(d.get("fold_target_realm") or 1)))
 
 type_to_int = {"pve": 0, "pvp": 1, "rp": 6, "rppvp": 8, "0": 0, "1": 1, "6": 6, "8": 8}
@@ -138,21 +145,55 @@ for idx in range(1, r_count + 1):
     edir, ldir = f"{rt_dir}/env/dist/{etc_dir(idx)}", f"{rt_dir}/env/dist/{logs_dir(idx)}"
     os.makedirs(edir, exist_ok=True)
     os.makedirs(ldir, exist_ok=True)
+    subprocess.run(["chown", "-R", "1000:1000", edir, ldir], capture_output=True)
+    subprocess.run(["chmod", "-R", "777", edir, ldir], capture_output=True)
     if idx >= 2:
+        ov_p = f"{rt_dir}/docker-compose.override.yml"
+        if os.path.isfile(ov_p):
+            ov_t = open(ov_p, encoding="utf-8").read()
+            if "./etc/modules/playerbots.conf:/azerothcore/env/dist/etc/modules/playerbots.conf:ro" in ov_t:
+                open(ov_p, "w", encoding="utf-8", newline="").write(ov_t.replace("./etc/modules/playerbots.conf:/azerothcore/env/dist/etc/modules/playerbots.conf:ro", "./env/dist/etc_pvp/modules/playerbots.conf:/azerothcore/env/dist/etc/modules/playerbots.conf:ro", 1))
         db_exec(f"CREATE DATABASE IF NOT EXISTS `{wdb}`; CREATE DATABASE IF NOT EXISTS `{cdb}`; CREATE DATABASE IF NOT EXISTS `{bdb}`;")
-        src_w = int(db_exec("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='acore_world';", fetch=True) or "0")
         dst_w = int(db_exec(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='{wdb}';", fetch=True) or "0")
-        if src_w > 0 and dst_w < src_w:
-            subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {wdb}'], capture_output=True)
-        src_c = int(db_exec("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='acore_characters';", fetch=True) or "0")
         dst_c = int(db_exec(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='{cdb}';", fetch=True) or "0")
-        if src_c > 0 and dst_c < src_c:
-            subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_characters | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} && mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} -e "INSERT IGNORE INTO active_arena_season SELECT * FROM acore_characters.active_arena_season; INSERT IGNORE INTO characters SELECT * FROM acore_characters.characters WHERE account=1; INSERT IGNORE INTO character_inventory SELECT ci.* FROM acore_characters.character_inventory ci JOIN acore_characters.characters c ON c.guid=ci.guid WHERE c.account=1; INSERT IGNORE INTO item_instance SELECT ii.* FROM acore_characters.item_instance ii JOIN acore_characters.characters c ON c.guid=ii.owner_guid WHERE c.account=1;"'], capture_output=True)
-            subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_playerbots | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {bdb}'], capture_output=True)
+        dst_b = int(db_exec(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='{bdb}';", fetch=True) or "0")
+        if dst_w == 0 or dst_c == 0 or dst_b == 0:
+            db_exec("SET GLOBAL max_allowed_packet=1073741824;")
+            if dst_w == 0:
+                subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump --max_allowed_packet=1G -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world | mysql --max_allowed_packet=1G -uroot -p"$MYSQL_ROOT_PASSWORD" {wdb}'], capture_output=True)
+            if dst_c == 0:
+                subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump --no-data -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} && mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters worldstates | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb}'], capture_output=True)
+            if dst_b == 0:
+                subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump --max_allowed_packet=1G -uroot -p"$MYSQL_ROOT_PASSWORD" acore_playerbots | mysql --max_allowed_packet=1G -uroot -p"$MYSQL_ROOT_PASSWORD" {bdb}'], capture_output=True)
+            for db_t, sub_t, cur_cnt in []:
+                if cur_cnt > 0:
+                    continue
+                sql_files = []
+                alt_t = sub_t.replace("db_", "")
+                for root_s in [f"{rt_dir}/data/sql/base/{sub_t}"] + [
+                    f"{rt_dir}/modules/{m}/data/sql/{d_t}/{st}"
+                    for m in (sorted(os.listdir(f"{rt_dir}/modules")) if os.path.isdir(f"{rt_dir}/modules") else [])
+                    for d_t in [sub_t, alt_t]
+                    for st in ["base"]
+                ]:
+                    if os.path.isdir(root_s):
+                        for r_dir, _, fns in os.walk(root_s):
+                            for fn in sorted(fns):
+                                if fn.endswith(".sql"):
+                                    sql_files.append(f"{r_dir}/{fn}")
+                for sf in sorted(sql_files):
+                    with open(sf, "rb") as sfp:
+                        subprocess.run(["docker", "exec", "-i", "ac-database", "sh", "-c", f'mysql --max_allowed_packet=1G -uroot -p"$MYSQL_ROOT_PASSWORD" {db_t}'], stdin=sfp, capture_output=True)
         for cf in os.listdir(f"{rt_dir}/env/dist/etc"):
             src_f, dst_f = f"{rt_dir}/env/dist/etc/{cf}", f"{edir}/{cf}"
             if os.path.isfile(src_f) and not os.path.exists(dst_f):
-                open(dst_f, "wb").write(open(src_f, "rb").read())
+                shutil.copy2(src_f, dst_f)
+        os.makedirs(f"{edir}/modules", exist_ok=True)
+        if os.path.isdir(f"{rt_dir}/etc/modules"):
+            for mf in os.listdir(f"{rt_dir}/etc/modules"):
+                src_m, dst_m = f"{rt_dir}/etc/modules/{mf}", f"{edir}/modules/{mf}"
+                if mf.endswith(".conf") and os.path.isfile(src_m) and os.path.getsize(src_m) > 0:
+                    shutil.copy2(src_m, dst_m)
         db_exec(f"INSERT INTO realmlist (id, name, address, localAddress, localSubnetMask, port, icon, flag, timezone, allowedSecurityLevel, population, gamebuild) SELECT {idx}, '{rname_esc}', address, localAddress, localSubnetMask, {wport}, {rtype}, 0, timezone, allowedSecurityLevel, 0, gamebuild FROM realmlist WHERE id=1 ON DUPLICATE KEY UPDATE name='{rname_esc}', port={wport}, icon={rtype};")
         db_exec(f"UPDATE `{wdb}`.mod_auctionhousebot SET minitems={ahmin}, maxitems={ahmax} WHERE auctionhouse=7;")
         db_exec(f"INSERT INTO `{wdb}`.command (name, security, help) VALUES ('gmqp', 1, 'Syntax: .gmqp $subcommand'), ('gmqp sync', 1, 'Syncs GMQuickPad account and character lists.'), ('gmqp next', 1, 'Fetches next page of GMQuickPad sync rows.') ON DUPLICATE KEY UPDATE security=1;")
@@ -163,16 +204,19 @@ for idx in range(1, r_count + 1):
         wc = open(wconf, encoding="utf-8", errors="ignore").read()
         wc = re.sub(r"^GameType\s*=.*$", f"GameType = {rtype}", wc, flags=re.M)
         wc = re.sub(r"^RealmID\s*=.*$", f"RealmID = {idx}", wc, flags=re.M)
-        if idx >= 3:
+        if idx >= 2:
             wc = re.sub(r"^LogsDir\s*=.*$", f'LogsDir = "/azerothcore/env/dist/{logs_dir(idx)}"', wc, flags=re.M)
         wc = re.sub(r"^SOAP\.Enabled\s*=.*$", "SOAP.Enabled = 1", wc, flags=re.M)
         wc = re.sub(r"^SOAP\.IP\s*=.*$", 'SOAP.IP = "0.0.0.0"', wc, flags=re.M)
         wc = re.sub(r"^SOAP\.Port\s*=.*$", "SOAP.Port = 7878", wc, flags=re.M)
+        if idx >= 2:
+            wc = re.sub(r"^Updates\.EnableDatabases\s*=.*$", "Updates.EnableDatabases = 15", wc, flags=re.M)
+            wc = re.sub(r"^Updates\.AutoSetup\s*=.*$", "Updates.AutoSetup = 1", wc, flags=re.M)
         open(wconf, "w", encoding="utf-8").write(wc)
-    if idx >= 3:
-        extra_compose.append(f"""  ac-worldserver-{idx}:
+    if idx >= 2:
+        extra_compose.append(f"""  {svc_name(idx)}:
     image: acore/ac-wotlk-worldserver:${{DOCKER_IMAGE_TAG:-master}}
-    container_name: ac-worldserver-{idx}
+    container_name: {svc_name(idx)}
     networks:
       - ac-network
     ports:
@@ -197,6 +241,9 @@ for idx in range(1, r_count + 1):
       AC_PLAYERBOTS_DATABASE_INFO: "ac-database;3306;root;${{DOCKER_DB_ROOT_PASSWORD:-password}};{bdb}"
       AC_SOAP_ENABLED: "1"
       AC_SOAP_IP: "0.0.0.0"
+      AC_PLAYERBOTS_RANDOM_BOT_ACCOUNT_PREFIX: "rndbot{idx}"
+      AC_UPDATES_ENABLE_DATABASES: "15"
+      AC_UPDATES_AUTO_SETUP: "1"
       AC_APPENDER_SERVER: "2,6,1,Server.log,w"
       AC_APPENDER_ERRORS: "2,3,1,Errors.log,w"
       AC_LOGGER_ROOT: "4,Console Server Errors"
@@ -210,8 +257,6 @@ for idx in range(1, r_count + 1):
 """)
 
 subprocess.run(["docker", "exec", "ac-worldserver", "sed", "-i", f"s/^GameType[[:space:]]*=.*/GameType = {r_types[1]}/", "/azerothcore/env/dist/etc/worldserver.conf"], capture_output=True)
-if r_count >= 2:
-    subprocess.run(["sh", "-c", f'cd "{rt_dir}" && docker compose -f docker-compose.yml -f docker-compose.override.yml --profile dual up -d ac-worldserver-pvp'], capture_output=True)
 if extra_compose:
     open(f"{rt_dir}/docker-compose.multi.yml", "w", encoding="utf-8").write("services:\n" + "\n".join(extra_compose))
     subprocess.run(["sh", "-c", f'cd "{rt_dir}" && docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.multi.yml up -d'], capture_output=True)
@@ -223,6 +268,8 @@ for d_sub in ["etc", "etc_pvp", "etc_3", "etc_4", "etc_5"]:
     if os.path.isfile(pb_p):
         pt = open(pb_p, encoding="utf-8", errors="ignore").read()
         pt = re.sub(r"^Playerbots\.RandomBotAccountCount\s*=.*$", f"Playerbots.RandomBotAccountCount = {bot_acct_tot}", pt, flags=re.M)
+        _pfx = "RNDBOT" if d_sub == "etc" else f"RNDBOT{2 if d_sub == 'etc_pvp' else d_sub.split('_')[1]}_"
+        pt = re.sub(r"^Playerbots\.RandomBotAccountPrefix\s*=.*$", f'Playerbots.RandomBotAccountPrefix = "{_pfx}"', pt, flags=re.M)
         open(pb_p, "w", encoding="utf-8").write(pt)
     ah_p = f"{rt_dir}/env/dist/{d_sub}/modules/mod_ahbot.conf"
     if os.path.isfile(ah_p):

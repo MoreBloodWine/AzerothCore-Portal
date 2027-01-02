@@ -4,7 +4,7 @@ local quietUntil, dbScanUntil, nextRetryAt, dbSyncedThisRun, gmqpSyncDone, lastM
 local pendingCmd = nil
 local playerList, accountList, playerToAcct, playerSet, accountSet, bannedAccts, bannedChars = {}, {}, {}, {}, {}, {}, {}; local DOT_OK = "|TInterface\\AddOns\\GMQuickPad\\dot_green:12:12:0:0|t"; local DOT_BAN = "|TInterface\\AddOns\\GMQuickPad\\dot_red:12:12:0:0|t"; local curLookupAcct, curPinfoTarget = nil, nil
 
-local function IsBotName(n) if not n or n == "" then return false end; local u = string.upper(strtrim(n)); return u:match("^RNDBOT%d+$") ~= nil or u:match("_%d%d%d%d%d$") ~= nil end
+local function IsBotName(n) if not n or n == "" then return false end; local u = string.upper(strtrim(n)); return u:match("^RNDBOT") ~= nil or u:match("^ADDCLASS") ~= nil or u == "AC_MAINT_SOAP" or u:match("_%d%d%d%d%d$") ~= nil end
 
 function GMQP_AddDBEntry(pName, aName, isAcctBan, isCharBan, skipSort)
     if IsBotName(pName) or IsBotName(aName) then return end

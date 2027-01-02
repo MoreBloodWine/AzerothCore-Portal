@@ -1,4 +1,5 @@
 <?php
+@ini_set('memory_limit', '512M');
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
 $authDb = @new mysqli('ac-database', 'root', 'password', 'acore_auth');
@@ -7,7 +8,7 @@ require_once __DIR__ . '/auth_gate.php';
 $db = $authDb;
 $soapU = $db->real_escape_string(strtoupper(trim((string)(getenv('SOAP_USER') ?: 'AC_MAINT_SOAP'))));
 $botIds = [];
-$rs = @$db->query("SELECT id FROM account WHERE username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapU')");
+$rs = @$db->query("SELECT id FROM account WHERE UPPER(username) REGEXP '^(RNDBOT|ADDCLASS)' OR username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapU')");
 while ($rs && ($r = $rs->fetch_row())) $botIds[] = intval($r[0]);
 $bList = count($botIds) ? implode(',', $botIds) : '0';
 $cfgPre = is_file('/ac_backups/.reset_schedule.json') ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
@@ -17,18 +18,18 @@ for ($riDb = 1; $riDb <= $rCountPre; $riDb++) {
     $charDbs[] = ($riDb === 1) ? 'acore_characters' : (($riDb === 2) ? 'acore_characters_pvp' : ('acore_characters_' . $riDb));
 }
 $accRows = [];
-$ar = @$db->query("SELECT id, online, last_login FROM account WHERE id NOT IN ($bList)");
+$ar = @$db->query("SELECT id, online, last_login FROM account WHERE id IN (SELECT id FROM acore_auth.account WHERE UPPER(username) NOT LIKE 'RNDBOT%' AND UPPER(username) NOT LIKE 'ADDCLASS%' AND UPPER(username) NOT IN ('AC_MAINT_SOAP', '$soapU'))");
 while ($ar && ($row = $ar->fetch_assoc())) $accRows[intval($row['id'])] = ['on' => intval($row['online']) === 1 ? 1 : 0, 'll' => !empty($row['last_login']) ? date('n/j/y g:ia', strtotime($row['last_login'])) : 'Never'];
 $charRows = []; $onMap = []; $bots = 0; $hChars = 0; $lvl80 = 0; $ah = 0; $guilds = 0;
 foreach ($charDbs as $cdb) {
-    $cr = @$db->query("SELECT c.account, c.name, c.level, c.online, c.money, c.totaltime, c.totalKills, COALESCE(cap.counter,0) AS pve_kills, COALESCE(qr.completed_quests,0) AS quests FROM `{$cdb}`.characters c LEFT JOIN `{$cdb}`.character_achievement_progress cap ON c.guid=cap.guid AND cap.criteria=4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM `{$cdb}`.character_queststatus_rewarded GROUP BY guid) qr ON c.guid=qr.guid WHERE c.account NOT IN ($bList)");
+    $cr = @$db->query("SELECT c.account, c.name, c.level, c.online, c.money, c.totaltime, c.totalKills, COALESCE(cap.counter,0) AS pve_kills, COALESCE(qr.completed_quests,0) AS quests FROM `{$cdb}`.characters c LEFT JOIN `{$cdb}`.character_achievement_progress cap ON c.guid=cap.guid AND cap.criteria=4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM `{$cdb}`.character_queststatus_rewarded GROUP BY guid) qr ON c.guid=qr.guid WHERE c.account IN (SELECT id FROM acore_auth.account WHERE UPPER(username) NOT LIKE 'RNDBOT%' AND UPPER(username) NOT LIKE 'ADDCLASS%' AND UPPER(username) NOT IN ('AC_MAINT_SOAP', '$soapU'))");
     while ($cr && ($row = $cr->fetch_assoc())) {
         if (intval($row['online']) === 1) { $onMap[intval($row['account'])] = 1; $accRows[intval($row['account'])]['on'] = 1; }
         $charRows[$row['name']] = $row;
     }
-    $bots += intval(@$db->query("SELECT COUNT(*) c FROM `{$cdb}`.characters WHERE online=1 AND account IN ($bList)")->fetch_assoc()['c'] ?? 0);
-    $hChars += intval(@$db->query("SELECT COUNT(*) c FROM `{$cdb}`.characters WHERE account NOT IN ($bList)")->fetch_assoc()['c'] ?? 0);
-    $lvl80 += intval(@$db->query("SELECT COUNT(*) c FROM `{$cdb}`.characters WHERE account IN ($bList) AND level=80")->fetch_assoc()['c'] ?? 0);
+    $bots += intval(@$db->query("SELECT COUNT(*) c FROM `{$cdb}`.characters WHERE online=1 AND account IN (SELECT id FROM acore_auth.account WHERE UPPER(username) LIKE 'RNDBOT%' OR UPPER(username) LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapU'))")->fetch_assoc()['c'] ?? 0);
+    $hChars += intval(@$db->query("SELECT COUNT(*) c FROM `{$cdb}`.characters WHERE account IN (SELECT id FROM acore_auth.account WHERE UPPER(username) NOT LIKE 'RNDBOT%' AND UPPER(username) NOT LIKE 'ADDCLASS%' AND UPPER(username) NOT IN ('AC_MAINT_SOAP', '$soapU'))")->fetch_assoc()['c'] ?? 0);
+    $lvl80 += intval(@$db->query("SELECT COUNT(*) c FROM `{$cdb}`.characters WHERE account IN (SELECT id FROM acore_auth.account WHERE UPPER(username) LIKE 'RNDBOT%' OR UPPER(username) LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapU')) AND level=80")->fetch_assoc()['c'] ?? 0);
     $ah += intval(@$db->query("SELECT COUNT(*) c FROM `{$cdb}`.auctionhouse")->fetch_assoc()['c'] ?? 0);
     $guilds += intval(@$db->query("SELECT COUNT(*) c FROM `{$cdb}`.guild")->fetch_assoc()['c'] ?? 0);
 }

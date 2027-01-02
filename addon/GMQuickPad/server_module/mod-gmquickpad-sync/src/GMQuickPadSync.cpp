@@ -76,7 +76,7 @@ public:
             "LEFT JOIN (" + charUnion + ") c ON c.account = a.id "
             "LEFT JOIN acore_auth.account_banned ab ON ab.id = a.id AND ab.active = 1 "
             "LEFT JOIN (" + banUnion + ") cb ON cb.guid = c.guid AND cb.rlm = c.rlm "
-            "WHERE a.username NOT LIKE 'RNDBOT%' AND UPPER(a.username) <> 'AC_MAINT_SOAP' "
+            "WHERE UPPER(a.username) NOT REGEXP '^(RNDBOT|ADDCLASS)' AND UPPER(a.username) <> 'AC_MAINT_SOAP' "
             "GROUP BY a.id, a.username, c.rlm, c.guid, c.name "
             "ORDER BY a.username ASC, c.name ASC "
             "LIMIT " + std::to_string(pageSize) + " OFFSET " + std::to_string(offset)

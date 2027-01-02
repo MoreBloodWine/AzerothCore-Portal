@@ -93,7 +93,7 @@ $isOwner = ($ownerId > 0 && $curId === $ownerId);
 function canModerateTarget($db, $tid, $ownerId, $curGm, $isOwner) {
     if ($tid <= 0 || $tid === $ownerId) return false;
     $chkS = $db->query("SELECT username FROM account WHERE id = " . intval($tid))->fetch_assoc();
-    if ($chkS && in_array(strtoupper(trim((string)($chkS['username'] ?? ''))), ['AC_MAINT_SOAP', strtoupper(trim((string)(getenv('SOAP_USER') ?: 'AC_MAINT_SOAP')))], true)) return false;
+    $_uChk = strtoupper(trim((string)($chkS['username'] ?? ''))); if ($_uChk === '' || preg_match('/^(RNDBOT|ADDCLASS)/', $_uChk) || in_array($_uChk, ['AC_MAINT_SOAP', strtoupper(trim((string)(getenv('SOAP_USER') ?: 'AC_MAINT_SOAP')))], true)) return false;
     if ($isOwner) return true;
     $r = $db->query("SELECT COALESCE(gmlevel, 0) AS gm FROM account_access WHERE id = " . intval($tid))->fetch_assoc();
     $tGm = $r ? intval($r['gm']) : 0;
@@ -580,7 +580,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             if (!empty($_POST['apply_restart_now'])) {
                 $_bIds = [];
-                $_bRes = @$authDb->query("SELECT id FROM account WHERE username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapUserEsc')");
+                $_bRes = @$authDb->query("SELECT id FROM account WHERE UPPER(username) IN ('AC_MAINT_SOAP', '$soapUserEsc')");
                 while ($_bRes && ($_br = $_bRes->fetch_assoc())) $_bIds[] = intval($_br['id']);
                 $_bList = count($_bIds) ? implode(',', $_bIds) : '0';
                 foreach (['acore_characters', 'acore_characters_pvp'] as $_cDbN) {
@@ -680,7 +680,7 @@ $nowTs = time();
 $authDb->query("UPDATE account_banned SET active = 0 WHERE active = 1 AND unbandate > bandate AND unbandate <= $nowTs");
 
 $botAccIds = [];
-$botRes = $authDb->query("SELECT id FROM account WHERE username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapUserEsc')");
+$botRes = $authDb->query("SELECT id FROM account WHERE UPPER(username) IN ('AC_MAINT_SOAP', '$soapUserEsc')");
 while ($r = $botRes->fetch_assoc()) $botAccIds[] = intval($r['id']);
 $botIdList = count($botAccIds) ? implode(',', $botAccIds) : '0';
 
@@ -694,14 +694,14 @@ for ($_riDb = 1; $_riDb <= $_activeRCnt; $_riDb++) {
 $onlineBots = 0; $totalHumanChars = 0; $lvl80Bots = 0; $activeAuctions = 0; $totalGuilds = 0;
 foreach ($_charDbs as $_cdb) {
     try {
-        $onlineBots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE online = 1 AND account IN ($botIdList)")->fetch_assoc()['c'] ?? 0);
-        $totalHumanChars += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0);
-        $lvl80Bots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account IN ($botIdList) AND level = 80")->fetch_assoc()['c'] ?? 0);
+        $onlineBots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE online = 1 AND account IN (SELECT id FROM acore_auth.account WHERE (UPPER(username) LIKE 'RNDBOT%' OR UPPER(username) LIKE 'ADDCLASS%') OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapUserEsc'))")->fetch_assoc()['c'] ?? 0);
+        $totalHumanChars += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account IN (SELECT id FROM acore_auth.account WHERE UPPER(username) NOT LIKE 'RNDBOT%' AND UPPER(username) NOT LIKE 'ADDCLASS%' AND UPPER(username) NOT IN ('AC_MAINT_SOAP', '$soapUserEsc')) AND account NOT IN (SELECT id FROM acore_auth.account WHERE (UPPER(username) LIKE 'RNDBOT%' OR UPPER(username) LIKE 'ADDCLASS%'))")->fetch_assoc()['c'] ?? 0);
+        $lvl80Bots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account IN (SELECT id FROM acore_auth.account WHERE (UPPER(username) LIKE 'RNDBOT%' OR UPPER(username) LIKE 'ADDCLASS%') OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapUserEsc')) AND level = 80")->fetch_assoc()['c'] ?? 0);
         $activeAuctions += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.auctionhouse")->fetch_assoc()['c'] ?? 0);
         $totalGuilds += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.guild")->fetch_assoc()['c'] ?? 0);
     } catch (Throwable $_e) {}
 }
-$totalHumanAccs = $authDb->query("SELECT COUNT(*) c FROM account WHERE id NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
+$totalHumanAccs = $authDb->query("SELECT COUNT(*) c FROM account a WHERE a.id NOT IN ($botIdList) AND UPPER(a.username) NOT LIKE 'RNDBOT%' AND UPPER(a.username) NOT LIKE 'ADDCLASS%' AND UPPER(a.username) NOT IN ('AC_MAINT_SOAP', '$soapUserEsc')")->fetch_assoc()['c'] ?? 0;
 
 $uptimeRow = $authDb->query("SELECT starttime FROM uptime WHERE realmid = 1 ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
 $uptimeSec = $uptimeRow ? max(0, time() - intval($uptimeRow['starttime'])) : 0;
@@ -774,12 +774,12 @@ $accOrderSql = $accSortOpts[$accSort]['sql'];
 
 $_onlineAccMap = [];
 foreach ($_charDbs as $_cdb) {
-    try { $_onRs = @$authDb->query("SELECT DISTINCT account FROM `{$_cdb}`.characters WHERE online = 1 AND account NOT IN ($botIdList)"); } catch (Throwable $_e) { $_onRs = false; }
+    try { $_onRs = @$authDb->query("SELECT DISTINCT account FROM `{$_cdb}`.characters WHERE online = 1 AND account IN (SELECT id FROM acore_auth.account WHERE UPPER(username) NOT LIKE 'RNDBOT%' AND UPPER(username) NOT LIKE 'ADDCLASS%' AND UPPER(username) NOT IN ('AC_MAINT_SOAP', '$soapUserEsc'))"); } catch (Throwable $_e) { $_onRs = false; }
     while ($_onRs && ($_or = $_onRs->fetch_row())) $_onlineAccMap[intval($_or[0])] = 1;
 }
 $onlineHumans = count($_onlineAccMap);
 $accounts = [];
-$accRes = $authDb->query("SELECT a.id, a.username, a.online, a.last_ip, a.joindate, a.last_login, a.locked, COALESCE(aa.gmlevel, 0) AS gmlevel, b.bandate, b.unbandate, b.banreason, b.active AS banned FROM account a LEFT JOIN account_access aa ON a.id = aa.id LEFT JOIN account_banned b ON a.id = b.id AND b.active = 1 WHERE a.id NOT IN ($botIdList) ORDER BY $accOrderSql");
+$accRes = $authDb->query("SELECT a.id, a.username, a.online, a.last_ip, a.joindate, a.last_login, a.locked, COALESCE(aa.gmlevel, 0) AS gmlevel, b.bandate, b.unbandate, b.banreason, b.active AS banned FROM account a LEFT JOIN account_access aa ON a.id = aa.id LEFT JOIN account_banned b ON a.id = b.id AND b.active = 1 WHERE a.id NOT IN ($botIdList) AND UPPER(a.username) NOT LIKE 'RNDBOT%' AND UPPER(a.username) NOT LIKE 'ADDCLASS%' AND UPPER(a.username) NOT IN ('AC_MAINT_SOAP', '$soapUserEsc') ORDER BY $accOrderSql");
 while ($row = $accRes->fetch_assoc()) {
     if (!empty($_onlineAccMap[intval($row['id'])])) $row['online'] = 1;
     $accounts[] = $row;
@@ -814,7 +814,7 @@ $charOrderSql = $charSortOpts[$charSort]['sql'];
 
 $chars = [];
 foreach ($_charDbs as $_cdb) {
-    try { $charRes = @$authDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name, cb.active AS char_banned, cb.bandate AS char_bandate, cb.unbandate AS char_unbandate, cb.banreason AS char_banreason FROM `{$_cdb}`.characters c LEFT JOIN `{$_cdb}`.guild_member gm ON c.guid = gm.guid LEFT JOIN `{$_cdb}`.guild g ON gm.guildid = g.guildid LEFT JOIN `{$_cdb}`.character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM `{$_cdb}`.character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid LEFT JOIN `{$_cdb}`.character_banned cb ON c.guid = cb.guid AND cb.active = 1 WHERE c.account NOT IN ($botIdList)");
+    try { $charRes = @$authDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name, cb.active AS char_banned, cb.bandate AS char_bandate, cb.unbandate AS char_unbandate, cb.banreason AS char_banreason FROM `{$_cdb}`.characters c LEFT JOIN `{$_cdb}`.guild_member gm ON c.guid = gm.guid LEFT JOIN `{$_cdb}`.guild g ON gm.guildid = g.guildid LEFT JOIN `{$_cdb}`.character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM `{$_cdb}`.character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid LEFT JOIN `{$_cdb}`.character_banned cb ON c.guid = cb.guid AND cb.active = 1 WHERE c.account IN (SELECT id FROM acore_auth.account WHERE UPPER(username) NOT LIKE 'RNDBOT%' AND UPPER(username) NOT LIKE 'ADDCLASS%' AND UPPER(username) NOT IN ('AC_MAINT_SOAP', '$soapUserEsc'))");
     while ($charRes && ($row = $charRes->fetch_assoc())) $chars[] = $row;
     } catch (Throwable $_e) {}
 }
@@ -967,13 +967,15 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
           $_bAct = ($_bi <= $_hdrRCount);
           if ($_bAct) {
             $_bWs = ($_bi === 1) ? 'ac-worldserver' : (($_bi === 2) ? 'ac-worldserver-pvp' : ('ac-worldserver-' . $_bi));
-            $_bUp = (intval($_rlAll[$_bi]['flag'] ?? 2) === 0) && (($fpB = @fsockopen($_bWs, 8085, $_eb, $_sb, 0.20)) ? (fclose($fpB) || true) : false);
+            $_bHostIp = @gethostbyname($_bWs);
+            $_bRunning = ($_bHostIp !== '' && $_bHostIp !== $_bWs);
+            $_bUp = $_bRunning && (intval($_rlAll[$_bi]['flag'] ?? 2) === 0) && (($fpB = @fsockopen($_bWs, 8085, $_eb, $_sb, 0.20)) ? (fclose($fpB) || true) : false);
             $_bUrow = @$authDb->query("SELECT starttime FROM uptime WHERE realmid={$_bi} ORDER BY starttime DESC LIMIT 1")->fetch_assoc();
             $_bUsec = $_bUrow ? max(0, time() - intval($_bUrow['starttime'])) : 0;
             $_bUstr = sprintf('%sd %dh %dm', number_format(floor($_bUsec/86400)), floor(($_bUsec%86400)/3600), floor(($_bUsec%3600)/60));
             $_bTag = $_typeLbls[intval($_rlAll[$_bi]['icon'] ?? ($_bi === 2 ? 1 : 0))] ?? 'PvE';
-            $_bTxt = $_bTag . ': ' . ($_bUp ? ('Online &bull; ' . $_bUstr) : 'Booting');
-            $_bCls = $_bUp ? 'b-on' : 'b-gm';
+            $_bTxt = $_bTag . ': ' . ($_bUp ? ('Online &bull; ' . $_bUstr) : ($_bRunning ? 'Booting' : 'Offline'));
+            $_bCls = $_bUp ? 'b-on' : ($_bRunning ? 'b-gm' : 'b-ban');
           } else {
             $_bTxt = 'Realm ' . $_bi . ': Inactive';
             $_bCls = 'b-off';

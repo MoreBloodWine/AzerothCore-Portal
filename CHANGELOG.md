@@ -2,6 +2,11 @@
 
 All notable changes to **AzerothCore Portal** will be documented in this file.
 
+## [v1.1.2] (2027-01-02)
+- **Native Multi-Realm Database Provisioning & Dynamic Bot/AH Scaling (`sync_realms.py`):** Replaced Realm-1 schema cloning with native SQL base, module, and update initialization (`--max_allowed_packet=1G`), scaled `Playerbots.RandomBotAccountCount` dynamically across active realms (`1`–`5`), and synced module configurations (`playerbots.conf`, `mod_ahbot.conf`, `Solocraft.conf`, `mod_aoe_loot.conf`) and `AuctionHouseBot` seller provisioning so newly created realms boot with full AI Playerbots, Guilds, and AH listings independently.
+- **Per-Realm Timestamped Logging (`Flags=1`) & Multi-Realm 24-Hour Log Pruning:** Configured `AC_APPENDER_*` and `AC_LOGGER_*` environment overrides across `ac-worldserver-3..5` and updated `auto_maintain.sh` to prune entries older than 24 hours across `Server.log`, `Playerbots.log`, `Errors.log`, and `Auth.log` in every active realm log directory.
+- **Active-Realm KPI Aggregation (`web/index.php` & `web/stats_api.php`):** Scoped top telemetry card totals (`Online Humans`, `Online AI Bots`, `Level 80 AI Bots`, `AH Listings`, `Active Guilds`) strictly to the active realm count (`1`–`5`) with 15-second live JSON updates.
+
 ## [v1.1.1] (2027-01-01)
 - **5-Slot Grayed-Out Realm Layout & Per-Realm `DELETE` Confirmation Modal:** Standardized the top realm status pill row, Dashboard Worldserver Console folder tabs, 5-column Realm Identity grid, and Maintenance Reset folder tabs to render all 5 slots consistently with grayed-out inactive placeholders, and added a per-realm `×` delete button with a strict all-caps `DELETE` confirmation modal and selectable target-realm character folding (`Fold Characters Into` or `Do Not Fold`).
 
