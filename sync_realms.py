@@ -107,7 +107,7 @@ assigned_wports = {1: 8085}
 assigned_sports = {1: 7879}
 for line in db_exec("SELECT id, port FROM realmlist WHERE id BETWEEN 2 AND 5;", fetch=True).splitlines():
     parts = line.split()
-    if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+    if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit() and not port_in_use(int(parts[1])):
         assigned_wports[int(parts[0])] = int(parts[1])
 
 reserved_w = set(assigned_wports.values())
@@ -140,8 +140,13 @@ for idx in range(1, r_count + 1):
     os.makedirs(ldir, exist_ok=True)
     if idx >= 2:
         db_exec(f"CREATE DATABASE IF NOT EXISTS `{wdb}`; CREATE DATABASE IF NOT EXISTS `{cdb}`; CREATE DATABASE IF NOT EXISTS `{bdb}`;")
-        if int(db_exec(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='{wdb}';", fetch=True) or "0") == 0:
+        src_w = int(db_exec("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='acore_world';", fetch=True) or "0")
+        dst_w = int(db_exec(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='{wdb}';", fetch=True) or "0")
+        if src_w > 0 and dst_w < src_w:
             subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" acore_world | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {wdb}'], capture_output=True)
+        src_c = int(db_exec("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='acore_characters';", fetch=True) or "0")
+        dst_c = int(db_exec(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='{cdb}';", fetch=True) or "0")
+        if src_c > 0 and dst_c < src_c:
             subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_characters | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} && mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} -e "INSERT IGNORE INTO active_arena_season SELECT * FROM acore_characters.active_arena_season;"'], capture_output=True)
             subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_playerbots | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {bdb}'], capture_output=True)
         for cf in os.listdir(f"{rt_dir}/env/dist/etc"):
@@ -158,8 +163,11 @@ for idx in range(1, r_count + 1):
         wc = open(wconf, encoding="utf-8", errors="ignore").read()
         wc = re.sub(r"^GameType\s*=.*$", f"GameType = {rtype}", wc, flags=re.M)
         wc = re.sub(r"^RealmID\s*=.*$", f"RealmID = {idx}", wc, flags=re.M)
+        if idx >= 3:
+            wc = re.sub(r"^LogsDir\s*=.*$", f'LogsDir = "/azerothcore/env/dist/{logs_dir(idx)}"', wc, flags=re.M)
         wc = re.sub(r"^SOAP\.Enabled\s*=.*$", "SOAP.Enabled = 1", wc, flags=re.M)
         wc = re.sub(r"^SOAP\.IP\s*=.*$", 'SOAP.IP = "0.0.0.0"', wc, flags=re.M)
+        wc = re.sub(r"^SOAP\.Port\s*=.*$", "SOAP.Port = 7878", wc, flags=re.M)
         open(wconf, "w", encoding="utf-8").write(wc)
     if idx >= 3:
         extra_compose.append(f"""  ac-worldserver-{idx}:
@@ -167,8 +175,6 @@ for idx in range(1, r_count + 1):
     container_name: ac-worldserver-{idx}
     networks:
       - ac-network
-    env_file:
-      ${{DOCKER_AC_ENV_FILE:-conf/dist/env.ac}}
     ports:
       - "{wport}:8085"
       - "{sport}:7878"
@@ -181,10 +187,6 @@ for idx in range(1, r_count + 1):
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
       - ./modules:/azerothcore/modules:ro
-      - ./etc/modules/playerbots.conf:/azerothcore/env/dist/etc/modules/playerbots.conf:ro
-      - ./etc/modules/mod_ahbot.conf:/azerothcore/env/dist/etc/modules/mod_ahbot.conf:ro
-      - ./etc/modules/Solocraft.conf:/azerothcore/env/dist/etc/modules/Solocraft.conf:ro
-      - ./etc/modules/mod_aoe_loot.conf:/azerothcore/env/dist/etc/modules/mod_aoe_loot.conf:ro
     environment:
       AC_REALM_ID: "{idx}"
       AC_DATA_DIR: "/azerothcore/env/dist/data"

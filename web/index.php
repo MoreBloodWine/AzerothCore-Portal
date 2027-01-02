@@ -599,12 +599,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_wsTargets = ['ac-worldserver'];
                     $_rlH = @$authDb->query("SELECT id FROM realmlist WHERE id > 1 ORDER BY id ASC");
                     while ($_rlH && ($_rh = $_rlH->fetch_assoc())) { $_rid = intval($_rh['id']); $_wsTargets[] = ($_rid === 2) ? 'ac-worldserver-pvp' : ('ac-worldserver-' . $_rid); }
+                    $_soapOkCnt = 0; $_soapErrs = [];
                     foreach ($_wsTargets as $_wsH) {
-                        foreach ([$_cmdApply] as $_oneCmd) {
-                            $_xOne = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="' . $_ns . '" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_oneCmd, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
-                            $_ctxOne = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sU . ':' . $_sP) . "\r\nContent-Length: " . strlen($_xOne) . "\r\n", 'content' => $_xOne, 'timeout' => 4, 'ignore_errors' => true]]);
-                            @file_get_contents('http://' . $_wsH . ':7878/', false, $_ctxOne);
-                        }
+                        $_xOne = '<?xml version="1.0" encoding="UTF-8"?><SOAP-ENV:Envelope xmlns:SOAP-ENV="' . $_ns . '" xmlns:ns1="urn:AC"><SOAP-ENV:Body><ns1:executeCommand><command>' . htmlspecialchars($_cmdApply, ENT_XML1, 'UTF-8') . '</command></ns1:executeCommand></SOAP-ENV:Body></SOAP-ENV:Envelope>';
+                        $_ctxOne = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: text/xml; charset=utf-8\r\nAuthorization: Basic " . base64_encode($_sU . ':' . $_sP) . "\r\nContent-Length: " . strlen($_xOne) . "\r\n", 'content' => $_xOne, 'timeout' => 5, 'ignore_errors' => true]]);
+                        $_rSoap = @file_get_contents('http://' . $_wsH . ':7878/', false, $_ctxOne);
+                        if ($_rSoap !== false && strpos($_rSoap, '<result>') !== false && stripos($_rSoap, 'permission') === false) { $_soapOkCnt++; }
+                        else { $_soapErrs[] = $_wsH; }
                     }
                 }
             }
@@ -614,7 +615,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $bm['interval_hours'] = $bkpHrs;
             $bm['max_keep'] = $bkpKeepIn;
             @file_put_contents($bmFile, json_encode($bm));
-            if ($flashType !== 'err') { $flash = !empty($_POST['apply_restart_now']) ? 'Settings saved & 5-minute in-game restart countdown broadcast sent!' : 'Realm capacity, AI bot targets, backup retention & maintenance schedules saved.'; $flashType = 'ok'; }
+            if ($flashType !== 'err') { if (!empty($_POST['apply_restart_now'])) { $flash = 'Settings saved — 5-minute restart countdown sent to ' . $_soapOkCnt . '/' . count($_wsTargets ?? ['ac-worldserver']) . ' realm(s)' . (count($_soapErrs ?? []) ? ' (offline/booting: ' . implode(', ', $_soapErrs) . ')' : '!'); } else { $flash = 'Realm capacity, AI bot targets, backup retention & maintenance schedules saved.'; } $flashType = 'ok'; }
         }
     } elseif ($action === 'restore_backup' && $isOwner) {
         $bFile = basename(trim($_POST['backup_file'] ?? ''));
@@ -689,11 +690,13 @@ $_dbRs = @$authDb->query("SHOW DATABASES");
 while ($_dbRs && ($_dr = $_dbRs->fetch_row())) { if (strpos($_dr[0], 'acore_characters_') === 0) $_charDbs[] = $_dr[0]; }
 $onlineBots = 0; $totalHumanChars = 0; $lvl80Bots = 0; $activeAuctions = 0; $totalGuilds = 0;
 foreach ($_charDbs as $_cdb) {
-    $onlineBots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE online = 1 AND account IN ($botIdList)")->fetch_assoc()['c'] ?? 0);
-    $totalHumanChars += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0);
-    $lvl80Bots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account IN ($botIdList) AND level = 80")->fetch_assoc()['c'] ?? 0);
-    $activeAuctions += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.auctionhouse")->fetch_assoc()['c'] ?? 0);
-    $totalGuilds += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.guild")->fetch_assoc()['c'] ?? 0);
+    try {
+        $onlineBots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE online = 1 AND account IN ($botIdList)")->fetch_assoc()['c'] ?? 0);
+        $totalHumanChars += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0);
+        $lvl80Bots += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.characters WHERE account IN ($botIdList) AND level = 80")->fetch_assoc()['c'] ?? 0);
+        $activeAuctions += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.auctionhouse")->fetch_assoc()['c'] ?? 0);
+        $totalGuilds += intval(@$authDb->query("SELECT COUNT(*) c FROM `{$_cdb}`.guild")->fetch_assoc()['c'] ?? 0);
+    } catch (Throwable $_e) {}
 }
 $totalHumanAccs = $authDb->query("SELECT COUNT(*) c FROM account WHERE id NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
 
@@ -768,7 +771,7 @@ $accOrderSql = $accSortOpts[$accSort]['sql'];
 
 $_onlineAccMap = [];
 foreach ($_charDbs as $_cdb) {
-    $_onRs = @$authDb->query("SELECT DISTINCT account FROM `{$_cdb}`.characters WHERE online = 1 AND account NOT IN ($botIdList)");
+    try { $_onRs = @$authDb->query("SELECT DISTINCT account FROM `{$_cdb}`.characters WHERE online = 1 AND account NOT IN ($botIdList)"); } catch (Throwable $_e) { $_onRs = false; }
     while ($_onRs && ($_or = $_onRs->fetch_row())) $_onlineAccMap[intval($_or[0])] = 1;
 }
 $onlineHumans = count($_onlineAccMap);
@@ -808,8 +811,9 @@ $charOrderSql = $charSortOpts[$charSort]['sql'];
 
 $chars = [];
 foreach ($_charDbs as $_cdb) {
-    $charRes = @$authDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name, cb.active AS char_banned, cb.bandate AS char_bandate, cb.unbandate AS char_unbandate, cb.banreason AS char_banreason FROM `{$_cdb}`.characters c LEFT JOIN `{$_cdb}`.guild_member gm ON c.guid = gm.guid LEFT JOIN `{$_cdb}`.guild g ON gm.guildid = g.guildid LEFT JOIN `{$_cdb}`.character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM `{$_cdb}`.character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid LEFT JOIN `{$_cdb}`.character_banned cb ON c.guid = cb.guid AND cb.active = 1 WHERE c.account NOT IN ($botIdList)");
+    try { $charRes = @$authDb->query("SELECT c.guid, c.account, c.name, c.race, c.class, c.level, c.money, c.totaltime, c.online, c.totalKills, COALESCE(cap.counter, 0) AS pve_kills, COALESCE(qr.completed_quests, 0) AS completed_quests, g.name AS guild_name, cb.active AS char_banned, cb.bandate AS char_bandate, cb.unbandate AS char_unbandate, cb.banreason AS char_banreason FROM `{$_cdb}`.characters c LEFT JOIN `{$_cdb}`.guild_member gm ON c.guid = gm.guid LEFT JOIN `{$_cdb}`.guild g ON gm.guildid = g.guildid LEFT JOIN `{$_cdb}`.character_achievement_progress cap ON c.guid = cap.guid AND cap.criteria = 4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM `{$_cdb}`.character_queststatus_rewarded GROUP BY guid) qr ON c.guid = qr.guid LEFT JOIN `{$_cdb}`.character_banned cb ON c.guid = cb.guid AND cb.active = 1 WHERE c.account NOT IN ($botIdList)");
     while ($charRes && ($row = $charRes->fetch_assoc())) $chars[] = $row;
+    } catch (Throwable $_e) {}
 }
 usort($chars, function($a, $b) use ($charSort) {
     switch ($charSort) {
