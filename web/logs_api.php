@@ -12,8 +12,8 @@ $allowed = ['Server.log', 'Playerbots.log', 'Errors.log', 'Auth.log'];
 $req = $_GET['file'] ?? 'Server.log';
 $target = in_array($req, $allowed, true) ? $req : 'Server.log';
 $realmNum = max(1, min(5, intval($_GET['realm'] ?? 1)));
-$logDir = ($realmNum === 1) ? '/ac_logs' : ('/ac_logs_' . $realmNum);
-$logFile = $logDir . '/' . $target;
+$logDir = ($realmNum === 1) ? '/ac_logs' : (($realmNum === 2 && is_dir('/ac_logs_2')) ? '/ac_logs_2' : (is_dir('/ac_logs_' . $realmNum) ? ('/ac_logs_' . $realmNum) : ('/ac_env_dist/logs_' . $realmNum)));
+$logFile = ($target === 'Auth.log') ? '/ac_logs/Auth.log' : ($logDir . '/' . $target);
 $cutoff = time() - 86400;
 $maxItems = 10000;
 
