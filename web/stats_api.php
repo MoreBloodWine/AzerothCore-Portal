@@ -10,9 +10,12 @@ $botIds = [];
 $rs = @$db->query("SELECT id FROM account WHERE username LIKE 'RNDBOT%' OR username LIKE 'ADDCLASS%' OR UPPER(username) IN ('AC_MAINT_SOAP', '$soapU')");
 while ($rs && ($r = $rs->fetch_row())) $botIds[] = intval($r[0]);
 $bList = count($botIds) ? implode(',', $botIds) : '0';
-$charDbs = ['acore_characters'];
-$dbr = @$db->query("SHOW DATABASES");
-while ($dbr && ($dr = $dbr->fetch_row())) { if (strpos($dr[0], 'acore_characters_') === 0) $charDbs[] = $dr[0]; }
+$cfgPre = is_file('/ac_backups/.reset_schedule.json') ? (json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) ?: []) : [];
+$rCountPre = max(1, min(5, intval($cfgPre['realm_count'] ?? (($cfgPre['realm_mode'] ?? '') === 'dual' ? 2 : 1))));
+$charDbs = [];
+for ($riDb = 1; $riDb <= $rCountPre; $riDb++) {
+    $charDbs[] = ($riDb === 1) ? 'acore_characters' : (($riDb === 2) ? 'acore_characters_pvp' : ('acore_characters_' . $riDb));
+}
 $accRows = [];
 $ar = @$db->query("SELECT id, online, last_login FROM account WHERE id NOT IN ($bList)");
 while ($ar && ($row = $ar->fetch_assoc())) $accRows[intval($row['id'])] = ['on' => intval($row['online']) === 1 ? 1 : 0, 'll' => !empty($row['last_login']) ? date('n/j/y g:ia', strtotime($row['last_login'])) : 'Never'];
@@ -61,5 +64,5 @@ echo json_encode([
     'r2_txt' => $rBadges[2]['txt'] ?? '', 'r2_cls' => $rBadges[2]['cls'] ?? 'b-gm',
     'r_badges' => $rBadges,
     'acc_online' => $accRows, 'chars' => $charRows,
-    'cards' => [number_format(count($onMap)), number_format($bots), number_format($hAccs), number_format($hChars), number_format($lvl80), number_format($ah), number_format($guilds)]
+    'cap_lbl' => 'Online Humans / ' . number_format((!empty($cfg['player_limit']) ? max(1, min(2000, intval($cfg['player_limit']))) : intval(getenv('AC_PLAYER_LIMIT') ?: 30)) * $rCount), 'cards' => [number_format(count($onMap)), number_format($bots), number_format($hAccs), number_format($hChars), number_format($lvl80), number_format($ah), number_format($guilds)]
 ]);

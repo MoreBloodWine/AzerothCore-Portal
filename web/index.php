@@ -685,9 +685,12 @@ while ($r = $botRes->fetch_assoc()) $botAccIds[] = intval($r['id']);
 $botIdList = count($botAccIds) ? implode(',', $botAccIds) : '0';
 
 $onlineHumans = $authDb->query("SELECT COUNT(*) c FROM account WHERE online = 1 AND id NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
-$_charDbs = ['acore_characters'];
-$_dbRs = @$authDb->query("SHOW DATABASES");
-while ($_dbRs && ($_dr = $_dbRs->fetch_row())) { if (strpos($_dr[0], 'acore_characters_') === 0) $_charDbs[] = $_dr[0]; }
+$_plCfgEarly = is_file('/ac_backups/.reset_schedule.json') ? json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) : null;
+$_activeRCnt = max(1, min(5, intval($_plCfgEarly['realm_count'] ?? (($_plCfgEarly['realm_mode'] ?? '') === 'dual' ? 2 : 1))));
+$_charDbs = [];
+for ($_riDb = 1; $_riDb <= $_activeRCnt; $_riDb++) {
+    $_charDbs[] = ($_riDb === 1) ? 'acore_characters' : (($_riDb === 2) ? 'acore_characters_pvp' : ('acore_characters_' . $_riDb));
+}
 $onlineBots = 0; $totalHumanChars = 0; $lvl80Bots = 0; $activeAuctions = 0; $totalGuilds = 0;
 foreach ($_charDbs as $_cdb) {
     try {
@@ -991,7 +994,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   <?php endif; ?>
   <div id="pane-overview" class="tab-pane<?= $activeTab === 'overview' ? ' active' : '' ?>">
   <div class="grid">
-    <div class="stat"><div class="stat-label">Online Humans / <?= number_format($playerLimit) ?></div><div class="stat-val"><?= number_format($onlineHumans) ?></div></div>
+    <div class="stat"><div class="stat-label" id="onlineHumansCapLbl">Online Humans / <?= number_format($playerLimit * max(1, $_hdrRCount)) ?></div><div class="stat-val"><?= number_format($onlineHumans) ?></div></div>
     <div class="stat"><div class="stat-label">Online AI Bots</div><div class="stat-val"><?= number_format($onlineBots) ?></div></div>
     <div class="stat"><div class="stat-label">Human Accounts</div><div class="stat-val"><?= number_format($totalHumanAccs) ?></div></div>
     <div class="stat"><div class="stat-label">Human Characters</div><div class="stat-val"><?= number_format($totalHumanChars) ?></div></div>
@@ -1291,7 +1294,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
         if(vb&&d.app_version) vb.textContent=d.app_version;
         const pb=document.getElementById("updPillBadge");
         if(pb&&d.update_available===false) pb.remove();
-        const vals=document.querySelectorAll(".grid .stat .stat-val");
+        const capEl=document.getElementById("onlineHumansCapLbl");if(capEl&&d.cap_lbl)capEl.textContent=d.cap_lbl;const vals=document.querySelectorAll(".grid .stat .stat-val");
         d.cards.forEach((v,i)=>{if(vals[i]) vals[i].textContent=v;});
         if(d.acc_online){
           const ab=document.querySelector("#accCard tbody");
