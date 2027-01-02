@@ -147,7 +147,7 @@ for idx in range(1, r_count + 1):
         src_c = int(db_exec("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='acore_characters';", fetch=True) or "0")
         dst_c = int(db_exec(f"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='{cdb}';", fetch=True) or "0")
         if src_c > 0 and dst_c < src_c:
-            subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_characters | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} && mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} -e "INSERT IGNORE INTO active_arena_season SELECT * FROM acore_characters.active_arena_season;"'], capture_output=True)
+            subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_characters | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} && mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} -e "INSERT IGNORE INTO active_arena_season SELECT * FROM acore_characters.active_arena_season; INSERT IGNORE INTO characters SELECT * FROM acore_characters.characters WHERE account=1; INSERT IGNORE INTO character_inventory SELECT ci.* FROM acore_characters.character_inventory ci JOIN acore_characters.characters c ON c.guid=ci.guid WHERE c.account=1; INSERT IGNORE INTO item_instance SELECT ii.* FROM acore_characters.item_instance ii JOIN acore_characters.characters c ON c.guid=ii.owner_guid WHERE c.account=1;"'], capture_output=True)
             subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-data acore_playerbots | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {bdb}'], capture_output=True)
         for cf in os.listdir(f"{rt_dir}/env/dist/etc"):
             src_f, dst_f = f"{rt_dir}/env/dist/etc/{cf}", f"{edir}/{cf}"
@@ -215,4 +215,19 @@ if r_count >= 2:
 if extra_compose:
     open(f"{rt_dir}/docker-compose.multi.yml", "w", encoding="utf-8").write("services:\n" + "\n".join(extra_compose))
     subprocess.run(["sh", "-c", f'cd "{rt_dir}" && docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.multi.yml up -d'], capture_output=True)
+
+# 4. Scale Playerbots.RandomBotAccountCount across active realms (250 per realm) & enable AH seller
+bot_acct_tot = max(250, bmax * 3 * r_count)
+for d_sub in ["etc", "etc_pvp", "etc_3", "etc_4", "etc_5"]:
+    pb_p = f"{rt_dir}/env/dist/{d_sub}/modules/playerbots.conf"
+    if os.path.isfile(pb_p):
+        pt = open(pb_p, encoding="utf-8", errors="ignore").read()
+        pt = re.sub(r"^Playerbots\.RandomBotAccountCount\s*=.*$", f"Playerbots.RandomBotAccountCount = {bot_acct_tot}", pt, flags=re.M)
+        open(pb_p, "w", encoding="utf-8").write(pt)
+    ah_p = f"{rt_dir}/env/dist/{d_sub}/modules/mod_ahbot.conf"
+    if os.path.isfile(ah_p):
+        at = open(ah_p, encoding="utf-8", errors="ignore").read()
+        at = re.sub(r"^AuctionHouseBot\.Seller\.Enabled\s*=.*$", "AuctionHouseBot.Seller.Enabled = 1", at, flags=re.M)
+        open(ah_p, "w", encoding="utf-8").write(at)
+
 subprocess.run(["docker", "restart", "ac-authserver"], capture_output=True)
