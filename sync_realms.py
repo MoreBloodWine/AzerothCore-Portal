@@ -9,7 +9,7 @@ if os.path.isfile(f"{rt_dir}/.env"):
             db_pw = ln.split("=", 1)[1].strip().strip('"').strip("'")
 d = json.load(open(cfg_path, encoding="utf-8"))
 rm = d.get("realm_mode", "single_pve")
-r_count = max(1, min(5, int(d.get("realm_count") or (2 if rm == "dual" else 1))))
+r_count = max(1, int(d.get("realm_count") or (2 if rm == "dual" else 1)))
 pr = d.get("primary_realm", "pvp" if rm == "single_pvp" else "pve")
 rn1 = str(d.get("realm_name") or "AzerothCore").strip()[:32]
 rn2 = str(d.get("realm_name_2") or (rn1 + " 2")).strip()[:32]
@@ -23,7 +23,7 @@ type_to_int = {"pve": 0, "pvp": 1, "rp": 6, "rppvp": 8, "0": 0, "1": 1, "6": 6, 
 r_names = {1: rn1, 2: rn2}
 r_types = {1: type_to_int.get(str(pr).lower(), 0), 2: (0 if pr == "pvp" else 1)}
 rmeta = d.get("realms_meta") if isinstance(d.get("realms_meta"), dict) else {}
-for idx in range(1, 6):
+for idx in range(1, r_count + 1):
     m = rmeta.get(str(idx)) if isinstance(rmeta.get(str(idx)), dict) else {}
     if m.get("name"):
         r_names[idx] = str(m["name"]).strip()[:32]
@@ -165,7 +165,26 @@ for idx in range(1, r_count + 1):
                 subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump --no-data -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb} && mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" acore_characters worldstates | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" {cdb}'], capture_output=True)
             if dst_b == 0:
                 subprocess.run(["docker", "exec", "ac-database", "sh", "-c", f'mysqldump --max_allowed_packet=1G -uroot -p"$MYSQL_ROOT_PASSWORD" acore_playerbots | mysql --max_allowed_packet=1G -uroot -p"$MYSQL_ROOT_PASSWORD" {bdb}'], capture_output=True)
-            for db_t, sub_t, cur_cnt in []:
+            for db_t, sub_t, cur_cnt in [(cdb, "db_characters", dst_c), (bdb, "db_playerbots", dst_b)]:
+                if cur_cnt > 0:
+                    continue
+                sql_files = []
+                alt_t = sub_t.replace("db_", "")
+                for root_s in [f"{rt_dir}/data/sql/base/{sub_t}", f"{rt_dir}/data/sql/updates/{sub_t}"] + [
+                    f"{rt_dir}/modules/{m}/data/sql/{d_t}/{st}"
+                    for m in (sorted(os.listdir(f"{rt_dir}/modules")) if os.path.isdir(f"{rt_dir}/modules") else [])
+                    for d_t in [sub_t, alt_t]
+                    for st in ["base", "updates"]
+                ]:
+                    if os.path.isdir(root_s):
+                        for r_dir, _, fns in os.walk(root_s):
+                            for fn in sorted(fns):
+                                if fn.endswith(".sql"):
+                                    sql_files.append(f"{r_dir}/{fn}")
+                for sf in sorted(sql_files):
+                    with open(sf, "rb") as sfp:
+                        subprocess.run(["docker", "exec", "-i", "ac-database", "sh", "-c", f'mysql --max_allowed_packet=1G -uroot -p"$MYSQL_ROOT_PASSWORD" {db_t}'], stdin=sfp, capture_output=True)
+            for _skip in []:
                 if cur_cnt > 0:
                     continue
                 sql_files = []
@@ -263,7 +282,8 @@ if extra_compose:
 
 # 4. Scale Playerbots.RandomBotAccountCount across active realms (250 per realm) & enable AH seller
 bot_acct_tot = max(250, bmax * 3 * r_count)
-for d_sub in ["etc", "etc_pvp", "etc_3", "etc_4", "etc_5"]:
+for _ri in range(1, r_count + 1):
+    d_sub = etc_dir(_ri)
     pb_p = f"{rt_dir}/env/dist/{d_sub}/modules/playerbots.conf"
     if os.path.isfile(pb_p):
         pt = open(pb_p, encoding="utf-8", errors="ignore").read()

@@ -11,8 +11,14 @@ if (empty($_SESSION['ac_admin'])) {
 $allowed = ['Server.log', 'Playerbots.log', 'Errors.log', 'Auth.log'];
 $req = $_GET['file'] ?? 'Server.log';
 $target = in_array($req, $allowed, true) ? $req : 'Server.log';
-$realmNum = max(1, min(5, intval($_GET['realm'] ?? 1)));
-$logDir = ($realmNum === 1) ? '/ac_logs' : (($realmNum === 2 && is_dir('/ac_logs_2')) ? '/ac_logs_2' : (is_dir('/ac_logs_' . $realmNum) ? ('/ac_logs_' . $realmNum) : ('/ac_env_dist/logs_' . $realmNum)));
+$realmNum = max(1, intval($_GET['realm'] ?? 1));
+if ($realmNum === 1) {
+    $logDir = is_dir('/ac_env_dist/logs') ? '/ac_env_dist/logs' : '/ac_logs';
+} elseif ($realmNum === 2) {
+    $logDir = is_dir('/ac_env_dist/logs_pvp') ? '/ac_env_dist/logs_pvp' : (is_dir('/ac_env_dist/logs_2') ? '/ac_env_dist/logs_2' : '/ac_logs_2');
+} else {
+    $logDir = is_dir('/ac_env_dist/logs_' . $realmNum) ? ('/ac_env_dist/logs_' . $realmNum) : ('/ac_logs_' . $realmNum);
+}
 $logFile = ($target === 'Auth.log') ? '/ac_logs/Auth.log' : ($logDir . '/' . $target);
 $cutoff = time() - 86400;
 $maxItems = 10000;

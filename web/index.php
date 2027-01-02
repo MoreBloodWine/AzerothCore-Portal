@@ -686,7 +686,7 @@ $botIdList = count($botAccIds) ? implode(',', $botAccIds) : '0';
 
 $onlineHumans = $authDb->query("SELECT COUNT(*) c FROM account WHERE online = 1 AND id NOT IN ($botIdList)")->fetch_assoc()['c'] ?? 0;
 $_plCfgEarly = is_file('/ac_backups/.reset_schedule.json') ? json_decode((string)@file_get_contents('/ac_backups/.reset_schedule.json'), true) : null;
-$_activeRCnt = max(1, min(5, intval($_plCfgEarly['realm_count'] ?? (($_plCfgEarly['realm_mode'] ?? '') === 'dual' ? 2 : 1))));
+$_activeRCnt = max(1, intval($_plCfgEarly['realm_count'] ?? (($_plCfgEarly['realm_mode'] ?? '') === 'dual' ? 2 : 1)));
 $_charDbs = [];
 for ($_riDb = 1; $_riDb <= $_activeRCnt; $_riDb++) {
     $_charDbs[] = ($_riDb === 1) ? 'acore_characters' : (($_riDb === 2) ? 'acore_characters_pvp' : ('acore_characters_' . $_riDb));
@@ -958,7 +958,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <?php
-        $_hdrRCount = max(1, min(5, intval($_plCfg['realm_count'] ?? ($_hdrMode === 'dual' ? 2 : 1))));
+        $_hdrRCount = max(1, intval($_plCfg['realm_count'] ?? ($_hdrMode === 'dual' ? 2 : 1)));
         $_typeLbls = [0 => 'PvE', 1 => 'PvP', 6 => 'RP', 8 => 'RP-PvP'];
         $_rlAll = [];
         $_rlAllQ = @$authDb->query("SELECT id, name, icon, flag FROM realmlist WHERE id BETWEEN 1 AND {$_hdrRCount} ORDER BY id ASC");
@@ -1184,7 +1184,7 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
     <?= renderPager($charPage, $charTotalPages, 'char_p', 'acc_p', $accPage, $totalCharRows, $perPage) ?>
   </div>
   <div style="display:flex;align-items:flex-end;gap:4px;margin-bottom:-1px;padding-left:6px;position:relative;z-index:2;flex-wrap:wrap;">
-    <?php for ($_ci = 1; $_ci <= 5; $_ci++):
+    <?php for ($_ci = 1; $_ci <= max(5, $_hdrRCount); $_ci++):
       $_cAct = ($_ci <= $_hdrRCount);
       $_cNm = $_rlAll[$_ci]['name'] ?? ($_ci === 1 ? $realmName : ($realmName . ' ' . $_ci));
       $_cIc = intval($_rlAll[$_ci]['icon'] ?? ($_ci === 2 ? 1 : 0));
@@ -1275,11 +1275,13 @@ $pagedChars = array_slice($chars, ($charPage - 1) * $perPage, $perPage);
   sel.onchange=()=>{clearedId="";lastId="";box.dataset.loaded="0";box.textContent="Switching to "+sel.value+"...";poll();};
   window._acPollLogs=poll;
   window.setConsoleRealm=function(r){
-    curRealm=Math.max(1,Math.min(5,parseInt(r||"1",10)));
-    for(let i=1;i<=5;i++){
-      const b=document.getElementById("conRealmBtn"+i);
-      if(b){b.style.background=curRealm===i?"var(--card)":"#101319";b.style.color=curRealm===i?"#fff":"#94a3b8";b.style.borderBottom=curRealm===i?"1px solid var(--card)":"1px solid var(--border)";}
-    }
+    curRealm=Math.max(1,parseInt(r||"1",10));
+    document.querySelectorAll("[id^='conRealmBtn']").forEach(b=>{
+      const i=parseInt(b.id.replace("conRealmBtn",""),10);
+      b.style.background=curRealm===i?"var(--card)":"#101319";
+      b.style.color=curRealm===i?"#fff":"#94a3b8";
+      b.style.borderBottom=curRealm===i?"1px solid var(--card)":"1px solid var(--border)";
+    });
     clearedId="";lastId="";box.dataset.loaded="0";box.textContent="Switching to Realm "+curRealm+" ("+sel.value+")...";poll();
   };
 })();</script><script>(function(){
