@@ -35,7 +35,7 @@ ddMenu:SetBackdropColor(0.07, 0.10, 0.16, 0.99); ddMenu:SetBackdropBorderColor(0
 local mainGroup = CreateFrame("Frame", nil, f); mainGroup:SetAllPoints(f)
 local helpGroup = CreateFrame("Frame", nil, f); helpGroup:SetAllPoints(f); helpGroup:Hide()
 
-local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); title:SetPoint("TOPLEFT", 14, -12); title:SetText("|cff38bdf8GMQuickPad|r |cff94a3b8v1.0.0|r")
+local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); title:SetPoint("TOPLEFT", 14, -12); title:SetText("|cff38bdf8GMQuickPad|r |cff94a3b8v1.0.2|r")
 local sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); sub:SetPoint("TOPLEFT", 14, -30); sub:SetText("|cff94a3b8AzerothCore 3.3.5a Admin, Travel & Playerbots Console (/gmqp)|r")
 
 local function TopBtn(xOff, label, fn)
@@ -196,7 +196,7 @@ local mmBorder = mm:CreateTexture(nil, "OVERLAY"); mmBorder:SetSize(52, 52); mmB
 local mmTxt = mm:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); mmTxt:SetPoint("CENTER", 0, 0); mmTxt:SetText("|cff38bdf8GM|r")
 local function UpdateMinimapPos() local ang = math.rad(GMQuickPadDB.minimapAngle or 210); mm:ClearAllPoints(); mm:SetPoint("CENTER", Minimap, "CENTER", math.cos(ang) * 80, math.sin(ang) * 80) end
 mm:SetScript("OnClick", ToggleConsole)
-mm:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:AddLine("|cff38bdf8GMQuickPad|r v1.0.0"); GameTooltip:AddLine("Left-click to toggle GM Console", 1, 1, 1); GameTooltip:Show() end)
+mm:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:AddLine("|cff38bdf8GMQuickPad|r v1.0.2"); GameTooltip:AddLine("Left-click to toggle GM Console", 1, 1, 1); GameTooltip:Show() end)
 mm:SetScript("OnLeave", function() GameTooltip:Hide() end)
 mm:RegisterForDrag("LeftButton")
 mm:SetScript("OnDragStart", function(self) if GMQuickPadDB.locked then return end; self:SetScript("OnUpdate", function() local mx, my = Minimap:GetCenter(); local px, py = GetCursorPosition(); local s = Minimap:GetEffectiveScale(); GMQuickPadDB.minimapAngle = math.deg(math.atan2((py/s)-my, (px/s)-mx)); UpdateMinimapPos() end) end)
@@ -224,7 +224,7 @@ ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(self, event, msg)
     end
     if checkingPerm and msg then
         local lvl = msg:match("[Aa]ccount level[^%d]*(%d+)") or msg:match("[Ss]ecurity level[^%d]*(%d+)")
-        if lvl then checkingPerm = false; if tonumber(lvl) and tonumber(lvl) >= 1 then isGM = true; lockCb:SetChecked(GMQuickPadDB.locked and true or false); UpdateMinimapPos(); mm:Show(); DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Loaded v1.0.0 (GM " .. lvl .. ") — click |cff38bdf8GM|r on minimap or type |cffffffff/gmqp|r."); RefreshDBLists(true); if GMQuickPadDB.reopen then GMQuickPadDB.reopen = nil; f:Show() end end; return true
+        if lvl then checkingPerm = false; if tonumber(lvl) and tonumber(lvl) >= 1 then isGM = true; lockCb:SetChecked(GMQuickPadDB.locked and true or false); UpdateMinimapPos(); mm:Show(); DEFAULT_CHAT_FRAME:AddMessage("|cff38bdf8[GMQuickPad]|r Loaded v1.0.2 (GM " .. lvl .. ") — click |cff38bdf8GM|r on minimap or type |cffffffff/gmqp|r."); RefreshDBLists(true); if GMQuickPadDB.reopen then GMQuickPadDB.reopen = nil; f:Show() end end; return true
         elseif msg:find("There is no such command") then checkingPerm = false; return true end
     end
     return false

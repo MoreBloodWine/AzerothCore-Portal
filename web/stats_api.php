@@ -14,8 +14,8 @@ $charDbs = ['acore_characters'];
 $dbr = @$db->query("SHOW DATABASES");
 while ($dbr && ($dr = $dbr->fetch_row())) { if (strpos($dr[0], 'acore_characters_') === 0) $charDbs[] = $dr[0]; }
 $accRows = [];
-$ar = @$db->query("SELECT id, last_login FROM account WHERE id NOT IN ($bList)");
-while ($ar && ($row = $ar->fetch_assoc())) $accRows[intval($row['id'])] = ['on' => 0, 'll' => !empty($row['last_login']) ? date('n/j/y g:ia', strtotime($row['last_login'])) : 'Never'];
+$ar = @$db->query("SELECT id, online, last_login FROM account WHERE id NOT IN ($bList)");
+while ($ar && ($row = $ar->fetch_assoc())) $accRows[intval($row['id'])] = ['on' => intval($row['online']) === 1 ? 1 : 0, 'll' => !empty($row['last_login']) ? date('n/j/y g:ia', strtotime($row['last_login'])) : 'Never'];
 $charRows = []; $onMap = []; $bots = 0; $hChars = 0; $lvl80 = 0; $ah = 0; $guilds = 0;
 foreach ($charDbs as $cdb) {
     $cr = @$db->query("SELECT c.account, c.name, c.level, c.online, c.money, c.totaltime, c.totalKills, COALESCE(cap.counter,0) AS pve_kills, COALESCE(qr.completed_quests,0) AS quests FROM `{$cdb}`.characters c LEFT JOIN `{$cdb}`.character_achievement_progress cap ON c.guid=cap.guid AND cap.criteria=4944 LEFT JOIN (SELECT guid, COUNT(*) AS completed_quests FROM `{$cdb}`.character_queststatus_rewarded GROUP BY guid) qr ON c.guid=qr.guid WHERE c.account NOT IN ($bList)");

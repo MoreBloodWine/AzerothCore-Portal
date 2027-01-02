@@ -2,7 +2,7 @@
 ## Title: GMQuickPad
 ## Notes: Floating GM, Moderation, Travel & Playerbots Console for AzerothCore 3.3.5a
 ## Author: MoreBloodWine
-## Version: 1.0.0
+## Version: 1.0.2
 ## SavedVariables: GMQuickPadDB
 
 GMQuickPad.lua

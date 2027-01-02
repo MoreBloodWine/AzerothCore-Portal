@@ -150,6 +150,7 @@ for idx in range(1, r_count + 1):
                 open(dst_f, "wb").write(open(src_f, "rb").read())
         db_exec(f"INSERT INTO realmlist (id, name, address, localAddress, localSubnetMask, port, icon, flag, timezone, allowedSecurityLevel, population, gamebuild) SELECT {idx}, '{rname_esc}', address, localAddress, localSubnetMask, {wport}, {rtype}, 0, timezone, allowedSecurityLevel, 0, gamebuild FROM realmlist WHERE id=1 ON DUPLICATE KEY UPDATE name='{rname_esc}', port={wport}, icon={rtype};")
         db_exec(f"UPDATE `{wdb}`.mod_auctionhousebot SET minitems={ahmin}, maxitems={ahmax} WHERE auctionhouse=7;")
+        db_exec(f"INSERT INTO `{wdb}`.command (name, security, help) VALUES ('gmqp', 1, 'Syntax: .gmqp $subcommand'), ('gmqp sync', 1, 'Syncs GMQuickPad account and character lists.'), ('gmqp next', 1, 'Fetches next page of GMQuickPad sync rows.') ON DUPLICATE KEY UPDATE security=1;")
     else:
         db_exec(f"UPDATE realmlist SET name='{rname_esc}', icon={rtype}, port=8085 WHERE id=1;")
     wconf = f"{edir}/worldserver.conf"
